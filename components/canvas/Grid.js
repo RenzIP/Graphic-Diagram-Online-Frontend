@@ -23,7 +23,7 @@ export default function Grid() {
 		<g>
 			<defs>
 				<pattern id="canvas-grid" width={patternSize} height={patternSize} patternUnits="userSpaceOnUse" x={offsetX} y={offsetY}>
-					<circle cx="1" cy="1" r="1" fill="#334155" opacity="0.7" />
+					<circle cx="1" cy="1" r="1" fill="var(--grid-dot)" opacity="1" />
 				</pattern>
 			</defs>
 			<rect width="100%" height="100%" fill="url(#canvas-grid)" />

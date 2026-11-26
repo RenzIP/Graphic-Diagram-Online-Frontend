@@ -62,7 +62,7 @@ export default function PropertyPanel() {
 											<MiniLabel>Warna isi node</MiniLabel>
 										</div>
 									</div>
-									<label className="editor-check-row"><input type="checkbox" checked={!!selectedNode.style?.gradient} onChange={(e) => updateNodeStyle('gradient', e.target.checked)} className="editor-checkbox" /> Aktifkan gradien</label>
+									<label className="editor-check-row is-switch"><span>Gradien</span><input type="checkbox" checked={!!selectedNode.style?.gradient} onChange={(e) => updateNodeStyle('gradient', e.target.checked)} className="editor-checkbox is-switch" /></label>
 									{selectedNode.style?.gradient ? (
 										<div className="editor-property-group is-inset">
 											<div>
@@ -91,22 +91,34 @@ export default function PropertyPanel() {
 
 								<div className="editor-property-group">
 									<SectionTitle>Batas</SectionTitle>
-									<div className="editor-field-grid">
-										<input type="color" value={selectedNode.style?.stroke || '#000000'} onChange={(e) => updateNodeStyle('stroke', e.target.value)} className="editor-color-swatch is-wide" />
-										<input type="number" min="0" max="20" value={selectedNode.style?.strokeWidth ?? 2} onChange={(e) => updateNodeStyle('strokeWidth', +e.target.value)} className="editor-control" />
+									<div className="editor-color-field">
+										<input type="color" value={selectedNode.style?.stroke || '#000000'} onChange={(e) => updateNodeStyle('stroke', e.target.value)} className="editor-color-swatch" />
+										<div className="editor-color-copy">
+											<div className="editor-control-value">{selectedNode.style?.stroke || '#000000'}</div>
+											<MiniLabel>Warna batas</MiniLabel>
+										</div>
 									</div>
-									<select value={selectedNode.style?.strokeDasharray || 'none'} onChange={(e) => updateNodeStyle('strokeDasharray', e.target.value)} className="editor-control">
-										<option value="none">Solid</option>
-										<option value="5,5">Dashed</option>
-										<option value="2,2">Dotted</option>
-									</select>
+									<div className="editor-field-grid">
+										<div>
+											<MiniLabel>Ketebalan</MiniLabel>
+											<input type="number" min="0" max="20" value={selectedNode.style?.strokeWidth ?? 2} onChange={(e) => updateNodeStyle('strokeWidth', +e.target.value)} className="editor-control mt-2" />
+										</div>
+										<div>
+											<MiniLabel>Jenis</MiniLabel>
+											<select value={selectedNode.style?.strokeDasharray || 'none'} onChange={(e) => updateNodeStyle('strokeDasharray', e.target.value)} className="editor-control mt-2">
+												<option value="none">Solid</option>
+												<option value="5,5">Dashed</option>
+												<option value="2,2">Dotted</option>
+											</select>
+										</div>
+									</div>
 								</div>
 
 								<hr className="editor-divider" />
 
 								<div className="editor-property-group">
 									<SectionTitle>Bayangan</SectionTitle>
-									<label className="editor-check-row"><input type="checkbox" checked={!!selectedNode.style?.shadow} onChange={(e) => updateNodeStyle('shadow', e.target.checked)} className="editor-checkbox" /> Aktifkan bayangan</label>
+									<label className="editor-check-row is-switch"><span>Bayangan</span><input type="checkbox" checked={!!selectedNode.style?.shadow} onChange={(e) => updateNodeStyle('shadow', e.target.checked)} className="editor-checkbox is-switch" /></label>
 									{selectedNode.style?.shadow ? (
 										<div className="editor-property-group is-inset">
 											<div className="editor-field-grid">
@@ -201,7 +213,7 @@ export default function PropertyPanel() {
 									<button className="editor-secondary-action" onClick={() => documentStore.moveNodeOrder(selectedNodeId, 'front')}>Bawa ke depan</button>
 									<button className="editor-secondary-action" onClick={() => documentStore.moveNodeOrder(selectedNodeId, 'back')}>Kirim ke belakang</button>
 								</div>
-								<label className="editor-check-row is-boxed"><input type="checkbox" checked={!!selectedNode.locked} onChange={(e) => updateNode('locked', e.target.checked)} className="editor-checkbox" /> Kunci posisi</label>
+								<label className="editor-check-row is-boxed is-switch"><span>Kunci posisi</span><input type="checkbox" checked={!!selectedNode.locked} onChange={(e) => updateNode('locked', e.target.checked)} className="editor-checkbox is-switch" /></label>
 							</div>
 						)}
 					</div>
@@ -242,7 +254,7 @@ export default function PropertyPanel() {
 								</select>
 							</div>
 						</div>
-						<label className="editor-check-row is-boxed"><input type="checkbox" checked={!!selectedEdge.animated} onChange={(e) => updateEdge('animated', e.target.checked)} className="editor-checkbox" /> Garis bergerak</label>
+						<label className="editor-check-row is-boxed is-switch"><span>Garis bergerak</span><input type="checkbox" checked={!!selectedEdge.animated} onChange={(e) => updateEdge('animated', e.target.checked)} className="editor-checkbox is-switch" /></label>
 					</div>
 				</div>
 			) : (

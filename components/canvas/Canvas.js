@@ -187,8 +187,7 @@ export default function Canvas({ children, onSvgRef }) {
 	const collab = useStore(collaborationStore);
 
 	return (
-		<div className="relative h-full w-full overflow-hidden bg-[#08101d]">
-			<div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(99,102,241,0.08),transparent_26%),radial-gradient(circle_at_bottom_right,rgba(56,189,248,0.06),transparent_22%)]"></div>
+		<div className="editor-canvas-surface relative h-full w-full overflow-hidden bg-[var(--canvas)]">
 			<svg ref={svgRef} className="block h-full w-full cursor-crosshair touch-none active:cursor-grabbing" role="application" aria-label="Diagram Canvas" onWheel={handleWheel} onMouseDown={handleMouseDown} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}>
 				<Grid />
 				<g transform={`translate(${canvas.x} ${canvas.y}) scale(${canvas.k})`}>
@@ -196,13 +195,13 @@ export default function Canvas({ children, onSvgRef }) {
 					{conn && startPos && previewTarget ? (
 						<path
 							d={getSmoothPath(startPos, previewTarget, previewSourceHandle, previewTargetHandle)}
-							className="pointer-events-none stroke-indigo-500 stroke-2"
+							className="editor-connection-preview pointer-events-none stroke-[var(--accent)]"
 							strokeDasharray="6 4"
 							strokeLinecap="round"
 							fill="none"
 						/>
 					) : null}
-					{selectionBox.active ? <rect x={boxX} y={boxY} width={boxW} height={boxH} className="pointer-events-none fill-indigo-500/10 stroke-indigo-500 stroke-1" /> : null}
+					{selectionBox.active ? <rect x={boxX} y={boxY} width={boxW} height={boxH} className="editor-selection-box pointer-events-none fill-[var(--surface-hover)] stroke-[var(--accent)]" /> : null}
 
 					{/* Drop preview indicator */}
 					{dragPreview ? (
@@ -217,14 +216,14 @@ export default function Canvas({ children, onSvgRef }) {
 											width: dragItem.width || 120,
 											height: dragItem.height || 60,
 											position: { x: 0, y: 0 },
-											style: { stroke: '#6366f1', strokeWidth: 2, fill: 'rgba(99,102,241,0.15)' }
+											style: { stroke: 'var(--accent)', strokeWidth: 1, fill: 'var(--surface-hover)' }
 										}}
 									/>
 								</g>
 							) : (
 								<>
-									<circle cx={dragPreview.x} cy={dragPreview.y} r={8} className="fill-indigo-500/30 stroke-indigo-400 stroke-2" strokeDasharray="4 2" />
-									<circle cx={dragPreview.x} cy={dragPreview.y} r={2} className="fill-indigo-400" />
+									<circle cx={dragPreview.x} cy={dragPreview.y} r={8} className="editor-drop-preview fill-[var(--surface-hover)] stroke-[var(--accent)]" strokeDasharray="4 2" />
+									<circle cx={dragPreview.x} cy={dragPreview.y} r={2} className="fill-[var(--accent)]" />
 								</>
 							)}
 						</g>
@@ -239,16 +238,15 @@ export default function Canvas({ children, onSvgRef }) {
 						return (
 							<g key={userId} transform={`translate(${pos.x} ${pos.y}) scale(${1 / canvas.k})`} className="pointer-events-none transition-transform duration-75 ease-out">
 								{/* Cursor SVG icon */}
-								<path d="M0,0 L11,11 L4.8,11 L0,20 Z" fill={user.color} stroke="white" strokeWidth="1.5" />
+								<path d="M0,0 L11,11 L4.8,11 L0,20 Z" fill={user.color} stroke="var(--surface-elevated)" strokeWidth="1.5" />
 								{/* Name badge */}
 								<rect x="12" y="12" rx="4" width={label.length * 7 + 10} height="20" fill={user.color} />
-								<text x="17" y="25" fontSize="10" fill="white" fontWeight="bold">{label}</text>
+								<text x="17" y="25" fontSize="10" fill="var(--accent-ink)" fontWeight="bold">{label}</text>
 							</g>
 						);
 					})}
 				</g>
 			</svg>
-			<div className="glass-panel absolute right-4 bottom-4 rounded-2xl px-3 py-2 text-sm font-medium text-slate-200">{Math.round(canvas.k * 100)}%</div>
 		</div>
 	);
 }

@@ -21,6 +21,7 @@ export default function DslEditor({ diagramType = 'flowchart', title = 'Untitled
 	const syncTimer = useRef(null);
 	const autoApplyTimer = useRef(null);
 	const lastSerializedRef = useRef('');
+	const gutterRef = useRef(null);
 
 	useEffect(() => {
 		if (isTextEditing.current) return;
@@ -112,6 +113,7 @@ export default function DslEditor({ diagramType = 'flowchart', title = 'Untitled
 		error: { state: 'error', label: 'Error' }
 	};
 	const status = statusConfig[syncStatus] || statusConfig.synced;
+	const lineCount = dslText.split('\n').length;
 
 	return (
 		<div className="editor-dsl-panel flex flex-col border-t" style={{ height: panelHeight }}>
@@ -134,7 +136,12 @@ export default function DslEditor({ diagramType = 'flowchart', title = 'Untitled
 					<button className="editor-dsl-action is-accent" onClick={handleApply} disabled={syncStatus === 'synced'}>
 						Apply
 					</button>
-					<button className="editor-dsl-action" onClick={onToggle}>Close</button>
+					<button className="editor-dsl-action" onClick={onToggle}>
+						Close
+						<svg className="editor-dsl-action-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+							<path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
+						</svg>
+					</button>
 				</div>
 			</div>
 
@@ -144,13 +151,23 @@ export default function DslEditor({ diagramType = 'flowchart', title = 'Untitled
 				</div>
 			) : null}
 
-			<textarea
-				value={dslText}
-				onChange={handleTextChange}
-				className="editor-dsl-code"
-				placeholder={`@${diagramType} "${title}"\n\nstart "Begin"\nprocess "Step 1"\nend "Finish"\n\n"Begin" -> "Step 1"\n"Step 1" -> "Finish"`}
-				spellCheck="false"
-			/>
+			<div className="editor-dsl-code-wrap">
+				<div className="editor-dsl-gutter" ref={gutterRef} aria-hidden="true">
+					{Array.from({ length: lineCount }, (_, index) => (
+						<span key={index}>{index + 1}</span>
+					))}
+				</div>
+				<textarea
+					value={dslText}
+					onChange={handleTextChange}
+					onScroll={(e) => {
+						if (gutterRef.current) gutterRef.current.scrollTop = e.currentTarget.scrollTop;
+					}}
+					className="editor-dsl-code"
+					placeholder={`@${diagramType} "${title}"\n\nstart "Begin"\nprocess "Step 1"\nend "Finish"\n\n"Begin" -> "Step 1"\n"Step 1" -> "Finish"`}
+					spellCheck="false"
+				/>
+			</div>
 		</div>
 	);
 }

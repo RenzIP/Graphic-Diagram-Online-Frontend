@@ -24,7 +24,7 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 
 	const { path, midPoint, source, target } = getEdgeGeometry(sourceNode, targetNode, edge, bundle, allNodes);
 	const isSelected = selection.edges.includes(edge.id);
-	const strokeColor = isSelected ? '#6366f1' : edge.style?.stroke || '#64748b';
+	const strokeColor = isSelected ? 'var(--accent)' : edge.style?.stroke || 'var(--text-muted)';
 	const strokeWidth = (edge.style?.strokeWidth || 2) + (isSelected ? 1 : 0);
 	const strokeDasharray = edge.style?.strokeDasharray || (edge.animated ? '5,5' : 'none');
 
@@ -35,11 +35,8 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 	const markerEnd = markerEndId ? `url(#${markerEndId})` : undefined;
 	const markerStart = markerStartId ? `url(#${markerStartId})` : undefined;
 
-	// Unique def IDs for this edge's shadow/glow filter
-	const glowId = `edge-glow-${edge.id}`;
-
 	const label = edge.label || '';
-	const labelWidth = Math.max(28, label.length * 7 + 12);
+	const labelWidth = Math.max(32, label.length * 6.5 + 12);
 
 	function handleClick(e) {
 		e.stopPropagation();
@@ -70,20 +67,6 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 		>
 			{/* Hit area */}
 			<path d={path} stroke="transparent" strokeWidth="18" fill="none" className="cursor-pointer" />
-			{/* Subtle glow for selected edges */}
-			{isSelected ? (
-				<path
-					d={path}
-					stroke={strokeColor}
-					strokeWidth={strokeWidth + 4}
-					strokeOpacity="0.25"
-					strokeLinecap="round"
-					strokeLinejoin="round"
-					fill="none"
-					filter={`url(#${glowId})`}
-					className="pointer-events-none"
-				/>
-			) : null}
 
 			{/* Visible edge */}
 			<path
@@ -96,7 +79,7 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 				fill="none"
 				markerEnd={markerEnd}
 				markerStart={markerStart}
-				className={`transition-colors group-hover:stroke-indigo-400 ${edge.animated ? 'animate-[dash_1s_linear_infinite]' : ''}`}
+				className={`editor-edge-line transition-colors ${edge.animated ? 'animate-[dash_1s_linear_infinite]' : ''}`}
 			/>
 
 			{/* Selection endpoints for reconnect */}
@@ -105,15 +88,15 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 					<circle
 						cx={source.x}
 						cy={source.y}
-						r={5}
-						className="fill-indigo-500 stroke-white stroke-1 cursor-crosshair"
+						r={3.5}
+						className="editor-edge-endpoint fill-[var(--canvas)] stroke-[var(--accent)] cursor-crosshair"
 						onMouseDown={(e) => startReconnect(e, true)}
 					/>
 					<circle
 						cx={target.x}
 						cy={target.y}
-						r={5}
-						className="fill-indigo-500 stroke-white stroke-1 cursor-crosshair"
+						r={3.5}
+						className="editor-edge-endpoint fill-[var(--canvas)] stroke-[var(--accent)] cursor-crosshair"
 						onMouseDown={(e) => startReconnect(e, false)}
 					/>
 				</>
@@ -129,7 +112,7 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 						onKeyDown={(e) => {
 							if (e.key === 'Enter') setIsEditing(false);
 						}}
-						className="h-full w-full rounded border border-indigo-500 bg-slate-800 text-center text-xs text-white focus:outline-none"
+						className="editor-edge-label-input h-full w-full rounded border border-[var(--accent)] bg-[var(--surface-elevated)] text-center text-xs text-[var(--text)] focus:outline-none"
 					/>
 				</foreignObject>
 			) : label ? (
@@ -139,9 +122,9 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 						y={midPoint.y - 10}
 						width={labelWidth}
 						height="20"
-						rx="4"
-						fill="#0f172a"
-						stroke="#334155"
+						rx="3"
+						fill="var(--surface-elevated)"
+						stroke="var(--border-strong)"
 						strokeWidth="1"
 					/>
 					<text
@@ -149,7 +132,9 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 						y={midPoint.y}
 						dy="4"
 						textAnchor="middle"
-						className="pointer-events-none fill-slate-300 text-[10px] select-none"
+						fontSize="11"
+						fill="var(--text-muted)"
+						className="pointer-events-none select-none"
 					>
 						{label}
 					</text>
@@ -158,12 +143,6 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 
 			{/* Per-edge markers so color matches stroke and IDs never collide */}
 			<defs>
-				{/* Glow filter for selected edges */}
-				<filter id={glowId} x="-50%" y="-50%" width="200%" height="200%">
-					<feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur" />
-					<feColorMatrix in="blur" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" />
-				</filter>
-
 				{endMarkerType ? (
 					<marker
 						id={markerEndId}

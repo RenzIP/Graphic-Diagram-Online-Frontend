@@ -3,6 +3,8 @@
 import { getShapePath } from '../../lib/utils/shapes.js';
 
 const styleMap = {
+	// Legacy keys are kept intact so colours already stored in diagrams render
+	// exactly as before. New muted palette entries only affect newly applied colours.
 	slate: { fill: '#1e293b', stroke: '#475569' },
 	red: { fill: 'rgba(127, 29, 29, 0.4)', stroke: '#ef4444' },
 	green: { fill: 'rgba(20, 83, 45, 0.4)', stroke: '#22c55e' },
@@ -12,14 +14,22 @@ const styleMap = {
 	purple: { fill: 'rgba(88, 28, 135, 0.4)', stroke: '#a855f7' },
 	cyan: { fill: 'rgba(22, 78, 99, 0.4)', stroke: '#06b6d4' },
 	pink: { fill: 'rgba(131, 24, 67, 0.4)', stroke: '#ec4899' },
-	white: { fill: '#ffffff', stroke: '#94a3b8' }
+	white: { fill: '#ffffff', stroke: '#94a3b8' },
+	neutral: { fill: 'var(--surface-elevated)', stroke: 'var(--border-strong)' },
+	champagne: { fill: 'var(--node-tint-champagne)', stroke: 'var(--accent)' },
+	sage: { fill: 'var(--node-tint-sage)', stroke: 'var(--success)' },
+	brick: { fill: 'var(--node-tint-brick)', stroke: 'var(--danger)' },
+	slateblue: { fill: 'var(--node-tint-slate-blue)', stroke: 'var(--info)' },
+	ivory: { fill: 'var(--node-tint-ivory)', stroke: 'var(--text-muted)' }
 };
+
+const DEFAULT_NODE_STYLE = { fill: 'var(--surface-elevated)', stroke: 'var(--border-strong)' };
 
 /** Shapes drawn as stroke figures (not solid filled boxes). */
 const STROKE_FIGURE_TYPES = new Set(['actor']);
 
 export default function ShapeNode({ node }) {
-	const fallback = styleMap[node.color || 'slate'] || styleMap.slate;
+	const fallback = (node.color && styleMap[node.color]) || DEFAULT_NODE_STYLE;
 	const w = node.width || 120;
 	const h = node.height || 60;
 	const d = getShapePath(node.type, w, h);
@@ -28,7 +38,7 @@ export default function ShapeNode({ node }) {
 	const stroke = node.style?.stroke || fallback.stroke;
 	const strokeWidth = node.style?.strokeWidth || (isStrokeFigure ? 2.5 : 2);
 	const strokeDasharray = node.style?.strokeDasharray || 'none';
-	const textColor = node.style?.color || (node.color === 'white' ? '#1e293b' : '#e2e8f0');
+	const textColor = node.style?.color || (node.color === 'white' ? '#1e293b' : 'var(--text)');
 	const fontSize = node.style?.fontSize || 14;
 	const fontFamily = node.style?.fontFamily || 'sans-serif';
 	const fontWeight = node.style?.fontWeight || '500';
@@ -102,7 +112,7 @@ export default function ShapeNode({ node }) {
 				// Stick-figure / open path shapes: never flood-fill the whole box
 				<path
 					d={d}
-					className="transition-colors group-hover:stroke-indigo-400"
+					className="editor-node-outline transition-colors"
 					fill="none"
 					stroke={stroke}
 					strokeWidth={strokeWidth}
@@ -115,7 +125,7 @@ export default function ShapeNode({ node }) {
 				<>
 					<path
 						d={d}
-						className="transition-colors group-hover:stroke-indigo-400"
+						className="editor-node-outline transition-colors"
 						fill={hasGradient ? `url(#${gradientId})` : fill}
 						stroke={stroke}
 						strokeWidth={strokeWidth}

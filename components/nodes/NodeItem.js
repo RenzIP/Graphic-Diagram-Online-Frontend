@@ -157,11 +157,11 @@ export default function NodeItem({ node, children, isSelected }) {
 				</g>
 			) : selectedOrTarget ? (
 				<>
-					<rect x={-4} y={-4} width={(node.width || 120) + 8} height={(node.height || 60) + 8} rx="8" className="fill-indigo-500/20 stroke-indigo-500 stroke-2 transition-all duration-150" />
+					<rect x={-4} y={-4} width={(node.width || 120) + 8} height={(node.height || 60) + 8} rx="8" className="editor-node-selection fill-transparent stroke-[var(--accent)] transition-all duration-150" />
 					{isSelected ? ['nw', 'ne', 'sw', 'se'].map((handle) => {
 						const x = handle.includes('w') ? -8 : node.width || 120;
 						const y = handle.includes('n') ? -8 : node.height || 60;
-						return <rect key={handle} x={x} y={y} width={8} height={8} className={`pointer-events-auto cursor-${handle}-resize fill-indigo-500 stroke-white stroke-1`} onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); setResize({ handle, start: { x: e.clientX, y: e.clientY }, nodePos: { ...node.position }, size: { width: node.width || 120, height: node.height || 60 } }); }} />;
+						return <rect key={handle} x={x} y={y} width={7} height={7} className={`editor-node-handle pointer-events-auto cursor-${handle}-resize fill-[var(--canvas)] stroke-[var(--accent)]`} onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); setResize({ handle, start: { x: e.clientX, y: e.clientY }, nodePos: { ...node.position }, size: { width: node.width || 120, height: node.height || 60 } }); }} />;
 					}) : null}
 				</>
 			) : null}
@@ -171,7 +171,7 @@ export default function NodeItem({ node, children, isSelected }) {
 					<textarea autoFocus value={node.label || ''} onChange={(e) => {
 						const data = { label: e.target.value };
 						documentStore.updateNode(node.id, data);
-					}} onBlur={() => setIsEditing(false)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); setIsEditing(false); } }} className="h-full w-full resize-none rounded border-2 border-indigo-500 bg-slate-800 p-2 text-center text-sm text-white focus:outline-none" />
+					}} onBlur={() => setIsEditing(false)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); setIsEditing(false); } }} className="h-full w-full resize-none rounded border border-[var(--accent)] bg-[var(--surface-elevated)] p-2 text-center text-sm text-[var(--text)] focus:outline-none" />
 				</foreignObject>
 			) : null}
 			{!isLocked && (
@@ -183,7 +183,7 @@ export default function NodeItem({ node, children, isSelected }) {
 							['bottom', '-bottom-1 left-1/2 -translate-x-1/2'],
 							['left', 'top-1/2 -left-1 -translate-y-1/2']
 						].map(([handle, pos]) => (
-							<div key={handle} className={`pointer-events-auto absolute h-3 w-3 cursor-crosshair rounded-full border border-white bg-indigo-500 shadow-sm transition-transform hover:scale-125 ${pos}`} onMouseDown={(e) => handleConnectorMouseDown(e, handle)} role="button" tabIndex={0} aria-label={`Connect ${handle}`} />
+							<div key={handle} className={`editor-connection-dot pointer-events-auto absolute h-[7px] w-[7px] cursor-crosshair rounded-full border border-[var(--accent)] bg-[var(--canvas)] transition-transform hover:scale-125 ${pos}`} onMouseDown={(e) => handleConnectorMouseDown(e, handle)} role="button" tabIndex={0} aria-label={`Connect ${handle}`} />
 						))}
 					</div>
 				</foreignObject>

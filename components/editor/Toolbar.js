@@ -31,6 +31,7 @@ function IconButton({ title, onClick, disabled = false, children, className = ''
 			onClick={onClick}
 			disabled={disabled}
 			title={title}
+			aria-label={title}
 		>
 			{children}
 		</button>
@@ -110,11 +111,15 @@ export default function Toolbar({ title = 'Untitled', diagramType = 'flowchart',
 					<IconButton title="Redo (Ctrl+Shift+Z)" onClick={handleRedo} disabled={!history.canRedo}><Icon path="M15 10h4m0 0-3-3m3 3-3 3m-1 7a8 8 0 1 1 0-16h1" /></IconButton>
 				</div>
 
+				<span className="editor-tool-divider" aria-hidden="true"></span>
+
 				<div className={`editor-control-group ${!canAlign ? 'pointer-events-none opacity-40' : ''}`}>
 					<IconButton title="Align Left" onClick={() => handleAlign('left')}><Icon path="M5 5v14M9 7h10M9 12h7M9 17h10" /></IconButton>
 					<IconButton title="Align Center" onClick={() => handleAlign('center')}><Icon path="M12 5v14M6 7h12M8 12h8M6 17h12" /></IconButton>
 					<IconButton title="Align Right" onClick={() => handleAlign('right')}><Icon path="M19 5v14M5 7h10M8 12h7M5 17h10" /></IconButton>
 				</div>
+
+				<span className="editor-tool-divider" aria-hidden="true"></span>
 
 				<div className="editor-control-group">
 					<IconButton title="Zoom Out" onClick={() => canvasStore.setZoom(Math.max(canvas.k - 0.25, 0.1))}><Icon path="M6 12h12" /></IconButton>

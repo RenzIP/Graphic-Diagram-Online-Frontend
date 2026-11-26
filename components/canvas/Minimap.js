@@ -2,10 +2,12 @@
 
 import { useMemo } from 'react';
 import { useStore } from '../../hooks/useStore.js';
+import { canvasStore } from '../../lib/stores/canvas.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { getEdgeGeometry } from '../../lib/utils/geometry.js';
 
 export default function Minimap() {
+	const canvas = useStore(canvasStore);
 	const document = useStore(documentStore);
 
 	const bounds = useMemo(() => {
@@ -37,8 +39,19 @@ export default function Minimap() {
 		return map;
 	}, [document.nodes]);
 
+	// Viewport outline is derived from the existing pan/zoom state; it is a
+	// read-only presentation of data already used by the canvas.
+	const viewportWidth = typeof window === 'undefined' ? 1200 : Math.max(360, window.innerWidth - 540);
+	const viewportHeight = typeof window === 'undefined' ? 700 : Math.max(260, window.innerHeight - 160);
+	const viewport = {
+		x: -canvas.x / canvas.k,
+		y: -canvas.y / canvas.k,
+		width: viewportWidth / canvas.k,
+		height: viewportHeight / canvas.k
+	};
+
 	return (
-		<div className="editor-minimap pointer-events-none absolute right-4 top-4 h-32 w-44 overflow-hidden rounded-[1.35rem] border border-white/10 bg-[#0b1220]/90 shadow-lg backdrop-blur-sm">
+		<div className="editor-minimap pointer-events-none absolute bottom-14 left-4 h-24 w-36 overflow-hidden rounded-[10px] border border-[var(--border)] bg-[var(--surface)]">
 			<svg
 				viewBox={`${bounds.minX} ${bounds.minY} ${bounds.width} ${bounds.height}`}
 				className="h-full w-full"
@@ -50,7 +63,7 @@ export default function Minimap() {
 					const target = nodeMap.get(edge.target);
 					if (!source || !target) return null;
 					const { path } = getEdgeGeometry(source, target, edge);
-					return <path key={edge.id} d={path} fill="none" stroke="#64748b" strokeWidth="3" opacity="0.7" />;
+					return <path key={edge.id} d={path} fill="none" stroke="var(--border-strong)" strokeWidth="2" opacity="0.7" />;
 				})}
 				{document.nodes.map((node) => (
 					<rect
@@ -59,11 +72,21 @@ export default function Minimap() {
 						y={node.position.y}
 						width={node.width || 120}
 						height={node.height || 60}
-						rx="6"
-						fill="#6366f1"
-						opacity="0.55"
+						rx="1"
+						fill="var(--text-faint)"
 					/>
 				))}
+				<rect
+					x={viewport.x}
+					y={viewport.y}
+					width={viewport.width}
+					height={viewport.height}
+					rx="1"
+					fill="none"
+					stroke="var(--accent)"
+					strokeWidth="1"
+					vectorEffect="non-scaling-stroke"
+				/>
 			</svg>
 		</div>
 	);

@@ -35,6 +35,20 @@
 	--danger: #c4635b;
 	--info: #6c8ebf;
 
+	/* Editor presentation tokens */
+	--grid-dot: rgba(255, 255, 255, 0.06);
+	--node-tint-champagne: rgba(201, 169, 110, 0.16);
+	--node-tint-sage: rgba(95, 163, 124, 0.16);
+	--node-tint-brick: rgba(196, 99, 91, 0.16);
+	--node-tint-slate-blue: rgba(108, 142, 191, 0.16);
+	--node-tint-ivory: rgba(236, 235, 231, 0.12);
+	--swatch-neutral: var(--text-muted);
+	--swatch-champagne: var(--accent);
+	--swatch-sage: var(--success);
+	--swatch-brick: var(--danger);
+	--swatch-slate-blue: var(--info);
+	--swatch-ivory: var(--text);
+
 	/* Geometry & motion */
 	--radius-sm: 6px;
 	--radius-md: 8px;
@@ -75,6 +89,13 @@
 	--text-faint: #9a9a94;
 	--accent: #8a6a2f;
 	--accent-ink: #faf9f6;
+
+	--grid-dot: rgba(17, 17, 17, 0.06);
+	--node-tint-champagne: rgba(138, 106, 47, 0.12);
+	--node-tint-sage: rgba(95, 163, 124, 0.14);
+	--node-tint-brick: rgba(196, 99, 91, 0.14);
+	--node-tint-slate-blue: rgba(108, 142, 191, 0.14);
+	--node-tint-ivory: rgba(18, 18, 18, 0.06);
 
 	--shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.04);
 	--shadow-elevated: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.04);
@@ -1733,9 +1754,58 @@
 }
 
 /* The functional SVG dot-grid recedes behind the diagram. */
+.editor-canvas-surface {
+	background: var(--canvas);
+}
+
+.editor-minimap {
+	box-shadow: none;
+}
+
 #canvas-grid circle {
-	fill: var(--text-faint);
-	opacity: 0.28;
+	fill: var(--grid-dot);
+	opacity: 1;
+}
+
+.editor-connection-preview {
+	stroke-width: 1;
+}
+
+.editor-selection-box {
+	stroke-width: 1;
+}
+
+.editor-drop-preview {
+	stroke-width: 1;
+}
+
+.editor-node-selection,
+.editor-node-handle {
+	stroke-width: 1;
+}
+
+.editor-node-handle {
+	rx: 1;
+}
+
+.editor-connection-dot {
+	box-shadow: none;
+}
+
+.group:hover .editor-node-outline {
+	stroke: var(--accent);
+}
+
+.group:hover .editor-edge-line {
+	stroke: var(--accent);
+}
+
+.editor-edge-endpoint {
+	stroke-width: 1;
+}
+
+.editor-edge-label-input {
+	font-variant-numeric: tabular-nums;
 }
 
 /* Top bar */
@@ -1874,7 +1944,8 @@
 
 .editor-icon-button:disabled {
 	pointer-events: none;
-	opacity: 0.35;
+	opacity: 0.55;
+	color: var(--text-faint);
 }
 
 .editor-zoom-button {
@@ -1996,7 +2067,8 @@
 .editor-category-button {
 	display: flex;
 	width: 100%;
-	min-height: 2.25rem;
+	min-height: 2.25rem; /* 36px */
+
 	align-items: center;
 	justify-content: space-between;
 	gap: 0.5rem;
@@ -2027,43 +2099,42 @@
 
 .editor-shape-grid {
 	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 0.5rem;
-	padding: 0.75rem;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.25rem;
+	padding: 0.625rem;
 }
 
 .editor-shape-button {
 	display: flex;
-	min-height: 4.5rem;
+	min-height: 4rem;
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
 	gap: 0.375rem;
-	border: 1px solid var(--border);
-	border-radius: var(--radius-md);
-	background: var(--surface-elevated);
-	padding: 0.5rem;
+	border: 0;
+	border-radius: var(--radius-sm);
+	background: transparent;
+	padding: 0.5rem 0.25rem;
 	text-align: center;
 	color: var(--text-muted);
 }
 
 .editor-shape-button:hover {
-	border-color: var(--accent);
 	background: var(--surface-hover);
 	color: var(--text);
 }
 
 .editor-shape-icon {
 	display: flex;
-	height: 2rem;
+	height: 1.375rem;
 	align-items: center;
 	justify-content: center;
 }
 
-.editor-shape-glyph {
-	font-family: var(--font-sans);
-	font-size: 1rem;
-	font-weight: 500;
+.editor-shape-icon-svg {
+	width: 22px;
+	height: 22px;
+	color: var(--text-muted);
 }
 
 .editor-shape-label {
@@ -2279,6 +2350,45 @@ textarea.editor-control {
 	accent-color: var(--accent);
 }
 
+.editor-check-row.is-switch {
+	justify-content: space-between;
+	gap: 0.75rem;
+}
+
+.editor-checkbox.is-switch {
+	position: relative;
+	width: 2rem;
+	height: 1.125rem;
+	flex: 0 0 2rem;
+	appearance: none;
+	border: 1px solid var(--border-strong);
+	border-radius: 999px;
+	background: var(--surface-elevated);
+	cursor: pointer;
+}
+
+.editor-checkbox.is-switch::after {
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 0.75rem;
+	height: 0.75rem;
+	border-radius: 999px;
+	background: var(--text-faint);
+	content: '';
+	transition: transform var(--duration-quiet) var(--ease-quiet), background-color var(--duration-quiet) var(--ease-quiet);
+}
+
+.editor-checkbox.is-switch:checked {
+	border-color: var(--accent);
+	background: var(--surface-hover);
+}
+
+.editor-checkbox.is-switch:checked::after {
+	background: var(--accent);
+	transform: translateX(0.875rem);
+}
+
 .editor-field-grid {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2406,24 +2516,28 @@ textarea.editor-control {
 	transform: scale(1.08);
 }
 
-.editor-swatch--slate {
-	background: var(--text-muted);
+.editor-swatch--neutral {
+	background: var(--swatch-neutral);
 }
 
-.editor-swatch--amber {
-	background: var(--warning);
+.editor-swatch--champagne {
+	background: var(--swatch-champagne);
 }
 
-.editor-swatch--green {
-	background: var(--success);
+.editor-swatch--sage {
+	background: var(--swatch-sage);
 }
 
-.editor-swatch--red {
-	background: var(--danger);
+.editor-swatch--brick {
+	background: var(--swatch-brick);
 }
 
-.editor-swatch--white {
-	background: var(--text);
+.editor-swatch--slateblue {
+	background: var(--swatch-slate-blue);
+}
+
+.editor-swatch--ivory {
+	background: var(--swatch-ivory);
 }
 
 .editor-tool-divider {
@@ -2630,13 +2744,48 @@ textarea.editor-control {
 	color: var(--danger);
 }
 
+.editor-dsl-action-chevron {
+	width: 0.75rem;
+	height: 0.75rem;
+	margin-left: 0.25rem;
+	color: var(--text-faint);
+}
+
+.editor-dsl-code-wrap {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+	overflow: hidden;
+}
+
+.editor-dsl-gutter {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 0;
+	width: 2.25rem;
+	overflow: hidden;
+	border-right: 1px solid var(--border);
+	padding: 1rem 0.375rem;
+	font-family: var(--font-mono);
+	font-size: 0.8125rem;
+	line-height: 1.6;
+	text-align: right;
+	color: var(--text-faint);
+	pointer-events: none;
+}
+
+.editor-dsl-gutter span {
+	display: block;
+}
+
 .editor-dsl-code {
 	flex: 1;
 	width: 100%;
 	min-height: 0;
 	border: 0;
 	background: var(--surface);
-	padding: 1rem;
+	padding: 1rem 1rem 1rem 2.75rem;
 	font-family: var(--font-mono);
 	font-size: 0.8125rem;
 	line-height: 1.6;
