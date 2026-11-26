@@ -4,12 +4,12 @@ import ClientToaster from '../../components/auth/ClientToaster.jsx';
 
 export default function AuthLayout({ children }) {
 	return (
-		<div className="relative min-h-screen flex items-center justify-center overflow-hidden bg-[#0a0a0b] py-12 px-4 sm:px-6 lg:px-8">
+		<div className="auth-page relative flex min-h-screen items-center justify-center overflow-hidden bg-[var(--canvas)] px-4 py-12 sm:px-6 lg:px-8">
 			<AnimatedBackground />
 			<ClientToaster />
-			
-			<div className="relative z-10 w-full max-w-[420px]">
-				<div className="mb-10 flex justify-center">
+
+			<div className="auth-card relative z-10 w-full max-w-[400px]">
+				<div className="mb-8 flex justify-center">
 					<a href="/">
 						<BrandLogo subtitle="Visual Diagram Studio" />
 					</a>

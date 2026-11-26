@@ -17,21 +17,21 @@ export default function Toast() {
 	}, []);
 
 	return (
-		<div className="fixed right-4 bottom-4 z-[60] space-y-3">
+		<div className="fixed right-4 bottom-4 z-[60] space-y-2">
 			{toasts.map((toast) => (
 				<div
 					key={toast.id}
-					className={`glass-panel min-w-[260px] rounded-2xl px-4 py-3 text-sm shadow-[0_22px_60px_rgba(2,6,23,0.3)] ${
+					className={`glass-panel min-w-[260px] rounded-[12px] px-4 py-3 text-sm text-[var(--text)] ${
 						toast.type === 'error'
-							? 'border-red-400/20 text-red-100'
+							? 'border-[var(--danger)]'
 							: toast.type === 'success'
-								? 'border-emerald-400/20 text-emerald-100'
-								: 'border-sky-400/16 text-slate-100'
+								? 'border-[var(--success)]'
+								: 'border-[var(--border)]'
 					}`}
 				>
 					<div className="flex items-start gap-3">
-						<span className={`mt-0.5 inline-flex h-2.5 w-2.5 rounded-full ${
-							toast.type === 'error' ? 'bg-red-400' : toast.type === 'success' ? 'bg-emerald-400' : 'bg-sky-400'
+						<span className={`mt-2 inline-flex h-1.5 w-1.5 rounded-full ${
+							toast.type === 'error' ? 'bg-[var(--danger)]' : toast.type === 'success' ? 'bg-[var(--success)]' : 'bg-[var(--accent)]'
 						}`}></span>
 						<span className="leading-6">{toast.message}</span>
 					</div>

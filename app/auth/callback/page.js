@@ -7,7 +7,7 @@ import { setAuthToken } from '../../../lib/stores/auth.js';
 
 function AuthCallbackContent() {
 	const searchParams = useSearchParams();
-	const [message, setMessage] = useState('Completing sign in...');
+	const [message, setMessage] = useState('Memeriksa sesi...');
 
 	useEffect(() => {
 		// Read token from URL fragment (hash) - more secure than query params
@@ -37,18 +37,18 @@ function AuthCallbackContent() {
 				window.location.href = redirectTo;
 			})
 			.catch(() => {
-				setMessage('Authentication failed. Redirecting...');
+				setMessage('Autentikasi gagal. Mengalihkan...');
 				window.location.href = '/login?error=Authentication failed';
 			});
 	}, [searchParams]);
 
 	return (
-		<div className="auth-shell">
+		<div className="auth-ui auth-shell">
 			<div className="auth-grid"></div>
-			<div className="glass-panel relative z-10 rounded-[2rem] px-10 py-12 text-center text-slate-300">
-				<div className="mx-auto mb-5 h-10 w-10 animate-spin rounded-full border-2 border-white/12 border-t-indigo-400"></div>
-				<p className="text-base font-medium text-white">{message}</p>
-				<p className="mt-2 text-sm text-slate-400">Securing your workspace and preparing the dashboard.</p>
+			<div className="glass-panel auth-card-surface relative z-10 rounded-[12px] px-10 py-12 text-center text-[var(--text-muted)]">
+				<div className="auth-callback mx-auto mb-5 border-2 border-[var(--border-strong)] border-t-[var(--accent)]"></div>
+				<p className="text-sm font-medium text-[var(--text)]">{message}</p>
+				<p className="auth-subtitle mt-2">Menyiapkan ruang kerja Anda.</p>
 			</div>
 		</div>
 	);

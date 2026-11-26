@@ -1,5 +1,5 @@
 import './globals.css';
-import { Inter } from 'next/font/google';
+import { Inter, Instrument_Serif, Geist_Mono } from 'next/font/google';
 import AuthInit from '../components/layout/AuthInit.js';
 import ThemeProvider from '../components/layout/ThemeProvider.js';
 import Toast from '../components/ui/Toast.js';
@@ -8,6 +8,20 @@ const inter = Inter({
 	subsets: ['latin'],
 	display: 'swap',
 	variable: '--font-inter'
+});
+
+const instrument = Instrument_Serif({
+	weight: '400',
+	style: ['normal', 'italic'],
+	subsets: ['latin'],
+	display: 'swap',
+	variable: '--font-instrument'
+});
+
+const geistMono = Geist_Mono({
+	subsets: ['latin'],
+	display: 'swap',
+	variable: '--font-geist-mono'
 });
 
 export const metadata = {
@@ -20,7 +34,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
 	return (
-		<html lang="en" className={inter.variable}>
+		<html lang="en" className={`${inter.variable} ${instrument.variable} ${geistMono.variable}`}>
 			<body>
 				<ThemeProvider>
 					<AuthInit />
