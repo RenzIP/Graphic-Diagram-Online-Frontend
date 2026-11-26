@@ -37,14 +37,14 @@ export default function AsciiImportModal({ open, onClose }) {
 	}
 
 	return (
-		<Modal open={open} title="Import ASCII Diagram" onClose={onClose} size="lg">
-			<div className="flex flex-col gap-4 p-6">
-				<p className="text-sm leading-6 text-slate-400">
-					Paste an ASCII diagram (like those from AsciiFlow) below. The parser looks for boxes drawn with <code>+</code>, <code>-</code>, and <code>|</code>, and connects them with lines ending in arrows (<code>&gt;</code>, <code>&lt;</code>, <code>v</code>, <code>^</code>). Box borders must be fully closed and match the text width exactly.
+		<Modal open={open} title="Impor Diagram ASCII" onClose={onClose} size="lg">
+			<div className="editor-modal-body">
+				<p className="editor-modal-copy editor-ascii-copy">
+					Tempel diagram ASCII di bawah. Kotak tertutup dan panah akan dikenali sebagai node dan koneksi.
 				</p>
 				
 				<textarea
-					className="field h-64 w-full resize-none bg-[#09101d] p-4 font-mono text-xs text-slate-200"
+					className="editor-code-field"
 					placeholder="+---------+    +----------+\n| Input   |--->| Validate |\n+---------+    +----------+\n                  |\n                  v\n             +-----------+\n             | Is Valid? |\n             +-----------+"
 					value={text}
 					onChange={(e) => setText(e.target.value)}
@@ -52,17 +52,17 @@ export default function AsciiImportModal({ open, onClose }) {
 				/>
 
 				{error && (
-					<div className="rounded-2xl border border-red-400/18 bg-red-500/10 p-3 text-sm text-red-100">
+					<div className="editor-inline-error">
 						{error}
 					</div>
 				)}
 
-				<div className="flex justify-end gap-3 pt-2">
+				<div className="editor-modal-actions">
 					<Button variant="secondary" onClick={onClose}>
-						Cancel
+						Batal
 					</Button>
 					<Button variant="primary" onClick={handleImport} disabled={!text.trim()}>
-						Import
+						Impor
 					</Button>
 				</div>
 			</div>

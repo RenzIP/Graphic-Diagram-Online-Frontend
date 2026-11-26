@@ -62,17 +62,17 @@ export default function ImportModal({ open, onClose }) {
 	}
 
 	return (
-		<Modal open={open} title="Import Diagram" onClose={onClose} size="md">
-			<div className="flex flex-col gap-4 p-6">
-				<p className="text-sm leading-6 text-slate-400">
-					Upload a saved diagram file to continue editing. Supported formats:
+		<Modal open={open} title="Impor Diagram" onClose={onClose} size="md">
+			<div className="editor-modal-body">
+				<p className="editor-modal-copy">
+					Unggah berkas diagram yang tersimpan untuk dilanjutkan.
 				</p>
-				<ul className="list-inside list-disc text-sm leading-7 text-slate-300">
-					<li><strong>.json</strong> (GraDiOl Internal Representation)</li>
-					<li><strong>.dsl / .txt</strong> (Text-based DSL Diagram)</li>
+				<ul className="editor-format-list">
+					<li><strong>.json</strong> — format internal GraDiOl</li>
+					<li><strong>.dsl / .txt</strong> — diagram berbasis teks</li>
 				</ul>
 
-				<div className="import-dropzone mt-4 flex flex-col items-center justify-center p-8 transition-colors hover:border-indigo-400/30 hover:bg-indigo-500/8">
+				<div className="editor-dropzone import-dropzone">
 					<input
 						type="file"
 						ref={fileInputRef}
@@ -80,22 +80,22 @@ export default function ImportModal({ open, onClose }) {
 						className="hidden"
 						onChange={handleFileChange}
 					/>
-					<div className="mb-4 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold uppercase tracking-[0.16em] text-slate-300">File Import</div>
+					<div className="editor-dropzone-label">Pilih berkas</div>
 					<Button variant="primary" onClick={() => fileInputRef.current?.click()}>
-						Select File
+						Pilih berkas
 					</Button>
-					<span className="mt-2 text-xs text-slate-500">or drag and drop a file here</span>
+					<span className="editor-dropzone-hint">atau seret berkas ke sini</span>
 				</div>
 
 				{error && (
-					<div className="mt-2 rounded-2xl border border-red-400/18 bg-red-500/10 p-3 text-sm text-red-100">
+					<div className="editor-inline-error">
 						{error}
 					</div>
 				)}
 
-				<div className="flex justify-end gap-3 pt-2">
+				<div className="editor-modal-actions">
 					<Button variant="secondary" onClick={onClose}>
-						Cancel
+						Batal
 					</Button>
 				</div>
 			</div>

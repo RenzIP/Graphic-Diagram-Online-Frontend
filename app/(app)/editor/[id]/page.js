@@ -175,12 +175,12 @@ function EditorPageContent() {
 	}
 
 	return (
-		<div className="editor-surface flex h-screen w-screen flex-col overflow-hidden text-slate-200">
+		<div className="editor-root flex h-screen w-screen flex-col overflow-hidden">
 			<Toolbar title={diagramTitle} diagramType={diagramType} onTitleChange={handleTitleChange} svgRef={svgRef} isDirty={isDirty} isSaving={isSaving} lastSavedAt={lastSavedAt} backHref={id === 'demo' || id.startsWith('local-') ? '/dashboard' : '/dashboard'} onToggleVersionHistory={() => setShowVersionHistory(v => !v)} />
-			<div className="relative flex flex-1 overflow-hidden">
+			<div className="editor-main relative flex flex-1 overflow-hidden">
 				{isLeftSidebarOpen ? <EditorSidebar diagramType={diagramType} /> : null}
-				<main className="relative flex flex-1 flex-col">
-					<div className="relative flex-1">
+				<main className="editor-canvas-main relative flex flex-1 flex-col">
+					<div className="editor-canvas-area relative flex-1">
 						<Canvas onSvgRef={setSvgRef}>
 							<EdgeRenderer />
 							<NodeRenderer />
@@ -190,13 +190,11 @@ function EditorPageContent() {
 						<Minimap />
 						<VersionHistory visible={showVersionHistory} onClose={() => setShowVersionHistory(false)} />
 						{!showDslEditor ? (
-							<div className="absolute right-0 bottom-0 left-0 z-20">
-								<button className="glass-panel flex w-full items-center justify-between rounded-t-[1.2rem] border-x border-t px-4 py-3 text-left hover:bg-white/8" onClick={() => setShowDslEditor(true)} aria-label="Open DSL Editor">
-									<div className="flex items-center gap-3">
-										<span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/8 bg-white/6 text-sm text-slate-200">DSL</span>
-										<span className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">Text-to-Diagram panel</span>
-									</div>
-									<span className="text-slate-500">Open</span>
+							<div className="editor-dsl-dock absolute right-0 bottom-0 left-0 z-20">
+								<button className="editor-dsl-trigger" onClick={() => setShowDslEditor(true)} aria-label="Open DSL Editor">
+									<span className="editor-dsl-trigger-mark">DSL</span>
+									<span className="editor-dsl-trigger-label">Editor DSL</span>
+									<span className="editor-dsl-trigger-action">Buka</span>
 								</button>
 							</div>
 						) : null}

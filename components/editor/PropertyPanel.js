@@ -6,16 +6,16 @@ import { documentStore } from '../../lib/stores/document.js';
 import { selectionStore } from '../../lib/stores/selection.js';
 
 function SectionTitle({ children }) {
-	return <label className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">{children}</label>;
+	return <label className="editor-section-title">{children}</label>;
 }
 
 function MiniLabel({ children }) {
-	return <span className="text-xs text-slate-500">{children}</span>;
+	return <span className="editor-mini-label">{children}</span>;
 }
 
 function ToggleButton({ active, onClick, children }) {
 	return (
-		<button className={`px-2 py-1.5 ${active ? 'bg-indigo-500/18 text-indigo-200' : 'text-slate-400 hover:bg-white/6 hover:text-white'}`} onClick={onClick}>
+		<button className={`editor-emphasis-button ${active ? 'is-active' : ''}`} onClick={onClick}>
 			{children}
 		</button>
 	);
@@ -37,143 +37,140 @@ export default function PropertyPanel() {
 
 	return (
 		<div className="editor-property-panel flex h-full w-80 flex-col border-l">
-			<div className="border-b border-white/8 px-5 py-4">
-				<p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-slate-500">Inspector</p>
-				<h2 className="mt-2 text-lg font-semibold text-white">Properties</h2>
+			<div className="editor-inspector-head">
+				<p className="editor-inspector-kicker">INSPECTOR</p>
+				<h2 className="editor-inspector-title">Properti</h2>
 			</div>
 			{selectedNode ? (
 				<>
-					<div className="flex border-b border-white/8 px-3 pt-2">
+					<div className="editor-inspector-tabs">
 						{['style', 'text', 'arrange'].map((tab) => (
-							<button key={tab} className={`flex-1 rounded-t-2xl px-3 py-3 text-xs font-semibold uppercase tracking-[0.14em] ${activeTab === tab ? 'border border-white/8 border-b-transparent bg-white/8 text-white' : 'text-slate-500 hover:bg-white/6 hover:text-slate-300'}`} onClick={() => setActiveTab(tab)}>
+							<button key={tab} className={`editor-inspector-tab ${activeTab === tab ? 'is-active' : ''}`} onClick={() => setActiveTab(tab)}>
 								{tab}
 							</button>
 						))}
 					</div>
-					<div className="flex-1 space-y-6 overflow-y-auto p-5">
+					<div className="editor-inspector-body">
 						{activeTab === 'style' ? (
-							<div className="space-y-5">
-								<div className="space-y-3">
-									<SectionTitle>Fill</SectionTitle>
-									<div className="flex items-center gap-3 rounded-2xl border border-white/8 bg-white/4 px-3 py-3">
-										<input type="color" value={selectedNode.style?.fill || '#ffffff'} onChange={(e) => updateNodeStyle('fill', e.target.value)} className="h-9 w-9 cursor-pointer rounded-xl border border-white/10 bg-slate-900 p-1" />
-										<div>
-											<div className="text-sm font-medium text-white">{selectedNode.style?.fill || '#ffffff'}</div>
-											<MiniLabel>Node fill color</MiniLabel>
+							<div className="editor-property-stack">
+								<div className="editor-property-group">
+									<SectionTitle>Isi</SectionTitle>
+									<div className="editor-color-field">
+										<input type="color" value={selectedNode.style?.fill || '#ffffff'} onChange={(e) => updateNodeStyle('fill', e.target.value)} className="editor-color-swatch" />
+										<div className="editor-color-copy">
+											<div className="editor-control-value">{selectedNode.style?.fill || '#ffffff'}</div>
+											<MiniLabel>Warna isi node</MiniLabel>
 										</div>
 									</div>
-									<label className="flex items-center gap-3 text-sm text-slate-300"><input type="checkbox" checked={!!selectedNode.style?.gradient} onChange={(e) => updateNodeStyle('gradient', e.target.checked)} /> Enable gradient</label>
+									<label className="editor-check-row"><input type="checkbox" checked={!!selectedNode.style?.gradient} onChange={(e) => updateNodeStyle('gradient', e.target.checked)} className="editor-checkbox" /> Aktifkan gradien</label>
 									{selectedNode.style?.gradient ? (
-										<div className="space-y-3 rounded-2xl border border-white/8 bg-white/4 p-3">
+										<div className="editor-property-group is-inset">
 											<div>
-												<MiniLabel>Direction</MiniLabel>
-												<select value={selectedNode.style?.gradientOrientation || 'vertical'} onChange={(e) => updateNodeStyle('gradientOrientation', e.target.value)} className="mt-2 w-full py-2 px-3 text-xs">
-													<option value="vertical">Top to bottom</option>
-													<option value="horizontal">Left to right</option>
+												<MiniLabel>Arah</MiniLabel>
+												<select value={selectedNode.style?.gradientOrientation || 'vertical'} onChange={(e) => updateNodeStyle('gradientOrientation', e.target.value)} className="editor-control mt-2">
+													<option value="vertical">Atas ke bawah</option>
+													<option value="horizontal">Kiri ke kanan</option>
 													<option value="diagonal">Diagonal</option>
 												</select>
 											</div>
-											<div className="grid grid-cols-2 gap-3">
+											<div className="editor-field-grid">
 												<div>
-													<MiniLabel>Start</MiniLabel>
-													<input type="color" value={selectedNode.style?.gradientStartColor || selectedNode.style?.stroke || '#000000'} onChange={(e) => updateNodeStyle('gradientStartColor', e.target.value)} className="mt-2 h-10 w-full cursor-pointer rounded-xl border border-white/10 bg-slate-900 p-1" />
+													<MiniLabel>Mulai</MiniLabel>
+													<input type="color" value={selectedNode.style?.gradientStartColor || selectedNode.style?.stroke || '#000000'} onChange={(e) => updateNodeStyle('gradientStartColor', e.target.value)} className="editor-color-swatch is-wide mt-2" />
 												</div>
 												<div>
-													<MiniLabel>End</MiniLabel>
-													<input type="color" value={selectedNode.style?.gradientEndColor || selectedNode.style?.fill || '#ffffff'} onChange={(e) => updateNodeStyle('gradientEndColor', e.target.value)} className="mt-2 h-10 w-full cursor-pointer rounded-xl border border-white/10 bg-slate-900 p-1" />
+													<MiniLabel>Akhir</MiniLabel>
+													<input type="color" value={selectedNode.style?.gradientEndColor || selectedNode.style?.fill || '#ffffff'} onChange={(e) => updateNodeStyle('gradientEndColor', e.target.value)} className="editor-color-swatch is-wide mt-2" />
 												</div>
 											</div>
 										</div>
 									) : null}
 								</div>
 
-								<hr />
+								<hr className="editor-divider" />
 
-								<div className="space-y-3">
-									<SectionTitle>Border</SectionTitle>
-									<div className="grid grid-cols-2 gap-3">
-										<input type="color" value={selectedNode.style?.stroke || '#000000'} onChange={(e) => updateNodeStyle('stroke', e.target.value)} className="h-10 w-full cursor-pointer rounded-xl border border-white/10 bg-slate-900 p-1" />
-										<input type="number" min="0" max="20" value={selectedNode.style?.strokeWidth ?? 2} onChange={(e) => updateNodeStyle('strokeWidth', +e.target.value)} className="w-full px-3 py-2 text-sm" />
+								<div className="editor-property-group">
+									<SectionTitle>Batas</SectionTitle>
+									<div className="editor-field-grid">
+										<input type="color" value={selectedNode.style?.stroke || '#000000'} onChange={(e) => updateNodeStyle('stroke', e.target.value)} className="editor-color-swatch is-wide" />
+										<input type="number" min="0" max="20" value={selectedNode.style?.strokeWidth ?? 2} onChange={(e) => updateNodeStyle('strokeWidth', +e.target.value)} className="editor-control" />
 									</div>
-									<select value={selectedNode.style?.strokeDasharray || 'none'} onChange={(e) => updateNodeStyle('strokeDasharray', e.target.value)} className="w-full px-3 py-2 text-sm">
+									<select value={selectedNode.style?.strokeDasharray || 'none'} onChange={(e) => updateNodeStyle('strokeDasharray', e.target.value)} className="editor-control">
 										<option value="none">Solid</option>
 										<option value="5,5">Dashed</option>
 										<option value="2,2">Dotted</option>
 									</select>
 								</div>
 
-								<hr />
+								<hr className="editor-divider" />
 
-								<div className="space-y-3">
-									<SectionTitle>Shadow</SectionTitle>
-									<label className="flex items-center gap-3 text-sm text-slate-300"><input type="checkbox" checked={!!selectedNode.style?.shadow} onChange={(e) => updateNodeStyle('shadow', e.target.checked)} /> Enable shadow</label>
+								<div className="editor-property-group">
+									<SectionTitle>Bayangan</SectionTitle>
+									<label className="editor-check-row"><input type="checkbox" checked={!!selectedNode.style?.shadow} onChange={(e) => updateNodeStyle('shadow', e.target.checked)} className="editor-checkbox" /> Aktifkan bayangan</label>
 									{selectedNode.style?.shadow ? (
-										<div className="space-y-3 rounded-2xl border border-white/8 bg-white/4 p-3">
-											<div className="grid grid-cols-2 gap-3">
+										<div className="editor-property-group is-inset">
+											<div className="editor-field-grid">
 												<div>
-													<MiniLabel>Color</MiniLabel>
-													<input type="color" value={selectedNode.style?.shadowColor || '#000000'} onChange={(e) => updateNodeStyle('shadowColor', e.target.value)} className="mt-2 h-10 w-full cursor-pointer rounded-xl border border-white/10 bg-slate-900 p-1" />
+													<MiniLabel>Warna</MiniLabel>
+													<input type="color" value={selectedNode.style?.shadowColor || '#000000'} onChange={(e) => updateNodeStyle('shadowColor', e.target.value)} className="editor-color-swatch is-wide mt-2" />
 												</div>
 												<div>
 													<MiniLabel>Blur</MiniLabel>
-													<input type="number" min="0" max="30" step="1" value={selectedNode.style?.shadowBlur ?? 5} onChange={(e) => updateNodeStyle('shadowBlur', +e.target.value)} className="mt-2 w-full px-3 py-2 text-sm" />
+													<input type="number" min="0" max="30" step="1" value={selectedNode.style?.shadowBlur ?? 5} onChange={(e) => updateNodeStyle('shadowBlur', +e.target.value)} className="editor-control mt-2" />
 												</div>
 											</div>
 											<div>
-												<MiniLabel>Opacity</MiniLabel>
-												<input type="range" min="0" max="1" step="0.05" value={selectedNode.style?.shadowOpacity ?? 0.4} onChange={(e) => updateNodeStyle('shadowOpacity', +e.target.value)} className="mt-2 h-1.5 w-full accent-indigo-400" />
+												<div className="editor-slider-row"><MiniLabel>Opasitas</MiniLabel><span className="editor-slider-value">{Math.round((selectedNode.style?.shadowOpacity ?? 0.4) * 100)}%</span></div>
+												<input type="range" min="0" max="1" step="0.05" value={selectedNode.style?.shadowOpacity ?? 0.4} onChange={(e) => updateNodeStyle('shadowOpacity', +e.target.value)} className="editor-range mt-2" />
 											</div>
-											<div className="grid grid-cols-2 gap-3">
+											<div className="editor-field-grid">
 												<div>
 													<MiniLabel>Offset X</MiniLabel>
-													<input type="number" min="-20" max="20" step="1" value={selectedNode.style?.shadowOffsetX ?? 0} onChange={(e) => updateNodeStyle('shadowOffsetX', +e.target.value)} className="mt-2 w-full px-3 py-2 text-sm" />
+													<input type="number" min="-20" max="20" step="1" value={selectedNode.style?.shadowOffsetX ?? 0} onChange={(e) => updateNodeStyle('shadowOffsetX', +e.target.value)} className="editor-control mt-2" />
 												</div>
 												<div>
 													<MiniLabel>Offset Y</MiniLabel>
-													<input type="number" min="-20" max="20" step="1" value={selectedNode.style?.shadowOffsetY ?? 3} onChange={(e) => updateNodeStyle('shadowOffsetY', +e.target.value)} className="mt-2 w-full px-3 py-2 text-sm" />
+													<input type="number" min="-20" max="20" step="1" value={selectedNode.style?.shadowOffsetY ?? 3} onChange={(e) => updateNodeStyle('shadowOffsetY', +e.target.value)} className="editor-control mt-2" />
 												</div>
 											</div>
 										</div>
 									) : null}
 								</div>
 
-								<hr />
+								<hr className="editor-divider" />
 
-								<div>
-									<SectionTitle>Opacity</SectionTitle>
-									<div className="mt-3 rounded-2xl border border-white/8 bg-white/4 px-3 py-3">
-										<input type="range" min="0" max="1" step="0.1" value={selectedNode.style?.opacity ?? 1} onChange={(e) => updateNodeStyle('opacity', +e.target.value)} className="h-1.5 w-full accent-indigo-400" />
-										<div className="mt-2 text-xs text-slate-500">{Math.round((selectedNode.style?.opacity ?? 1) * 100)}% visibility</div>
-									</div>
+								<div className="editor-property-group">
+									<div className="editor-slider-row"><SectionTitle>Opasitas</SectionTitle><span className="editor-slider-value">{Math.round((selectedNode.style?.opacity ?? 1) * 100)}%</span></div>
+									<input type="range" min="0" max="1" step="0.1" value={selectedNode.style?.opacity ?? 1} onChange={(e) => updateNodeStyle('opacity', +e.target.value)} className="editor-range mt-3" />
 								</div>
 							</div>
 						) : activeTab === 'text' ? (
-							<div className="space-y-5">
-								<div>
+							<div className="editor-property-stack">
+								<div className="editor-property-group">
 									<SectionTitle>Label</SectionTitle>
-									<textarea value={selectedNode.label || ''} onChange={(e) => updateNode('label', e.target.value)} className="mt-3 w-full p-3 text-sm" rows="3"></textarea>
+									<textarea value={selectedNode.label || ''} onChange={(e) => updateNode('label', e.target.value)} className="editor-control editor-textarea mt-3" rows="3"></textarea>
 								</div>
-								<div>
-									<SectionTitle>Font family</SectionTitle>
-									<select value={selectedNode.style?.fontFamily || 'sans-serif'} onChange={(e) => updateNodeStyle('fontFamily', e.target.value)} className="mt-3 w-full px-3 py-2 text-sm">
+								<div className="editor-property-group">
+									<SectionTitle>Jenis font</SectionTitle>
+									<select value={selectedNode.style?.fontFamily || 'sans-serif'} onChange={(e) => updateNodeStyle('fontFamily', e.target.value)} className="editor-control mt-3">
 										<option value="sans-serif">Sans Serif</option>
 										<option value="serif">Serif</option>
 										<option value="monospace">Monospace</option>
 									</select>
 								</div>
-								<div className="grid grid-cols-[1fr_auto] gap-3">
+								<div className="editor-field-grid">
 									<div>
-										<SectionTitle>Font size</SectionTitle>
-										<input type="number" value={selectedNode.style?.fontSize || 14} onChange={(e) => updateNodeStyle('fontSize', +e.target.value)} className="mt-3 w-full px-3 py-2 text-sm" />
+										<SectionTitle>Ukuran font</SectionTitle>
+										<input type="number" value={selectedNode.style?.fontSize || 14} onChange={(e) => updateNodeStyle('fontSize', +e.target.value)} className="editor-control mt-3" />
 									</div>
 									<div>
-										<SectionTitle>Color</SectionTitle>
-										<input type="color" value={selectedNode.style?.color || (selectedNode.color === 'white' ? '#000000' : '#ffffff')} onChange={(e) => updateNodeStyle('color', e.target.value)} className="mt-3 h-11 w-14 cursor-pointer rounded-xl border border-white/10 bg-slate-900 p-1" />
+										<SectionTitle>Warna</SectionTitle>
+										<input type="color" value={selectedNode.style?.color || (selectedNode.color === 'white' ? '#000000' : '#ffffff')} onChange={(e) => updateNodeStyle('color', e.target.value)} className="editor-color-swatch is-tall mt-3" />
 									</div>
 								</div>
-								<div>
-									<SectionTitle>Emphasis</SectionTitle>
-									<div className="mt-3 flex overflow-hidden rounded-2xl border border-white/8 bg-white/4">
+								<div className="editor-property-group">
+									<SectionTitle>Penekanan</SectionTitle>
+									<div className="editor-emphasis-group mt-3">
 										<ToggleButton active={selectedNode.style?.fontWeight === 'bold'} onClick={() => updateNodeStyle('fontWeight', selectedNode.style?.fontWeight === 'bold' ? 'normal' : 'bold')}><strong>B</strong></ToggleButton>
 										<ToggleButton active={selectedNode.style?.fontStyle === 'italic'} onClick={() => updateNodeStyle('fontStyle', selectedNode.style?.fontStyle === 'italic' ? 'normal' : 'italic')}><em>I</em></ToggleButton>
 										<ToggleButton active={selectedNode.style?.textDecoration === 'underline'} onClick={() => updateNodeStyle('textDecoration', selectedNode.style?.textDecoration === 'underline' ? 'none' : 'underline')}><span className="underline">U</span></ToggleButton>
@@ -181,74 +178,79 @@ export default function PropertyPanel() {
 								</div>
 							</div>
 						) : (
-							<div className="space-y-5">
-								<div className="grid grid-cols-2 gap-3">
+							<div className="editor-property-stack">
+								<div className="editor-field-grid">
 									<div>
-										<SectionTitle>X position</SectionTitle>
-										<input type="number" value={Math.round(selectedNode.position.x)} onChange={(e) => documentStore.updateNode(selectedNodeId, { position: { x: +e.target.value, y: selectedNode.position.y } })} className="mt-3 w-full px-3 py-2 text-sm" />
+										<SectionTitle>Posisi X</SectionTitle>
+										<input type="number" value={Math.round(selectedNode.position.x)} onChange={(e) => documentStore.updateNode(selectedNodeId, { position: { x: +e.target.value, y: selectedNode.position.y } })} className="editor-control mt-3" />
 									</div>
 									<div>
-										<SectionTitle>Y position</SectionTitle>
-										<input type="number" value={Math.round(selectedNode.position.y)} onChange={(e) => documentStore.updateNode(selectedNodeId, { position: { x: selectedNode.position.x, y: +e.target.value } })} className="mt-3 w-full px-3 py-2 text-sm" />
+										<SectionTitle>Posisi Y</SectionTitle>
+										<input type="number" value={Math.round(selectedNode.position.y)} onChange={(e) => documentStore.updateNode(selectedNodeId, { position: { x: selectedNode.position.x, y: +e.target.value } })} className="editor-control mt-3" />
 									</div>
 									<div>
-										<SectionTitle>Width</SectionTitle>
-										<input type="number" value={selectedNode.width || 120} onChange={(e) => updateNode('width', +e.target.value)} className="mt-3 w-full px-3 py-2 text-sm" />
+										<SectionTitle>Lebar</SectionTitle>
+										<input type="number" value={selectedNode.width || 120} onChange={(e) => updateNode('width', +e.target.value)} className="editor-control mt-3" />
 									</div>
 									<div>
-										<SectionTitle>Height</SectionTitle>
-										<input type="number" value={selectedNode.height || 60} onChange={(e) => updateNode('height', +e.target.value)} className="mt-3 w-full px-3 py-2 text-sm" />
+										<SectionTitle>Tinggi</SectionTitle>
+										<input type="number" value={selectedNode.height || 60} onChange={(e) => updateNode('height', +e.target.value)} className="editor-control mt-3" />
 									</div>
 								</div>
-								<div className="grid grid-cols-2 gap-2">
-									<button className="rounded-2xl border border-white/8 bg-white/5 px-3 py-3 text-sm text-slate-200 hover:bg-white/8" onClick={() => documentStore.moveNodeOrder(selectedNodeId, 'front')}>Bring to Front</button>
-									<button className="rounded-2xl border border-white/8 bg-white/5 px-3 py-3 text-sm text-slate-200 hover:bg-white/8" onClick={() => documentStore.moveNodeOrder(selectedNodeId, 'back')}>Send to Back</button>
+								<div className="editor-action-grid">
+									<button className="editor-secondary-action" onClick={() => documentStore.moveNodeOrder(selectedNodeId, 'front')}>Bawa ke depan</button>
+									<button className="editor-secondary-action" onClick={() => documentStore.moveNodeOrder(selectedNodeId, 'back')}>Kirim ke belakang</button>
 								</div>
-								<label className="flex items-center gap-3 rounded-2xl border border-white/8 bg-white/4 px-4 py-3 text-sm text-slate-300"><input type="checkbox" checked={!!selectedNode.locked} onChange={(e) => updateNode('locked', e.target.checked)} /> Lock Position</label>
+								<label className="editor-check-row is-boxed"><input type="checkbox" checked={!!selectedNode.locked} onChange={(e) => updateNode('locked', e.target.checked)} className="editor-checkbox" /> Kunci posisi</label>
 							</div>
 						)}
 					</div>
 				</>
 			) : selectedEdge ? (
-				<div className="space-y-5 p-5 text-slate-200">
-					<div>
-						<SectionTitle>Edge type</SectionTitle>
-						<select value={selectedEdge.type || 'default'} onChange={(e) => updateEdge('type', e.target.value)} className="mt-3 w-full px-3 py-2 text-sm">
-							<option value="default">Bezier (Smooth)</option>
-							<option value="step">Step (Orthogonal)</option>
-							<option value="straight">Straight</option>
-						</select>
-					</div>
-					<div>
-						<SectionTitle>Stroke color</SectionTitle>
-						<div className="mt-3 flex items-center gap-3 rounded-2xl border border-white/8 bg-white/4 px-3 py-3">
-							<input type="color" value={selectedEdge.style?.stroke || '#64748b'} onChange={(e) => updateEdgeStyle('stroke', e.target.value)} className="h-9 w-9 cursor-pointer rounded-xl border border-white/10 bg-slate-900 p-1" />
-							<div>
-								<div className="text-sm font-medium text-white">{selectedEdge.style?.stroke || '#64748b'}</div>
-								<MiniLabel>Edge stroke color</MiniLabel>
-							</div>
-						</div>
-					</div>
-					<div className="grid grid-cols-2 gap-3">
-						<div>
-							<SectionTitle>Stroke width</SectionTitle>
-							<input type="number" min="1" max="10" value={selectedEdge.style?.strokeWidth ?? 2} onChange={(e) => updateEdgeStyle('strokeWidth', +e.target.value)} className="mt-3 w-full px-3 py-2 text-sm" />
-						</div>
-						<div>
-							<SectionTitle>Line style</SectionTitle>
-							<select value={selectedEdge.style?.strokeDasharray || 'none'} onChange={(e) => updateEdgeStyle('strokeDasharray', e.target.value)} className="mt-3 w-full px-3 py-2 text-sm">
-								<option value="none">Solid</option>
-								<option value="5,5">Dashed</option>
-								<option value="2,2">Dotted</option>
-								<option value="10,5,2,5">Dash-dot</option>
+				<div className="editor-inspector-body">
+					<div className="editor-property-stack">
+						<div className="editor-property-group">
+							<SectionTitle>Tipe edge</SectionTitle>
+							<select value={selectedEdge.type || 'default'} onChange={(e) => updateEdge('type', e.target.value)} className="editor-control mt-3">
+								<option value="default">Bezier (Smooth)</option>
+								<option value="step">Step (Orthogonal)</option>
+								<option value="straight">Straight</option>
 							</select>
 						</div>
+						<div className="editor-property-group">
+							<SectionTitle>Warna garis</SectionTitle>
+							<div className="editor-color-field mt-3">
+								<input type="color" value={selectedEdge.style?.stroke || '#64748b'} onChange={(e) => updateEdgeStyle('stroke', e.target.value)} className="editor-color-swatch" />
+								<div className="editor-color-copy">
+									<div className="editor-control-value">{selectedEdge.style?.stroke || '#64748b'}</div>
+									<MiniLabel>Warna garis edge</MiniLabel>
+								</div>
+							</div>
+						</div>
+						<div className="editor-field-grid">
+							<div>
+								<SectionTitle>Ketebalan garis</SectionTitle>
+								<input type="number" min="1" max="10" value={selectedEdge.style?.strokeWidth ?? 2} onChange={(e) => updateEdgeStyle('strokeWidth', +e.target.value)} className="editor-control mt-3" />
+							</div>
+							<div>
+								<SectionTitle>Gaya garis</SectionTitle>
+								<select value={selectedEdge.style?.strokeDasharray || 'none'} onChange={(e) => updateEdgeStyle('strokeDasharray', e.target.value)} className="editor-control mt-3">
+									<option value="none">Solid</option>
+									<option value="5,5">Dashed</option>
+									<option value="2,2">Dotted</option>
+									<option value="10,5,2,5">Dash-dot</option>
+								</select>
+							</div>
+						</div>
+						<label className="editor-check-row is-boxed"><input type="checkbox" checked={!!selectedEdge.animated} onChange={(e) => updateEdge('animated', e.target.checked)} className="editor-checkbox" /> Garis bergerak</label>
 					</div>
-					<label className="flex items-center gap-3 rounded-2xl border border-white/8 bg-white/4 px-4 py-3 text-sm text-slate-300"><input type="checkbox" checked={!!selectedEdge.animated} onChange={(e) => updateEdge('animated', e.target.checked)} /> Animated edge</label>
 				</div>
 			) : (
-				<div className="flex flex-1 items-center justify-center p-8 text-center text-slate-500">
-					<p className="max-w-xs text-sm leading-6">Select a node or edge to reveal properties, styling controls, and arrangement tools.</p>
+				<div className="editor-inspector-empty">
+					<svg className="editor-empty-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+						<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M4 6.75A1.75 1.75 0 0 1 5.75 5h3.5A1.75 1.75 0 0 1 11 6.75v3.5A1.75 1.75 0 0 1 9.25 12h-3.5A1.75 1.75 0 0 1 4 10.25zM13 15.75A1.75 1.75 0 0 1 14.75 14h3.5A1.75 1.75 0 0 1 20 15.75v2.5A1.75 1.75 0 0 1 18.25 20h-3.5A1.75 1.75 0 0 1 13 18.25z" />
+					</svg>
+					<p className="editor-inspector-empty-copy">Pilih node atau edge untuk melihat propertinya.</p>
 				</div>
 			)}
 		</div>

@@ -64,52 +64,55 @@ export default function VersionHistory({ visible, onClose }) {
 	if (!visible) return null;
 
 	return (
-		<div className="version-history-panel absolute top-0 right-0 z-30 flex h-full w-96 flex-col border-l">
-			<div className="flex items-center justify-between border-b border-white/8 p-5">
+		<div className="version-history-panel editor-history-panel absolute top-0 right-0 z-30 flex h-full w-96 flex-col border-l">
+			<div className="editor-history-head">
 				<div>
-					<p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-slate-500">History</p>
-					<h3 className="mt-2 text-lg font-semibold text-white">Version History</h3>
+					<p className="editor-inspector-kicker">Riwayat</p>
+					<h3 className="editor-history-title">Riwayat versi</h3>
 				</div>
-				<button onClick={onClose} className="rounded-xl border border-white/8 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-white/10 hover:text-white" aria-label="Close">
-					Close
+				<button onClick={onClose} className="editor-history-close" aria-label="Close">
+					Tutup
 				</button>
 			</div>
 
-			<div className="flex-1 overflow-y-auto p-5">
+			<div className="editor-history-body">
 				{id === 'demo' || id?.startsWith('local-') ? (
-					<div className="rounded-2xl border border-indigo-400/18 bg-indigo-500/10 p-4 text-sm leading-6 text-indigo-100">
-						Version history is only available for cloud-saved documents. Please login and save to cloud.
+					<div className="editor-history-notice">
+						Riwayat versi hanya tersedia untuk dokumen yang tersimpan di cloud.
 					</div>
 				) : loading ? (
-					<div className="space-y-3 py-2">
+					<div className="editor-property-stack">
 						{Array.from({ length: 3 }).map((_, idx) => (
-							<div key={idx} className="surface-panel rounded-[1.35rem] p-4">
+							<div key={idx} className="editor-history-card">
 								<div className="skeleton mb-3 h-5 w-1/3 rounded-full"></div>
 								<div className="skeleton h-4 w-2/3 rounded-full"></div>
 							</div>
 						))}
 					</div>
 				) : error ? (
-					<div className="rounded-2xl border border-red-400/18 bg-red-500/10 p-4 text-sm text-red-100">{error}</div>
+					<div className="editor-inline-error">{error}</div>
 				) : versions.length === 0 ? (
-					<div className="empty-state min-h-[240px]">
-						<p className="text-sm leading-6 text-slate-500">No previous versions found.</p>
+					<div className="editor-history-empty">
+						<svg className="editor-empty-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+							<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M12 8v5l3 2m6-3a9 9 0 1 1-9-9" />
+						</svg>
+						<p className="editor-inspector-empty-copy">Belum ada versi sebelumnya.</p>
 					</div>
 				) : (
-					<div className="flex flex-col gap-4">
+					<div className="editor-property-stack">
 						{versions.map((ver) => {
 							const date = new Date(ver.created_at);
 							return (
-								<div key={ver.id} className="surface-panel rounded-[1.35rem] p-4">
-									<div className="flex items-center justify-between gap-3">
-										<span className="text-sm font-semibold text-white">Version {ver.version}</span>
-										<span className="text-xs text-slate-500">{date.toLocaleDateString()} {date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+								<div key={ver.id} className="editor-history-card">
+									<div className="editor-history-row">
+										<span className="editor-history-version">Versi {ver.version}</span>
+										<span className="editor-history-date">{date.toLocaleDateString()} {date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
 									</div>
-									<div className="mt-3 text-xs text-slate-500">
-										Nodes: {ver.content?.nodes?.length || 0} | Edges: {ver.content?.edges?.length || 0}
+									<div className="editor-history-meta">
+										Node: {ver.content?.nodes?.length || 0} · Edge: {ver.content?.edges?.length || 0}
 									</div>
-									<Button variant="secondary" size="sm" className="mt-4 w-full" onClick={() => handleRestore(ver.version)} disabled={restoring}>
-										Restore this version
+									<Button variant="secondary" size="sm" className="editor-history-restore" onClick={() => handleRestore(ver.version)} disabled={restoring}>
+										Pulihkan versi ini
 									</Button>
 								</div>
 							);

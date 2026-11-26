@@ -107,47 +107,47 @@ export default function DslEditor({ diagramType = 'flowchart', title = 'Untitled
 	if (!visible) return null;
 
 	const statusConfig = {
-		synced: { color: 'bg-emerald-400', label: 'Synced' },
-		modified: { color: 'bg-amber-400', label: 'Modified' },
-		error: { color: 'bg-red-400', label: 'Error' }
+		synced: { state: 'synced', label: 'Sinkron' },
+		modified: { state: 'modified', label: 'Diubah' },
+		error: { state: 'error', label: 'Error' }
 	};
 	const status = statusConfig[syncStatus] || statusConfig.synced;
 
 	return (
 		<div className="editor-dsl-panel flex flex-col border-t" style={{ height: panelHeight }}>
-			<div className="flex h-2 cursor-ns-resize items-center justify-center bg-white/6 hover:bg-indigo-500/25" onMouseDown={handleResizeStart}>
-				<div className="h-1 w-12 rounded-full bg-slate-500"></div>
+			<div className="editor-dsl-resize cursor-ns-resize" onMouseDown={handleResizeStart}>
+				<div className="editor-dsl-grip"></div>
 			</div>
 
-			<div className="flex items-center justify-between border-b border-white/8 px-4 py-3">
-				<div className="flex items-center gap-3">
-					<span className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">DSL Editor</span>
-					<div className="flex items-center gap-1.5 rounded-full border border-white/8 bg-white/5 px-3 py-1">
-						<span className={`inline-block h-2 w-2 rounded-full ${status.color}`}></span>
-						<span className="text-[10px] font-medium uppercase tracking-[0.12em] text-slate-400">{status.label}</span>
+			<div className="editor-dsl-header">
+				<div className="editor-dsl-heading">
+					<span className="editor-dsl-title">DSL EDITOR</span>
+					<div className="editor-sync-chip">
+						<span className={`editor-sync-dot is-${status.state}`}></span>
+						<span className="editor-sync-label">{status.label}</span>
 					</div>
 				</div>
-				<div className="flex items-center gap-2">
-					<button className={`rounded-xl px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] ${autoApply ? 'bg-emerald-500/15 text-emerald-200' : 'bg-white/6 text-slate-500 hover:text-slate-300'}`} onClick={() => setAutoApply((v) => !v)} title="Auto-apply DSL changes as you type">
+				<div className="editor-dsl-actions">
+					<button className={`editor-dsl-action ${autoApply ? 'is-active' : ''}`} onClick={() => setAutoApply((v) => !v)} title="Auto-apply DSL changes as you type">
 						Auto apply
 					</button>
-					<button className="rounded-xl border border-indigo-400/20 bg-indigo-500/10 px-3 py-2 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/16 disabled:opacity-40" onClick={handleApply} disabled={syncStatus === 'synced'}>
+					<button className="editor-dsl-action is-accent" onClick={handleApply} disabled={syncStatus === 'synced'}>
 						Apply
 					</button>
-					<button className="rounded-xl border border-white/8 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-white/10 hover:text-white" onClick={onToggle}>Close</button>
+					<button className="editor-dsl-action" onClick={onToggle}>Close</button>
 				</div>
 			</div>
 
 			{parseError ? (
-				<div className="border-b border-red-400/18 bg-red-500/10 px-4 py-2 text-xs text-red-100">
-					Parse error: {parseError}
+				<div className="editor-dsl-error">
+					Gagal mengurai: {parseError}
 				</div>
 			) : null}
 
 			<textarea
 				value={dslText}
 				onChange={handleTextChange}
-				className="flex-1 resize-none bg-[#09101d] p-4 font-mono text-sm text-slate-200 placeholder-slate-600 focus:outline-none"
+				className="editor-dsl-code"
 				placeholder={`@${diagramType} "${title}"\n\nstart "Begin"\nprocess "Step 1"\nend "Finish"\n\n"Begin" -> "Step 1"\n"Step 1" -> "Finish"`}
 				spellCheck="false"
 			/>

@@ -18,7 +18,7 @@ import { alignNodes } from '../../lib/utils/layout.js';
 
 function Icon({ path, className = 'h-4 w-4' }) {
 	return (
-		<svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.9">
+		<svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
 			<path strokeLinecap="round" strokeLinejoin="round" d={path} />
 		</svg>
 	);
@@ -27,7 +27,7 @@ function Icon({ path, className = 'h-4 w-4' }) {
 function IconButton({ title, onClick, disabled = false, children, className = '' }) {
 	return (
 		<button
-			className={`rounded-xl border border-transparent bg-transparent p-2 text-slate-400 hover:border-white/8 hover:bg-white/8 hover:text-white disabled:pointer-events-none disabled:opacity-30 ${className}`}
+			className={`editor-icon-button ${className}`}
 			onClick={onClick}
 			disabled={disabled}
 			title={title}
@@ -86,61 +86,64 @@ export default function Toolbar({ title = 'Untitled', diagramType = 'flowchart',
 
 	return (
 		<div className="editor-toolbar-shell flex min-h-[72px] items-center justify-between gap-4 border-b px-5 py-3">
-			<div className="flex min-w-0 items-center gap-3">
-				<a href={backHref} className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/8 bg-white/6 text-slate-300 hover:border-white/12 hover:bg-white/10 hover:text-white" aria-label="Back to Dashboard">
+			<div className="editor-toolbar-left flex min-w-0 items-center gap-3">
+				<a href={backHref} className="editor-back-button" aria-label="Back to Dashboard">
 					<Icon path="M15 19 8 12l7-7" />
 				</a>
+				<span className="editor-breadcrumb">Dashboard</span>
 				<div className="min-w-0">
 					<div className="flex items-center gap-3">
 						{editingTitle ? (
-							<input type="text" value={titleInput} onChange={(e) => setTitleInput(e.target.value)} onBlur={handleTitleSave} onKeyDown={(e) => { if (e.key === 'Enter') handleTitleSave(); }} className="field-sm min-w-[220px]" autoFocus />
+							<input type="text" value={titleInput} onChange={(e) => setTitleInput(e.target.value)} onBlur={handleTitleSave} onKeyDown={(e) => { if (e.key === 'Enter') handleTitleSave(); }} className="editor-title-input field-sm min-w-[220px]" autoFocus />
 						) : (
-							<button className="rounded-xl px-2 py-1 text-left text-lg font-semibold tracking-tight text-white hover:bg-white/6" onClick={() => { setEditingTitle(true); setTitleInput(title); }}>{title}</button>
+							<button className="editor-title-button" onClick={() => { setEditingTitle(true); setTitleInput(title); }}>{title}</button>
 						)}
-						<span className="rounded-full border border-white/8 bg-white/5 px-3 py-1 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-slate-400">{diagramType}</span>
-						{isSaving ? <span className="text-xs font-medium text-slate-500">Saving...</span> : isDirty ? <span className="text-xs font-semibold text-amber-300" title="Unsaved changes">Unsaved changes</span> : lastSavedAt ? <span className="text-xs text-slate-500" title={`Saved at ${lastSavedAt}`}>Saved</span> : null}
+						<span className="editor-type-chip">{diagramType}</span>
+						{isSaving ? <span className="editor-save-state is-saving" title="Saving">Menyimpan...</span> : isDirty ? <span className="editor-save-state is-dirty" title="Unsaved changes">Belum disimpan</span> : lastSavedAt ? <span className="editor-save-state is-saved" title={`Saved at ${lastSavedAt}`}>Tersimpan</span> : null}
 					</div>
-					<div className="mt-1 text-xs text-slate-500">Canvas controls, import/export, and collaboration stay available without interrupting the editing flow.</div>
 				</div>
 			</div>
 
-			<div className="hidden items-center gap-2 xl:flex">
-				<div className="flex items-center gap-1 rounded-2xl border border-white/8 bg-white/5 p-1.5">
+			<div className="editor-toolbar-center hidden items-center gap-2 xl:flex">
+				<div className="editor-control-group">
 					<IconButton title="Undo (Ctrl+Z)" onClick={handleUndo} disabled={!history.canUndo}><Icon path="M9 10H5m0 0 3-3m-3 3 3 3m1 7a8 8 0 1 0 0-16h-1" /></IconButton>
 					<IconButton title="Redo (Ctrl+Shift+Z)" onClick={handleRedo} disabled={!history.canRedo}><Icon path="M15 10h4m0 0-3-3m3 3-3 3m-1 7a8 8 0 1 1 0-16h1" /></IconButton>
 				</div>
 
-				<div className={`flex items-center gap-1 rounded-2xl border border-white/8 bg-white/5 p-1.5 ${!canAlign ? 'pointer-events-none opacity-35' : ''}`}>
+				<div className={`editor-control-group ${!canAlign ? 'pointer-events-none opacity-40' : ''}`}>
 					<IconButton title="Align Left" onClick={() => handleAlign('left')}><Icon path="M5 5v14M9 7h10M9 12h7M9 17h10" /></IconButton>
 					<IconButton title="Align Center" onClick={() => handleAlign('center')}><Icon path="M12 5v14M6 7h12M8 12h8M6 17h12" /></IconButton>
 					<IconButton title="Align Right" onClick={() => handleAlign('right')}><Icon path="M19 5v14M5 7h10M8 12h7M5 17h10" /></IconButton>
 				</div>
 
-				<div className="flex items-center gap-1 rounded-2xl border border-white/8 bg-white/5 p-1.5">
+				<div className="editor-control-group">
 					<IconButton title="Zoom Out" onClick={() => canvasStore.setZoom(Math.max(canvas.k - 0.25, 0.1))}><Icon path="M6 12h12" /></IconButton>
-					<button className="rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/8" onClick={() => canvasStore.setZoom(1)}>{Math.round(canvas.k * 100)}%</button>
+					<button className="editor-zoom-button" onClick={() => canvasStore.setZoom(1)}>{Math.round(canvas.k * 100)}%</button>
 					<IconButton title="Zoom In" onClick={() => canvasStore.setZoom(Math.min(canvas.k + 0.25, 4))}><Icon path="M12 6v12M6 12h12" /></IconButton>
 				</div>
 			</div>
 
-			<div className="flex items-center gap-3">
+			<div className="editor-toolbar-right flex items-center gap-3">
 				<ConnectionStatus />
 				<PresenceBar />
-				<div className="hidden items-center gap-1 rounded-2xl border border-white/8 bg-white/5 p-1.5 lg:flex">
+				<div className="editor-control-group editor-toolbar-tools hidden lg:flex">
 					<IconButton title="Import ASCII Diagram" onClick={() => setShowAsciiModal(true)}><Icon path="M4 7h16M7 12h10M9 17h6" /></IconButton>
 					<IconButton title="Import Diagram" onClick={() => setShowImportModal(true)}><Icon path="M12 16V4m0 0-4 4m4-4 4 4M4 16v1a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-1" /></IconButton>
-					<IconButton title="Export Diagram" onClick={() => setShowExportModal(true)}><Icon path="M12 4v12m0 0-4-4m4 4 4-4M4 16v1a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-1" /></IconButton>
 					<IconButton title="Version History" onClick={onToggleVersionHistory}><Icon path="M12 8v5l3 2m6-3a9 9 0 1 1-9-9" /></IconButton>
 				</div>
-				<Button variant="primary" size="sm" onClick={handleSave} disabled={isSaving}>{isSaving ? 'Saving...' : 'Save'}</Button>
+				<Button variant="secondary" size="sm" className="editor-export-button" title="Export Diagram" onClick={() => setShowExportModal(true)}>
+					<Icon path="M12 4v12m0 0-4-4m4 4 4-4M4 16v1a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-1" />
+					<span>Ekspor</span>
+				</Button>
+				<Button variant="accent" size="sm" onClick={handleSave} disabled={isSaving}>{isSaving ? 'Menyimpan...' : 'Simpan'}</Button>
 			</div>
 
-			<Modal open={showExportModal} title="Export Diagram" onClose={() => setShowExportModal(false)} size="md">
-				<div className="grid grid-cols-2 gap-3 p-6">
+			<Modal open={showExportModal} title="Ekspor Diagram" onClose={() => setShowExportModal(false)} size="md">
+				<div className="editor-export-grid">
 					{['png', 'jpg', 'webp', 'svg', 'json', 'dsl'].map((format) => (
-						<button key={format} className="rounded-[1.35rem] border border-white/8 bg-white/5 p-4 text-left hover:-translate-y-0.5 hover:border-indigo-400/30 hover:bg-indigo-500/10" onClick={() => handleExport(format)}>
-							<div className="text-sm font-semibold text-white">{format === 'dsl' ? 'DSL Text' : format.toUpperCase()}</div>
-							<div className="mt-1 text-xs text-slate-500">Optimized export preset</div>
+						<button key={format} className="editor-export-card" onClick={() => handleExport(format)}>
+							<div className="editor-export-name">{format === 'dsl' ? 'Teks DSL' : format.toUpperCase()}</div>
+							<div className="editor-export-detail">Format ekspor</div>
 						</button>
 					))}
 				</div>

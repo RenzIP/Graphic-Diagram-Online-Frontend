@@ -5,13 +5,11 @@ import { documentStore } from '../../lib/stores/document.js';
 import { selectionStore } from '../../lib/stores/selection.js';
 
 const colors = [
-	{ key: 'slate', swatch: '#64748b' },
-	{ key: 'red', swatch: '#ef4444' },
-	{ key: 'green', swatch: '#22c55e' },
-	{ key: 'amber', swatch: '#f59e0b' },
-	{ key: 'indigo', swatch: '#6366f1' },
-	{ key: 'cyan', swatch: '#38bdf8' },
-	{ key: 'white', swatch: '#ffffff' }
+	{ key: 'slate' },
+	{ key: 'amber' },
+	{ key: 'green' },
+	{ key: 'red' },
+	{ key: 'white' }
 ];
 
 export default function FloatingToolbar() {
@@ -35,15 +33,23 @@ export default function FloatingToolbar() {
 	}
 
 	return (
-		<div className="glass-panel absolute top-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-3 rounded-[1.4rem] px-4 py-3">
-			<div className="flex items-center gap-2">
+		<div className="editor-floating-toolbar glass-panel absolute top-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-3">
+			<div className="editor-swatch-group">
 				{colors.map((color) => (
-					<button key={color.key} className="h-6 w-6 rounded-full border border-white/16 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] hover:scale-105" onClick={() => updateColor(color.key)} title={color.key} style={{ background: color.swatch }}></button>
+					<button key={color.key} className={`editor-swatch editor-swatch--${color.key}`} onClick={() => updateColor(color.key)} title={color.key}></button>
 				))}
 			</div>
-			<div className="h-6 w-px bg-white/8"></div>
-			<button className="rounded-xl border border-white/8 bg-white/5 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-white/10" onClick={duplicateNodes}>Duplicate</button>
-			<button className="rounded-xl border border-red-400/18 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-100 hover:bg-red-500/16" onClick={deleteNodes}>Delete</button>
+			<div className="editor-tool-divider"></div>
+			<button className="editor-tool-button" onClick={duplicateNodes} title="Duplikat">
+				<svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
+					<path strokeLinecap="round" strokeLinejoin="round" d="M8 8h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM6 16H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+				</svg>
+			</button>
+			<button className="editor-tool-button is-danger" onClick={deleteNodes} title="Hapus">
+				<svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
+					<path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0 1 16.138 21H7.862a2 2 0 0 1-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v3M4 7h16" />
+				</svg>
+			</button>
 		</div>
 	);
 }
