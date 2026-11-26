@@ -12,9 +12,9 @@ import { currentUserStore } from '../../../lib/stores/auth.js';
 import { useStore } from '../../../hooks/useStore.js';
 
 const roleBadges = {
-	owner: { label: 'Owner', className: 'border-amber-400/25 bg-amber-500/12 text-amber-100' },
-	editor: { label: 'Editor', className: 'border-indigo-400/25 bg-indigo-500/12 text-indigo-100' },
-	viewer: { label: 'Viewer', className: 'border-slate-400/20 bg-slate-500/12 text-slate-200' }
+	owner: { label: 'Owner' },
+	editor: { label: 'Editor' },
+	viewer: { label: 'Viewer' }
 };
 
 function initialsOf(member) {
@@ -133,39 +133,42 @@ export default function TeamPage() {
 	}
 
 	return (
-		<div className="page-shell">
+		<div className="page-shell app-v2">
 			<AppSidebar />
 			<main className="page-main">
 				<header className="page-header">
 					<div>
-						<div className="section-kicker">
-							<span className="h-2 w-2 rounded-full bg-sky-400"></span>
-							Collaboration
-						</div>
-						<h1 className="mt-4 text-3xl font-semibold tracking-tight text-white">Team Members</h1>
-						<p className="mt-2 text-sm leading-6 text-slate-400">Kelola siapa yang bisa mengakses workspace dan atur perannya.</p>
+						<h1 className="app-page-title">Anggota Tim</h1>
+						<p className="app-page-description">Kelola akses workspace dan peran anggota.</p>
 					</div>
-					{isOwner && members.length > 0 ? (
-						<Button variant="primary" size="sm" onClick={() => setShowInvite(true)}>
-							Tambah Anggota
-						</Button>
-					) : null}
+					<div className="app-header-actions">
+						{isOwner && members.length > 0 ? (
+							<Button variant="primary" size="sm" onClick={() => setShowInvite(true)}>
+								Tambah anggota
+							</Button>
+						) : null}
+					</div>
 				</header>
 
 				<div className="page-content space-y-6">
 					{loadingWs ? (
-						<Card className="p-8 text-sm text-slate-400">Memuat workspace...</Card>
+						<Card className="app-panel app-meta p-8">Memuat workspace...</Card>
 					) : workspaces.length === 0 ? (
-						<Card className="empty-state rounded-[1.75rem] border-dashed p-16">
-							<h2 className="mb-2 text-xl font-semibold text-white">Belum ada workspace</h2>
-							<p className="max-w-md text-sm leading-6 text-slate-500">
-								Buat workspace terlebih dahulu di dashboard sebelum mengundang anggota tim.
-							</p>
+						<Card className="empty-state app-panel p-16">
+							<svg className="app-empty-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+								<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M4 6.75A1.75 1.75 0 0 1 5.75 5h3.5A1.75 1.75 0 0 1 11 6.75v3.5A1.75 1.75 0 0 1 9.25 12h-3.5A1.75 1.75 0 0 1 4 10.25zM13 15.75A1.75 1.75 0 0 1 14.75 14h3.5A1.75 1.75 0 0 1 20 15.75v2.5A1.75 1.75 0 0 1 18.25 20h-3.5A1.75 1.75 0 0 1 13 18.25z" />
+							</svg>
+							<h2 className="app-section-title mt-3">Belum ada workspace</h2>
+							<p className="app-page-description mt-2">Buat workspace terlebih dahulu sebelum mengundang anggota.</p>
+							<Button href="/dashboard" variant="secondary" size="sm" className="app-empty-action">Buat workspace</Button>
 						</Card>
 					) : (
 						<>
-							<div>
-								<label htmlFor="ws-select" className="field-label">Workspace</label>
+							<div className="app-form-row">
+								<div>
+									<label htmlFor="ws-select" className="field-label">Workspace</label>
+									<p className="app-meta">Pilih ruang kerja yang anggotanya ingin dikelola.</p>
+								</div>
 								<select
 									id="ws-select"
 									value={selectedWsId}
@@ -181,46 +184,54 @@ export default function TeamPage() {
 							</div>
 
 							{error ? (
-								<Card className="border-red-400/20 bg-red-500/8 p-4 text-sm text-red-200">{error}</Card>
+								<Card className="app-inline-error p-4 text-sm">{error}</Card>
 							) : null}
 
-							<Card className="overflow-hidden">
-								<div className="flex items-center justify-between border-b border-white/8 px-6 py-4">
+							<Card className="app-panel">
+								<div className="app-panel-header flex items-center justify-between">
 									<div>
-										<h2 className="text-sm font-semibold text-white">Anggota</h2>
-										<p className="text-xs text-slate-500">
+										<h2 className="app-panel-title">Anggota</h2>
+										<p className="app-meta">
 											{loadingMembers ? 'Memuat...' : `${members.length} anggota`}
 										</p>
 									</div>
 									{!isOwner ? (
-										<span className="text-xs text-slate-500">Hanya owner yang bisa mengelola anggota</span>
+										<span className="app-meta">Hanya owner yang bisa mengelola anggota</span>
 									) : null}
 								</div>
 
 								{loadingMembers ? (
-									<div className="p-8 text-sm text-slate-400">Memuat anggota...</div>
+									<div className="app-meta p-8">Memuat anggota...</div>
 								) : members.length === 0 ? (
-									<div className="p-8 text-sm text-slate-400">Belum ada anggota.</div>
+									<div className="empty-state p-8">
+										<svg className="app-empty-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+											<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M16 21v-1.5A3.5 3.5 0 0 0 12.5 16h-5A3.5 3.5 0 0 0 4 19.5V21m15-8.5a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0ZM12 8.5a3.5 3.5 0 1 0-7 0 3.5 3.5 0 0 0 7 0Z" />
+										</svg>
+										<p className="app-page-description mt-2">Belum ada anggota dalam workspace ini.</p>
+										{isOwner ? (
+											<Button variant="secondary" size="sm" className="app-empty-action" onClick={() => setShowInvite(true)}>Tambah anggota</Button>
+										) : null}
+									</div>
 								) : (
-									<ul className="divide-y divide-white/6">
+									<ul className="app-member-list">
 										{members.map((member) => {
 											const badge = roleBadges[member.role] ?? roleBadges.viewer;
 											const isSelf = member.user_id === (me.id ?? '');
 											return (
-												<li key={member.user_id} className="flex items-center gap-4 px-6 py-4">
+												<li key={member.user_id} className="app-member-row flex items-center gap-4">
 													<Avatar size="md" initials={initialsOf(member)} />
 													<div className="min-w-0 flex-1">
 														<div className="flex items-center gap-2">
-															<span className="truncate text-sm font-medium text-white">
+															<span className="app-panel-title truncate">
 																{member.name || member.username || 'User'}
 															</span>
 															{isSelf ? (
-																<span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[0.65rem] text-slate-400">
+																<span className="self-tag">
 																	Anda
 																</span>
 															) : null}
 														</div>
-														<div className="truncate text-xs text-slate-500">
+														<div className="app-meta truncate">
 															{member.email || member.username || '—'}
 														</div>
 													</div>
@@ -236,15 +247,13 @@ export default function TeamPage() {
 															<option value="viewer">Viewer</option>
 														</select>
 													) : (
-														<span className={`rounded-full border px-3 py-1 text-xs font-medium ${badge.className}`}>
-															{badge.label}
-														</span>
+														<span className="role-text">{badge.label}</span>
 													)}
 
 													{!member.is_owner && (isOwner || isSelf) ? (
 														<button
 															onClick={() => setMemberToRemove(member)}
-															className="rounded-lg border border-white/8 bg-white/5 px-3 py-1.5 text-xs text-red-200 hover:border-red-300/35 hover:bg-red-500/12"
+															className="app-text-danger"
 														>
 															{isSelf && !isOwner ? 'Keluar' : 'Hapus'}
 														</button>
@@ -296,7 +305,7 @@ export default function TeamPage() {
 
 			<Modal open={!!memberToRemove} onClose={() => setMemberToRemove(null)} title="Konfirmasi">
 				<div className="p-6">
-					<p className="mb-6 text-sm leading-7 text-slate-300">
+					<p className="app-page-description mb-6">
 						{memberToRemove?.user_id === (me.id ?? '')
 							? 'Yakin ingin keluar dari workspace ini?'
 							: `Yakin ingin menghapus ${memberToRemove?.name || memberToRemove?.username || 'anggota ini'} dari workspace?`}

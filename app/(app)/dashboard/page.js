@@ -11,13 +11,6 @@ import { DIAGRAM_TYPES } from '../../../lib/utils/constants.js';
 import { documentsApi } from '../../../lib/api/documents.js';
 import { workspacesApi } from '../../../lib/api/workspaces.js';
 
-const typeColors = {
-	flowchart: { tone: 'rgba(129,140,248,0.16)', border: 'rgba(129,140,248,0.26)', text: '#c7d2fe' },
-	erd: { tone: 'rgba(192,132,252,0.16)', border: 'rgba(192,132,252,0.26)', text: '#e9d5ff' },
-	usecase: { tone: 'rgba(56,189,248,0.16)', border: 'rgba(56,189,248,0.26)', text: '#bae6fd' },
-	blank: { tone: 'rgba(148,163,184,0.14)', border: 'rgba(148,163,184,0.22)', text: '#cbd5e1' }
-};
-
 function timeAgo(dateStr) {
 	const now = new Date();
 	const date = new Date(dateStr);
@@ -31,9 +24,9 @@ function timeAgo(dateStr) {
 function MetricCard({ label, value, detail }) {
 	return (
 		<div className="metric-card">
-			<div className="text-sm font-medium text-slate-400">{label}</div>
-			<div className="mt-4 text-3xl font-semibold tracking-tight text-white">{value}</div>
-			<div className="mt-2 text-sm text-slate-500">{detail}</div>
+			<div className="metric-label">{label}</div>
+			<div className="metric-value">{value}</div>
+			<div className="metric-detail">{detail}</div>
 		</div>
 	);
 }
@@ -211,19 +204,15 @@ export default function DashboardPage() {
 	}
 
 	return (
-		<div className="page-shell">
+		<div className="page-shell app-v2">
 			<AppSidebar />
 			<main className="page-main">
 				<header className="page-header">
 					<div>
-						<div className="section-kicker">
-							<span className="h-2 w-2 rounded-full bg-sky-400"></span>
-							Overview
-						</div>
-						<h1 className="mt-4 text-3xl font-semibold tracking-tight text-white">Dashboard Utama</h1>
-						<p className="mt-2 text-sm leading-6 text-slate-400">Monitor diagram terbaru, kelola workspace, dan mulai dokumen baru tanpa keluar dari workspace flow.</p>
+						<h1 className="app-page-title">Dashboard Utama</h1>
+						<p className="app-page-description">Pantau diagram terbaru dan kelola workspace dari satu tempat.</p>
 					</div>
-					<div className="flex flex-wrap items-center justify-end gap-3">
+					<div className="app-header-actions">
 						<select value={filterType} onChange={(e) => setFilterType(e.target.value)} className="field-sm min-w-[190px]">
 							<option value="">Semua Tipe Diagram</option>
 							{DIAGRAM_TYPES.map((dt) => (
@@ -231,8 +220,8 @@ export default function DashboardPage() {
 							))}
 						</select>
 						<div className="relative min-w-[260px]">
-							<svg className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-								<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="m21 21-4.35-4.35m1.6-5.15a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" />
+							<svg className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-faint)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+								<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="m21 21-4.35-4.35m1.6-5.15a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" />
 							</svg>
 							<input type="text" placeholder="Cari diagram, workspace, atau tipe..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="field-sm w-full pl-11" />
 						</div>
@@ -241,32 +230,31 @@ export default function DashboardPage() {
 				</header>
 
 				<div className="page-content">
-					<section className="mb-8 grid gap-5 lg:grid-cols-3">
+					<section className="stat-strip mb-8">
 						{metrics.map(([label, value, detail]) => (
 							<MetricCard key={label} label={label} value={value} detail={detail} />
 						))}
 					</section>
 
-					<section className="mb-8 grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
-						<div className="surface-panel rounded-[1.75rem] p-6">
+					<section className="app-overview-row mb-8">
+						<div className="surface-panel app-flat p-6">
 							<div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
 								<div>
-									<p className="text-sm font-medium text-slate-400">Recent activity</p>
-									<h2 className="mt-2 text-2xl font-semibold tracking-tight text-white">List Data Diagram</h2>
+									<p className="app-meta">Aktivitas terbaru</p>
+									<h2 className="app-section-title mt-2">Diagram</h2>
 								</div>
-								<div className="rounded-2xl border border-white/8 bg-white/4 px-4 py-3 text-sm text-slate-400">
-									{loading ? 'Memuat data...' : `${filteredDocs.length} diagram tampil`}
+								<div className="app-count-chip">
+									{loading ? 'Memuat...' : `${filteredDocs.length} ditampilkan`}
 								</div>
 							</div>
 						</div>
 
-						<div className="surface-panel rounded-[1.75rem] p-6">
-							<p className="text-sm font-medium text-slate-400">Quick action</p>
+						<div className="surface-panel app-flat p-6">
+							<p className="app-meta">Aksi cepat</p>
 							<div className="mt-4 flex flex-wrap gap-3">
-								<Button variant="secondary" size="sm" onClick={() => setShowNewDiagramModal(true)}>New diagram</Button>
-								<Button variant="outline" size="sm" onClick={() => setShowNewWorkspaceModal(true)}>Create workspace</Button>
+								<Button variant="secondary" size="sm" onClick={() => setShowNewDiagramModal(true)}>Diagram baru</Button>
+								<Button variant="outline" size="sm" onClick={() => setShowNewWorkspaceModal(true)}>Buat workspace</Button>
 							</div>
-							<p className="mt-4 text-sm leading-6 text-slate-500">Gunakan quick action untuk mulai flow baru lebih cepat tanpa berpindah halaman.</p>
 						</div>
 					</section>
 
@@ -299,35 +287,40 @@ export default function DashboardPage() {
 										<tr>
 											<td colSpan="6">
 												<div className="empty-state m-6">
-													<div className="mb-3 text-lg font-medium text-white">{searchQuery || filterType ? 'Tidak ada diagram yang cocok' : 'Belum ada diagram.'}</div>
-													<p className="max-w-md text-sm leading-6 text-slate-500">{searchQuery || filterType ? 'Coba ubah filter atau kata kunci pencarian Anda.' : 'Mulai dari diagram baru untuk mengisi dashboard dengan dokumen terbaru.'}</p>
+													<svg className="app-empty-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+													<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M4 6.75A1.75 1.75 0 0 1 5.75 5h3.5A1.75 1.75 0 0 1 11 6.75v3.5A1.75 1.75 0 0 1 9.25 12h-3.5A1.75 1.75 0 0 1 4 10.25zM13 15.75A1.75 1.75 0 0 1 14.75 14h3.5A1.75 1.75 0 0 1 20 15.75v2.5A1.75 1.75 0 0 1 18.25 20h-3.5A1.75 1.75 0 0 1 13 18.25z" />
+												</svg>
+												<h3 className="app-section-title mt-3">{searchQuery || filterType ? 'Tidak ada diagram yang cocok' : 'Belum ada diagram'}</h3>
+													<p className="app-page-description mt-2">{searchQuery || filterType ? 'Ubah kata kunci atau filter untuk melihat hasil lain.' : 'Buat diagram pertama untuk mengisi dashboard ini.'}</p>
+												{searchQuery || filterType ? null : (
+													<Button variant="secondary" size="sm" className="app-empty-action" onClick={() => setShowNewDiagramModal(true)}>Buat diagram</Button>
+												)}
 												</div>
 											</td>
 										</tr>
 									) : (
 										filteredDocs.map((doc, idx) => {
-											const tone = typeColors[doc.diagram_type] || typeColors.blank;
 											return (
 												<tr key={doc.id}>
-													<td className="text-slate-500">{idx + 1}</td>
+													<td className="app-meta">{idx + 1}</td>
 													<td>
-														<div className="font-medium text-white">{doc.title}</div>
+														<div className="app-panel-title">{doc.title}</div>
 													</td>
 													<td>
-														<span className="status-pill" style={{ background: tone.tone, borderColor: tone.border, color: tone.text }}>
-															<span className="h-2 w-2 rounded-full" style={{ background: tone.text }}></span>
+														<span className="status-pill">
+															<span className="h-2 w-2 rounded-full"></span>
 															{doc.diagram_type}
 														</span>
 													</td>
-													<td className="text-slate-400">
+													<td className="app-meta">
 														{doc.workspace_name} {doc.project_name ? <span className="opacity-60">/ {doc.project_name}</span> : ''}
 													</td>
-													<td className="text-slate-400">{timeAgo(doc.updated_at)}</td>
+													<td className="app-meta">{timeAgo(doc.updated_at)}</td>
 													<td>
 														<div className="flex justify-end gap-2">
-															<Button variant="ghost" size="sm" className="h-9 px-3" onClick={() => (window.location.href = `/editor/${doc.id}`)}>Detail</Button>
-															<Button variant="outline" size="sm" className="h-9 px-3" onClick={() => openEditModal(doc)}>Edit</Button>
-															<Button variant="danger" size="sm" className="h-9 px-3" onClick={() => setDocumentToDelete(doc)}>Hapus</Button>
+															<Button variant="ghost" size="sm" onClick={() => (window.location.href = `/editor/${doc.id}`)}>Detail</Button>
+															<Button variant="ghost" size="sm" onClick={() => openEditModal(doc)}>Edit</Button>
+															<Button variant="danger" size="sm" onClick={() => setDocumentToDelete(doc)}>Hapus</Button>
 														</div>
 													</td>
 												</tr>
@@ -344,16 +337,16 @@ export default function DashboardPage() {
 			<Modal open={showNewDiagramModal} onClose={() => setShowNewDiagramModal(false)} title="Buat Diagram Baru" size="lg">
 				<div className="p-6">
 					{(() => {
-						if (loading) return <div className="py-10 text-center text-sm text-slate-400">Memuat workspace...</div>;
+						if (loading) return <div className="app-meta py-10 text-center">Memuat workspace...</div>;
 						if (!user) {
 							return (
 								<>
-									<p className="mb-5 text-sm leading-6 text-slate-400">Pilih tipe diagram dan lanjutkan sebagai workspace lokal.</p>
+									<p className="app-page-description mb-5">Pilih tipe diagram dan lanjutkan sebagai workspace lokal.</p>
 									<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
 										{DIAGRAM_TYPES.map((dt) => (
-											<button key={dt.id} className="rounded-[1.35rem] border border-white/8 bg-white/5 p-4 text-left hover:-translate-y-0.5 hover:border-indigo-400/30 hover:bg-indigo-500/10" onClick={() => createDiagram(dt.id)}>
+											<button key={dt.id} className="app-type-option" onClick={() => createDiagram(dt.id)}>
 												<div className="mb-4 text-2xl">{dt.icon}</div>
-												<div className="text-sm font-medium text-white">{dt.name}</div>
+												<div className="app-type-name">{dt.name}</div>
 											</button>
 										))}
 									</div>
@@ -361,7 +354,7 @@ export default function DashboardPage() {
 							);
 						}
 						if (workspaces.length === 0) {
-							return <p className="rounded-2xl border border-white/8 bg-white/5 px-4 py-4 text-sm leading-6 text-slate-300">Anda harus memiliki workspace terlebih dahulu. <button className="font-semibold text-indigo-300 hover:text-white" onClick={() => { setShowNewDiagramModal(false); setShowNewWorkspaceModal(true); }}>Buat workspace</button></p>;
+							return <p className="app-meta rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-4 py-4">Anda harus memiliki workspace terlebih dahulu. <button className="app-empty-link" onClick={() => { setShowNewDiagramModal(false); setShowNewWorkspaceModal(true); }}>Buat workspace</button></p>;
 						}
 						return (
 							<>
@@ -377,14 +370,14 @@ export default function DashboardPage() {
 								<div className="mt-6">
 									<label className="field-label">Pilih Tipe Diagram</label>
 									<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-										<button className="rounded-[1.35rem] border border-white/8 bg-white/5 p-4 text-left hover:-translate-y-0.5 hover:border-indigo-400/30 hover:bg-indigo-500/10" onClick={() => createDiagram('blank')} disabled={creatingDiagram}>
+										<button className="app-type-option" onClick={() => createDiagram('blank')} disabled={creatingDiagram}>
 											<div className="mb-4 text-2xl opacity-70">+</div>
-											<div className="text-sm font-medium text-white">Blank Diagram</div>
+											<div className="app-type-name">Blank Diagram</div>
 										</button>
 										{DIAGRAM_TYPES.map((dt) => (
-											<button key={dt.id} className="rounded-[1.35rem] border border-white/8 bg-white/5 p-4 text-left hover:-translate-y-0.5 hover:border-indigo-400/30 hover:bg-indigo-500/10" onClick={() => createDiagram(dt.id)} disabled={creatingDiagram}>
+											<button key={dt.id} className="app-type-option" onClick={() => createDiagram(dt.id)} disabled={creatingDiagram}>
 												<div className="mb-4 text-2xl">{dt.icon}</div>
-												<div className="text-sm font-medium text-white">{dt.name}</div>
+												<div className="app-type-name">{dt.name}</div>
 											</button>
 										))}
 									</div>
@@ -409,8 +402,8 @@ export default function DashboardPage() {
 
 			<Modal open={!!documentToDelete} onClose={() => setDocumentToDelete(null)} title="Konfirmasi Hapus">
 				<div className="p-6">
-					<p className="mb-6 text-sm leading-7 text-slate-300">
-						Apakah Anda yakin ingin menghapus diagram <span className="font-semibold text-white">"{documentToDelete?.title}"</span>? Tindakan ini tidak dapat dibatalkan.
+					<p className="app-page-description mb-6">
+						Apakah Anda yakin ingin menghapus diagram <span className="app-panel-title">"{documentToDelete?.title}"</span>? Tindakan ini tidak dapat dibatalkan.
 					</p>
 					<div className="flex justify-end gap-3">
 						<Button variant="ghost" onClick={() => setDocumentToDelete(null)}>Batal</Button>

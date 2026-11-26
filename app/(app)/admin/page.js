@@ -6,7 +6,6 @@ import { useStore } from '../../../hooks/useStore.js';
 import { currentUserStore } from '../../../lib/stores/auth.js';
 import AppSidebar from '../../../components/layout/AppSidebar.js';
 import Button from '../../../components/ui/Button.js';
-import Card from '../../../components/ui/Card.js';
 import Modal from '../../../components/ui/Modal.js';
 import { adminApi } from '../../../lib/api/admin.js';
 import { DIAGRAM_TYPES } from '../../../lib/utils/constants.js';
@@ -154,88 +153,79 @@ export default function AdminPage() {
 	}
 
 	if (!user || user.role !== 'admin') {
-		return <div className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400">Loading...</div>;
+		return <div className="app-loading-screen">Memuat...</div>;
 	}
 
 	return (
-		<div className="page-shell">
+		<div className="page-shell app-v2">
 			<AppSidebar />
 			<main className="page-main">
 				<header className="page-header">
 					<div>
-						<div className="section-kicker">
-							<span className="h-2 w-2 rounded-full bg-indigo-400"></span>
-							Admin Center
-						</div>
-						<h1 className="mt-4 text-3xl font-semibold tracking-tight text-white">System Management</h1>
-						<p className="mt-2 text-sm leading-6 text-slate-400">Kelola pengguna, workspace, dan diagram yang aktif di dalam sistem secara menyeluruh.</p>
+						<h1 className="app-page-title">Manajemen Sistem</h1>
+						<p className="app-page-description">Kelola pengguna, workspace, dan diagram dalam sistem.</p>
 					</div>
-					{activeTab !== 'overview' && (
-						<div className="relative min-w-[300px]">
-							<svg className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-								<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="m21 21-4.35-4.35m1.6-5.15a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" />
-							</svg>
-							<input
-								type="text"
-								placeholder={`Cari ${activeTab === 'users' ? 'user...' : activeTab === 'workspaces' ? 'workspace...' : 'diagram...'}`}
-								value={searchQuery}
-								onChange={(e) => setSearchQuery(e.target.value)}
-								className="field-sm w-full pl-11"
-							/>
-						</div>
-					)}
+					<div className="app-header-actions">
+						{activeTab !== 'overview' && (
+							<div className="relative min-w-[260px]">
+								<svg className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-faint)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+									<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="m21 21-4.35-4.35m1.6-5.15a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" />
+								</svg>
+								<input
+									type="text"
+									placeholder={`Cari ${activeTab === 'users' ? 'pengguna' : activeTab === 'workspaces' ? 'workspace' : 'diagram'}`}
+									value={searchQuery}
+									onChange={(e) => setSearchQuery(e.target.value)}
+									className="field-sm w-full pl-11"
+								/>
+							</div>
+						)}
+					</div>
 				</header>
 
 				{/* Tabs Navigation */}
-				<div className="border-b border-white/8 mb-6 flex gap-4">
+				<nav className="app-tabs" aria-label="Admin sections">
 					{[
-						{ id: 'overview', label: 'Overview', icon: '📊' },
-						{ id: 'users', label: 'Users', icon: '👤' },
-						{ id: 'workspaces', label: 'Workspaces', icon: '📁' },
-						{ id: 'diagrams', label: 'Diagrams', icon: '📐' }
+						{ id: 'overview', label: 'Ringkasan' },
+						{ id: 'users', label: 'Pengguna' },
+						{ id: 'workspaces', label: 'Workspace' },
+						{ id: 'diagrams', label: 'Diagram' }
 					].map(tab => (
 						<button
 							key={tab.id}
 							onClick={() => { setActiveTab(tab.id); setSearchQuery(''); }}
-							className={`relative py-3 text-sm font-medium transition duration-200 ${
-								activeTab === tab.id ? 'text-white' : 'text-slate-400 hover:text-white'
-							}`}
+							className={`app-tab ${activeTab === tab.id ? 'is-active' : ''}`}
 						>
-							<span className="flex items-center gap-2">
-								<span>{tab.icon}</span>
-								<span>{tab.label}</span>
-							</span>
-							{activeTab === tab.id && (
-								<span className="absolute bottom-0 left-0 w-full h-0.5 bg-indigo-400 rounded-full"></span>
-							)}
+							{tab.label}
+							{activeTab === tab.id ? <span className="app-tab-underline"></span> : null}
 						</button>
 					))}
-				</div>
+				</nav>
 
 				<div className="page-content">
 					{/* OVERVIEW TAB */}
 					{activeTab === 'overview' && (
-						<section className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-							<Card className="p-6">
-								<div className="text-sm font-medium text-slate-400">Total Users</div>
-								<div className="mt-4 text-4xl font-bold text-white">{loading ? '...' : overview.users}</div>
-								<div className="mt-2 text-xs text-slate-500">Registered on the platform</div>
-							</Card>
-							<Card className="p-6">
-								<div className="text-sm font-medium text-slate-400">Total Workspaces</div>
-								<div className="mt-4 text-4xl font-bold text-indigo-400">{loading ? '...' : overview.workspaces}</div>
-								<div className="mt-2 text-xs text-slate-500">Collaborative workspaces</div>
-							</Card>
-							<Card className="p-6">
-								<div className="text-sm font-medium text-slate-400">Total Projects</div>
-								<div className="mt-4 text-4xl font-bold text-violet-400">{loading ? '...' : overview.projects}</div>
-								<div className="mt-2 text-xs text-slate-500">Project directories in workspaces</div>
-							</Card>
-							<Card className="p-6">
-								<div className="text-sm font-medium text-slate-400">Total Diagrams</div>
-								<div className="mt-4 text-4xl font-bold text-sky-400">{loading ? '...' : overview.documents}</div>
-								<div className="mt-2 text-xs text-slate-500">Created documents/canvases</div>
-							</Card>
+						<section className="stat-strip">
+							<div className="metric-card">
+								<div className="metric-label">Total pengguna</div>
+								<div className="metric-value">{loading ? '...' : overview.users}</div>
+								<div className="metric-detail">Terdaftar di platform</div>
+							</div>
+							<div className="metric-card">
+								<div className="metric-label">Total workspace</div>
+								<div className="metric-value">{loading ? '...' : overview.workspaces}</div>
+								<div className="metric-detail">Ruang kerja kolaboratif</div>
+							</div>
+							<div className="metric-card">
+								<div className="metric-label">Total project</div>
+								<div className="metric-value">{loading ? '...' : overview.projects}</div>
+								<div className="metric-detail">Direktori dalam workspace</div>
+							</div>
+							<div className="metric-card">
+								<div className="metric-label">Total diagram</div>
+								<div className="metric-value">{loading ? '...' : overview.documents}</div>
+								<div className="metric-detail">Dokumen dan kanvas dibuat</div>
+							</div>
 						</section>
 					)}
 
@@ -249,32 +239,32 @@ export default function AdminPage() {
 											<tr>
 												<th>No</th>
 												<th>Username</th>
-												<th>Full Name</th>
+												<th>Nama lengkap</th>
 												<th>Email</th>
 												<th>Role</th>
-												<th>Registration Date</th>
+												<th>Tanggal daftar</th>
 												<th className="text-right">Actions</th>
 											</tr>
 										)}
 										{activeTab === 'workspaces' && (
 											<tr>
 												<th>No</th>
-												<th>Workspace Name</th>
+												<th>Nama workspace</th>
 												<th>Description</th>
-												<th>Owner Name</th>
-												<th>Owner Email</th>
-												<th>Created Date</th>
+												<th>Nama pemilik</th>
+												<th>Email pemilik</th>
+												<th>Dibuat</th>
 												<th className="text-right">Actions</th>
 											</tr>
 										)}
 										{activeTab === 'diagrams' && (
 											<tr>
 												<th>No</th>
-												<th>Diagram Title</th>
+												<th>Judul diagram</th>
 												<th>Type</th>
 												<th>Workspace / Project</th>
-												<th>Created By</th>
-												<th>Last Updated</th>
+												<th>Dibuat oleh</th>
+												<th>Diperbarui</th>
 												<th className="text-right">Actions</th>
 											</tr>
 										)}
@@ -295,45 +285,48 @@ export default function AdminPage() {
 											<tr>
 												<td colSpan={7}>
 													<div className="empty-state m-8 py-6">
-														<div className="text-lg font-medium text-white mb-2">Tidak ada data ditemukan</div>
-														<p className="text-sm text-slate-500">Belum ada resource untuk kategori ini atau tidak cocok dengan filter pencarian.</p>
+														<svg className="app-empty-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+												<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M4 6.75A1.75 1.75 0 0 1 5.75 5h3.5A1.75 1.75 0 0 1 11 6.75v3.5A1.75 1.75 0 0 1 9.25 12h-3.5A1.75 1.75 0 0 1 4 10.25zM13 15.75A1.75 1.75 0 0 1 14.75 14h3.5A1.75 1.75 0 0 1 20 15.75v2.5A1.75 1.75 0 0 1 18.25 20h-3.5A1.75 1.75 0 0 1 13 18.25z" />
+											</svg>
+											<h3 className="app-section-title mt-3">Tidak ada data</h3>
+														<p className="app-page-description mt-2">Belum ada data untuk kategori ini atau tidak cocok dengan pencarian.</p>
 													</div>
 												</td>
 											</tr>
 										) : (
 											filteredData.map((item, idx) => (
 												<tr key={item.id}>
-													<td className="text-slate-500">{idx + 1}</td>
+													<td className="app-meta">{idx + 1}</td>
 													
 													{/* Users Row Rendering */}
 													{activeTab === 'users' && (
 														<>
 															<td>
-																<div className="font-semibold text-white">{item.username}</div>
+																<div className="app-panel-title">{item.username}</div>
 															</td>
-															<td className="text-slate-300">{item.full_name || '-'}</td>
-															<td className="text-slate-400">{item.email || '-'}</td>
+															<td className="app-meta">{item.full_name || '-'}</td>
+															<td className="app-meta">{item.email || '-'}</td>
 															<td>
-																<span className={`status-pill ${item.role === 'admin' ? 'border-amber-400/20 bg-amber-400/10 text-amber-200' : 'border-slate-400/20 bg-slate-400/10 text-slate-300'}`}>
+																<span className="status-pill">
 																	{item.role}
 																</span>
 															</td>
-															<td className="text-slate-400">{formatDate(item.created_at)}</td>
+															<td className="app-meta">{formatDate(item.created_at)}</td>
 															<td>
 																<div className="flex justify-end gap-2">
 																	<Button
 																		variant="outline"
 																		size="sm"
-																		className="h-8 text-xs"
+																		className="app-table-action"
 																		onClick={() => toggleUserRole(item.id, item.role)}
 																	>
-																		{item.role === 'admin' ? 'Demote' : 'Promote'}
+																		{item.role === 'admin' ? 'Hapus admin' : 'Jadikan admin'}
 																	</Button>
 																	{item.id !== user.id && (
 																		<Button
 																			variant="danger"
 																			size="sm"
-																			className="h-8 text-xs"
+																			className="app-table-action"
 																			onClick={() => setConfirmDelete({ type: 'user', id: item.id, name: item.username })}
 																		>
 																			Delete
@@ -348,18 +341,18 @@ export default function AdminPage() {
 													{activeTab === 'workspaces' && (
 														<>
 															<td>
-																<div className="font-semibold text-white">{item.name}</div>
+																<div className="app-panel-title">{item.name}</div>
 															</td>
-															<td className="text-slate-400 max-w-[200px] truncate">{item.description || '-'}</td>
-															<td className="text-slate-300">{item.owner_name || '-'}</td>
-															<td className="text-slate-400">{item.owner_email || '-'}</td>
-															<td className="text-slate-400">{formatDate(item.created_at)}</td>
+															<td className="app-meta max-w-[200px] truncate">{item.description || '-'}</td>
+															<td className="app-meta">{item.owner_name || '-'}</td>
+															<td className="app-meta">{item.owner_email || '-'}</td>
+															<td className="app-meta">{formatDate(item.created_at)}</td>
 															<td>
 																<div className="flex justify-end gap-2">
 																	<Button
 																		variant="danger"
 																		size="sm"
-																		className="h-8 text-xs"
+																		className="app-table-action"
 																		onClick={() => setConfirmDelete({ type: 'workspace', id: item.id, name: item.name })}
 																	>
 																		Delete
@@ -373,24 +366,24 @@ export default function AdminPage() {
 													{activeTab === 'diagrams' && (
 														<>
 															<td>
-																<div className="font-semibold text-white">{item.title}</div>
+																<div className="app-panel-title">{item.title}</div>
 															</td>
 															<td>
-																<span className="status-pill border-indigo-400/20 bg-indigo-400/10 text-indigo-200">
+																<span className="status-pill">
 																	{item.diagram_type}
 																</span>
 															</td>
-															<td className="text-slate-300">
+															<td className="app-meta">
 																{item.workspace_name} {item.project_name ? <span className="opacity-60">/ {item.project_name}</span> : ''}
 															</td>
-															<td className="text-slate-300">{item.creator_name || 'System'}</td>
-															<td className="text-slate-400">{formatDate(item.updated_at)}</td>
+															<td className="app-meta">{item.creator_name || 'System'}</td>
+															<td className="app-meta">{formatDate(item.updated_at)}</td>
 															<td>
 																<div className="flex justify-end gap-2">
 																	<Button
 																		variant="ghost"
 																		size="sm"
-																		className="h-8 text-xs"
+																		className="app-table-action"
 																		onClick={() => (window.location.href = `/editor/${item.id}`)}
 																	>
 																		View
@@ -398,7 +391,7 @@ export default function AdminPage() {
 																	<Button
 																		variant="danger"
 																		size="sm"
-																		className="h-8 text-xs"
+																		className="app-table-action"
 																		onClick={() => setConfirmDelete({ type: 'document', id: item.id, name: item.title })}
 																	>
 																		Delete
@@ -421,8 +414,8 @@ export default function AdminPage() {
 			{/* Delete Confirmation Modal */}
 			<Modal open={!!confirmDelete} onClose={() => setConfirmDelete(null)} title="Konfirmasi Hapus Data">
 				<div className="p-6">
-					<p className="mb-6 text-sm leading-7 text-slate-300">
-						Apakah Anda yakin ingin menghapus {confirmDelete?.type} <span className="font-semibold text-white">"{confirmDelete?.name}"</span>?
+					<p className="app-page-description mb-6">
+						Apakah Anda yakin ingin menghapus {confirmDelete?.type} <span className="app-panel-title">"{confirmDelete?.name}"</span>?
 						Tindakan ini permanen dan akan menghapus seluruh data yang terkait di dalam sistem.
 					</p>
 					<div className="flex justify-end gap-3">

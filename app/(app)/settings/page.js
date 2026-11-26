@@ -53,9 +53,9 @@ export default function SettingsPage() {
 				});
 			}
 			
-			setSaveMessage('Settings saved successfully!');
+			setSaveMessage('Pengaturan tersimpan.');
 		} catch (error) {
-			setSaveMessage('Failed to save settings: ' + (error.message || 'Unknown error'));
+			setSaveMessage('Pengaturan gagal disimpan: ' + (error.message || 'Kesalahan tidak diketahui'));
 		} finally {
 			setIsSaving(false);
 			setTimeout(() => setSaveMessage(''), 3000);
@@ -63,75 +63,88 @@ export default function SettingsPage() {
 	}
 
 	return (
-		<div className="page-shell">
+		<div className="page-shell app-v2">
 			<AppSidebar />
 			<main className="page-main">
 				<header className="page-header">
 					<div>
-						<div className="section-kicker">
-							<span className="h-2 w-2 rounded-full bg-emerald-400"></span>
-							Workspace preferences
-						</div>
-						<h1 className="mt-4 text-3xl font-semibold tracking-tight text-[var(--text-primary)]">Settings</h1>
-						<p className="mt-2 text-sm leading-6 text-slate-400">Sesuaikan perilaku editor, visual defaults, dan preferensi kerja tim Anda.</p>
+						<h1 className="app-page-title">Pengaturan</h1>
+						<p className="app-page-description">Sesuaikan profil, editor, dan preferensi kerja Anda.</p>
 					</div>
-					<div className="flex items-center gap-3">
-						{saveMessage && <span className="text-sm text-emerald-400">{saveMessage}</span>}
+					<div className="app-header-actions">
+						{saveMessage ? <span className="app-save-message">{saveMessage}</span> : null}
 						<Button variant="primary" size="sm" onClick={saveSettings} disabled={isSaving}>
-							{isSaving ? 'Saving...' : 'Save Changes'}
+							{isSaving ? 'Menyimpan...' : 'Simpan perubahan'}
 						</Button>
 					</div>
 				</header>
 				<div className="page-content">
-					<div className="max-w-3xl space-y-6">
-						<Card className="rounded-[1.75rem] p-6">
-							<h2 className="mb-5 text-xl font-semibold text-[var(--text-primary)]">Profile</h2>
-							<div className="space-y-5">
+					<div className="app-form-stack">
+						<Card className="app-form-section p-6">
+							<h2 className="mb-1">Profil</h2>
+							<p className="app-meta mb-4">Informasi yang ditampilkan di seluruh aplikasi.</p>
+							<div className="app-form-row">
 								<div>
-									<label className="field-label">Full Name</label>
-									<input 
-										type="text" 
-										value={profile.fullName} 
-										onChange={(e) => setProfile((s) => ({ ...s, fullName: e.target.value }))} 
-										className="field" 
-										placeholder="John Doe"
-									/>
+									<label className="field-label">Nama lengkap</label>
+									<p className="app-meta">Nama yang terlihat oleh anggota workspace.</p>
 								</div>
+								<input
+									type="text"
+									value={profile.fullName}
+									onChange={(e) => setProfile((s) => ({ ...s, fullName: e.target.value }))}
+									className="field"
+									placeholder="John Doe"
+								/>
+							</div>
+							<div className="app-form-row">
 								<div>
 									<label className="field-label">Username</label>
-									<input 
-										type="text" 
-										value={profile.username} 
-										onChange={(e) => setProfile((s) => ({ ...s, username: e.target.value }))} 
-										className="field" 
-										placeholder="johndoe"
-									/>
+									<p className="app-meta">Identitas unik akun Anda.</p>
 								</div>
+								<input
+									type="text"
+									value={profile.username}
+									onChange={(e) => setProfile((s) => ({ ...s, username: e.target.value }))}
+									className="field"
+									placeholder="johndoe"
+								/>
 							</div>
 						</Card>
 
-						<Card className="rounded-[1.75rem] p-6">
-							<h2 className="mb-5 text-xl font-semibold text-[var(--text-primary)]">Preferences</h2>
-							<div className="space-y-5">
+						<Card className="app-form-section p-6">
+							<h2 className="mb-1">Preferensi</h2>
+							<p className="app-meta mb-4">Atur tampilan dan perilaku editor.</p>
+							<div className="app-form-row">
 								<div>
-									<label className="field-label">Theme</label>
-									<select value={settings.theme} onChange={(e) => setSettings((s) => ({ ...s, theme: e.target.value }))} className="field">
-										<option value="dark">Dark</option>
-										<option value="system">System</option>
-									</select>
+									<label className="field-label">Tema</label>
+									<p className="app-meta">Mode tampilan aplikasi.</p>
 								</div>
-								<label className="flex items-center justify-between rounded-[1.35rem] border border-[var(--border-soft)] bg-[var(--bg-glass)] p-4">
-									<span><span className="block text-sm font-medium text-[var(--text-primary)]">Notifications</span><span className="text-xs text-slate-500">Receive collaboration updates</span></span>
-									<input type="checkbox" checked={settings.notifications} onChange={() => setSettings((s) => ({ ...s, notifications: !s.notifications }))} />
-								</label>
-								<label className="flex items-center justify-between rounded-[1.35rem] border border-[var(--border-soft)] bg-[var(--bg-glass)] p-4">
-									<span><span className="block text-sm font-medium text-[var(--text-primary)]">Auto Save</span><span className="text-xs text-slate-500">Save diagrams automatically</span></span>
-									<input type="checkbox" checked={settings.autoSave} onChange={() => setSettings((s) => ({ ...s, autoSave: !s.autoSave }))} />
-								</label>
+								<select value={settings.theme} onChange={(e) => setSettings((s) => ({ ...s, theme: e.target.value }))} className="field">
+									<option value="dark">Gelap</option>
+									<option value="system">Sistem</option>
+								</select>
+							</div>
+							<label className="app-toggle-row">
+								<span>
+									<span className="app-panel-title">Notifikasi</span>
+									<span className="app-meta">Terima pembaruan kolaborasi</span>
+								</span>
+								<input type="checkbox" checked={settings.notifications} onChange={() => setSettings((s) => ({ ...s, notifications: !s.notifications }))} />
+							</label>
+							<label className="app-toggle-row">
+								<span>
+									<span className="app-panel-title">Simpan otomatis</span>
+									<span className="app-meta">Simpan diagram secara otomatis</span>
+								</span>
+								<input type="checkbox" checked={settings.autoSave} onChange={() => setSettings((s) => ({ ...s, autoSave: !s.autoSave }))} />
+							</label>
+							<div className="app-form-row app-range-field">
 								<div>
-									<label className="field-label">Grid Size</label>
-									<input type="range" min="10" max="50" value={settings.gridSize} onChange={(e) => setSettings((s) => ({ ...s, gridSize: Number(e.target.value) }))} className="w-full accent-indigo-500" />
-									<div className="mt-2 text-sm text-slate-500">{settings.gridSize}px spacing</div>
+									<label className="field-label">Ukuran grid</label>
+									<p className="app-meta">{settings.gridSize}px jarak antar titik</p>
+								</div>
+								<div>
+									<input type="range" min="10" max="50" value={settings.gridSize} onChange={(e) => setSettings((s) => ({ ...s, gridSize: Number(e.target.value) }))} />
 								</div>
 							</div>
 						</Card>
