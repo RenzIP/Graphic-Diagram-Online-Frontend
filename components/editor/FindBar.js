@@ -48,7 +48,7 @@ export default function FindBar({ open = false, onClose }) {
 	}
 
 	return (
-		<div className="editor-find-bar" role="search" aria-label="Cari objek diagram">
+		<div className="editor-find-bar" role="search" aria-label="Cari objek diagram" data-testid="editor-find-bar">
 			<input
 				ref={inputRef}
 				type="search"
@@ -58,13 +58,14 @@ export default function FindBar({ open = false, onClose }) {
 				onKeyDown={handleKeyDown}
 				placeholder="Cari label node / edge..."
 				aria-label="Cari label node atau edge"
+				data-testid="editor-find-input"
 			/>
-			<span className="editor-find-count tabular-nums" aria-live="polite">
+			<span className="editor-find-count tabular-nums" aria-live="polite" data-testid="editor-find-count">
 				{matches.length ? `${Math.min(active + 1, matches.length)}/${matches.length}` : '0/0'}
 			</span>
-			<button type="button" className="editor-icon-button is-tiny" onClick={() => step(-1)} aria-label="Hasil sebelumnya" title="Hasil sebelumnya">↑</button>
-			<button type="button" className="editor-icon-button is-tiny" onClick={() => step(1)} aria-label="Hasil berikutnya" title="Hasil berikutnya">↓</button>
-			<button type="button" className="editor-icon-button is-tiny" onClick={onClose} aria-label="Tutup pencarian" title="Tutup pencarian">×</button>
+			<button type="button" className="editor-icon-button is-tiny" onClick={() => step(-1)} aria-label="Hasil sebelumnya" title="Hasil sebelumnya" data-testid="editor-find-prev">↑</button>
+			<button type="button" className="editor-icon-button is-tiny" onClick={() => step(1)} aria-label="Hasil berikutnya" title="Hasil berikutnya" data-testid="editor-find-next">↓</button>
+			<button type="button" className="editor-icon-button is-tiny" onClick={onClose} aria-label="Tutup pencarian" title="Tutup pencarian" data-testid="editor-find-close">×</button>
 		</div>
 	);
 }

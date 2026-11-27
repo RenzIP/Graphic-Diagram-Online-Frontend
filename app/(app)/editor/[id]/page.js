@@ -413,7 +413,7 @@ function EditorPageContent() {
 				{mobileDrawer ? <button type="button" className="editor-mobile-scrim" aria-label="Tutup panel" onClick={() => setMobileDrawer(null)} /> : null}
 			</div>
 			{presentation ? (
-				<button type="button" className="editor-presentation-exit" aria-label="Keluar mode presentasi" onClick={() => setPresentation(false)}>
+				<button type="button" className="editor-presentation-exit" aria-label="Keluar mode presentasi" data-testid="editor-presentation-exit" onClick={() => setPresentation(false)}>
 					Esc · Keluar presentasi
 				</button>
 			) : null}

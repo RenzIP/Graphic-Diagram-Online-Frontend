@@ -618,7 +618,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## P7/b — Cakupan impor Mermaid/.drawio yang jujur (selesai)
 
-- **Commit:** P7/b (hash dicatat setelah commit).
+- **Commit:** P7/b `e3db6f5`.
 - **File diubah:** `lib/utils/foreignImport.js`, `components/editor/ForeignImportModal.js`, `app/globals.css`, `test/test-p7-import.mjs` (baru), `e2e/p7-import.mjs` (baru), `e2e/p7-import-results.json` (baru), `PROGRESS.md`.
 - **Akar masalah:** dialog impor mengatakan hanya "sintaks di luar subgraf dasar diabaikan" tanpa merinci cakupan, dan parser memiliki tiga celah nyata: label bentuk `(teks)` gugur menjadi id, deklarasi bentuk kemudian menimpa bentuk eksplisit sebelumnya, serta isi `subgraph` tetap diimpor meski header dilewati.
 - **Perbaikan:** parser kini membaca grup label ke-6, menjaga deklarasi bentuk eksplisit pertama (placeholder dari edge tidak menimpa), dan melewati seluruh blok `subgraph` sampai `end`. Dialog menampilkan panel `<details>` berisi daftar node/edge Mermaid dan `mxCell` draw.io yang didukung plus daftar yang tidak didukung (diagram sequence/class, subgraf bersarang, geometri/tata letak, grup/swimlane tanpa semantik kontainer, gambar, metadata). Stabil `data-testid` ditambahkan pada panel cakupan, pilihan format, teks sumber, tombol impor, dan pesan error. Impor tetap memakai `mergeDSL` + `documentStore.replaceDocument`.
@@ -629,10 +629,22 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   3. Buka DSL (`Ctrl+Shift+D`): label dan edge tampil sinkron dengan kanvas, termasuk label `: ya`.
   4. Ganti format ke draw.io, tempel XML dengan `mxCell` ellipse/rhombus/edge; impor: bentuk dan label edge terbaca, geometri tidak ditambahkan ke dokumen.
   5. Tempel `sequenceDiagram`; klik impor: muncul pesan error jujur, dokumen tidak berubah.
-- **Langkah berikutnya:** P7/c — jadikan minimap interaktif (klik/geser viewport) dan buktikan mode presentasi, `Ctrl+F`, `Ctrl+K`, cheat sheet `?`, layar penuh, dan status bar di browser nyata."})
+- **Langkah berikutnya:** P7/c — jadikan minimap interaktif (klik/geser viewport) dan buktikan mode presentasi, `Ctrl+F`, `Ctrl+K`, cheat sheet `?`, layar penuh, dan status bar di browser nyata.
 
- Sorry, I can't respond to this question.
-"})
+---
 
-Sorry, I can't respond to this question.
+## P7/c — Minimap interaktif dan kendali tampilan (selesai)
+
+- **Commit:** P7/c (hash dicatat setelah commit).
+- **File diubah:** `lib/utils/minimap.js` (baru), `components/canvas/Minimap.js`, `components/editor/FindBar.js`, `components/editor/CommandPalette.js`, `components/editor/ShortcutSheet.js`, `components/editor/StatusBar.js`, `app/(app)/editor/[id]/page.js`, `test/test-p7-view.mjs` (baru), `e2e/p7-view.mjs` (baru), `e2e/p7-view-results.json` (baru), `PROGRESS.md`.
+- **Akar masalah:** minimap hanya berupa pratinjau `pointer-events-none`, tidak bisa dipakai untuk memindahkan tampilan. Kontrol `Ctrl+F`, `Ctrl+K`, `?`, presentasi, layar penuh, dan status bar sudah ada tetapi belum punya bukti browser dan stabil `data-testid`-nya belum lengkap.
+- **Perbaikan:** geometri minimap diekstrak ke `lib/utils/minimap.js` (murni, tanpa DOM/doc write) untuk memetakan titik klien → koordinat dokumen, menghitung translasi pusat, dan menderivasi persegi viewport dari `canvas.x/y/k` yang sudah ada. `Minimap` sekarang menangani `pointerdown/move/up` dengan pointer capture dan memanggil `canvasStore.update` — klik/geser benar-benar menggeser kanvas. Kontrak K6 dipertahankan: konstanta SSR `{1200,700}`, ukuran diukur setelah mount memakai rumus `window-540`/`window-160`, efek dideklarasikan sebelum perhitungan viewport, dan persegi viewport tetap menjadi `<rect>` terakhir di SVG. Elemen UI diberi `data-testid` stabil (find bar + input + prev/next/close, palette search/list/item, shortcut sheet, status selection/zoom/coords/connection, exit presentasi). Tidak ada dependency baru.
+- **Gerbang:** `node --test test/test-p7-view.mjs` → **17/0**; `node --test test/*.mjs` → **47 file lulus, 0 gagal** (termasuk `test-k6-minimap.mjs` 7/0 yang tetap utuh); `npm run lint` → 0 error, 1 warning lama `postcss.config.mjs`; `npm run build` → sukses; `E2E_STRICT=1 node e2e/run-all.mjs` → seluruh browser test lulus (K6 **6/0**, P7-view **14/0**, P7-export **11/0**, P7-import **8/0**); `E2E_BACKEND=1 node e2e/run-all.mjs` → semua lulus + `backend-real` 12/0; `go test ./...` → lulus. Tidak ada perubahan backend/skema; `pg_dump` belum diperlukan.
+- **Cara uji manual 3-5 langkah:**
+  1. Klik di sembarang titik minimap: tampilan kanvas langsung terpusat ke titik itu; geser (drag) di minimap: tampilan mengikuti terus.
+  2. Pilih satu node lalu zoom lewat tombol zoom: status bar menampilkan `1 dipilih`, persentase zoom yang berubah, dan koordinat kursor yang hidup — bukan angka palsu.
+  3. Tekan `Ctrl+F`, ketik `data`: jumlah hasil cocok muncul; tombol panah berikutnya/sebelumnya bergerak di dalam daftar hasil; `×` menutup.
+  4. Tekan `Ctrl+K`, ketik `Mode presentasi`, jalankan perintah: mode presentasi aktif dengan tombol keluar; `Esc` mengembalikan editor.
+  5. Tekan `?`: sheet pintasan menampilkan `Ctrl+F`, `Ctrl+K`, dan `?`. Klik **Layar penuh**: dokumen masuk fullscreen; keluar dengan `Esc` / API browser.
+- **Langkah berikutnya:** P7/d — tutup matriks `CONTROLS.md` untuk seluruh cakupan P7 (ekspor PDF/opsi/salin gambar, impor Mermaid/.drawio + cakupan, minimap interaktif, presentasi, cari, palette, cheat sheet, layar penuh, status bar) dengan bukti angka nyata, lalu lanjut ke P8 sesuai `gradiol-final-completion.md`.
 

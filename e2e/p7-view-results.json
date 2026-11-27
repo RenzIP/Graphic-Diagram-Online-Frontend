@@ -1,0 +1,77 @@
+{
+  "total": 14,
+  "passed": 14,
+  "failed": 0,
+  "checks": [
+    {
+      "id": "p7.view.minimap-visible",
+      "status": "pass",
+      "detail": "144x96"
+    },
+    {
+      "id": "p7.view.minimap-click-pans",
+      "status": "pass",
+      "detail": "translate(0 0) scale(1) -> translate(194.0425531914894 115.61723425033244) scale(1)"
+    },
+    {
+      "id": "p7.view.minimap-drag-pans",
+      "status": "pass",
+      "detail": "translate(194.0425531914894 115.61723425033244) scale(1) -> translate(-559.6595212246509 -261.23393606632317) scale(1)"
+    },
+    {
+      "id": "p7.view.status-selection",
+      "status": "pass",
+      "detail": "1 dipilih"
+    },
+    {
+      "id": "p7.view.status-zoom",
+      "status": "pass",
+      "detail": "108% -> 133%"
+    },
+    {
+      "id": "p7.view.status-coords",
+      "status": "pass",
+      "detail": "x: 970  y: -22"
+    },
+    {
+      "id": "p7.view.find-matches",
+      "status": "pass",
+      "detail": "1/1"
+    },
+    {
+      "id": "p7.view.find-next",
+      "status": "pass",
+      "detail": "next result stays inside the match list"
+    },
+    {
+      "id": "p7.view.palette-registry",
+      "status": "pass",
+      "detail": "palette finds the registered presentation command"
+    },
+    {
+      "id": "p7.view.presentation-on",
+      "status": "pass",
+      "detail": "presentation hides chrome and shows exit"
+    },
+    {
+      "id": "p7.view.presentation-esc",
+      "status": "pass",
+      "detail": "Esc exits presentation"
+    },
+    {
+      "id": "p7.view.cheat-sheet",
+      "status": "pass",
+      "detail": "sheet lists real shortcuts"
+    },
+    {
+      "id": "p7.view.fullscreen",
+      "status": "pass",
+      "detail": "fullscreenElement=true"
+    },
+    {
+      "id": "p7.no-page-errors",
+      "status": "pass",
+      "detail": "none"
+    }
+  ]
+}

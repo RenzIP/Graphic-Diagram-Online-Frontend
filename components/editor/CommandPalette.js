@@ -72,11 +72,12 @@ export default function CommandPalette({ open = false, context, onClose }) {
 					aria-controls="gradiol-command-list"
 					aria-activedescendant={items[active] ? `gradiol-command-${items[active].id}` : undefined}
 					autoComplete="off"
+					data-testid="editor-palette-search"
 				/>
 				{items.length === 0 ? (
 					<p className="editor-modal-copy">Tidak ada perintah yang cocok.</p>
 				) : (
-					<div className="editor-command-list" id="gradiol-command-list" role="listbox" aria-label="Perintah editor">
+					<div className="editor-command-list" id="gradiol-command-list" role="listbox" aria-label="Perintah editor" data-testid="editor-palette-list">
 						{items.map((command, index) => (
 							<button
 								key={command.id}
@@ -86,6 +87,7 @@ export default function CommandPalette({ open = false, context, onClose }) {
 								aria-selected={index === active}
 								aria-label={command.ariaLabel}
 								className={`editor-command-item ${index === active ? 'is-active' : ''}`}
+								data-testid={`editor-palette-item-${command.id}`}
 								onMouseEnter={() => setActive(index)}
 								onClick={() => run(command)}
 							>

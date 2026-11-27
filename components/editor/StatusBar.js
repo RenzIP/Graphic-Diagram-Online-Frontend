@@ -34,17 +34,17 @@ export default function StatusBar() {
 	const status = CONNECTION_LABEL[collab.status] ?? 'Lokal';
 
 	return (
-		<div className="editor-status-bar" role="status" aria-label="Status editor" data-gradiol-ui="true">
-			<span className="editor-status-item tabular-nums" title="Jumlah objek terpilih">
+		<div className="editor-status-bar" role="status" aria-label="Status editor" data-gradiol-ui="true" data-testid="editor-status-bar">
+			<span className="editor-status-item tabular-nums" title="Jumlah objek terpilih" data-testid="editor-status-selection">
 				{selectedCount} dipilih
 			</span>
-			<span className="editor-status-item tabular-nums" title="Tingkat zoom kanvas">
+			<span className="editor-status-item tabular-nums" title="Tingkat zoom kanvas" data-testid="editor-status-zoom">
 				{Math.round(canvas.k * 100)}%
 			</span>
-			<span className="editor-status-item editor-status-coords tabular-nums" title="Koordinat kursor dalam kanvas">
+			<span className="editor-status-item editor-status-coords tabular-nums" title="Koordinat kursor dalam kanvas" data-testid="editor-status-coords">
 				{formatCursor(cursor)}
 			</span>
-			<span className="editor-status-item" title="Status koneksi kolaborasi">
+			<span className="editor-status-item" title="Status koneksi kolaborasi" data-testid="editor-status-connection">
 				<span className={`editor-status-dot is-${collab.status}`}></span>
 				{status}
 			</span>

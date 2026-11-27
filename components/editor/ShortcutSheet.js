@@ -11,7 +11,7 @@ export default function ShortcutSheet({ open = false, onClose }) {
 
 	return (
 		<Modal open={open} onClose={onClose} title="Pintasan keyboard" size="md">
-			<div className="editor-modal-body">
+			<div className="editor-modal-body" data-testid="editor-shortcut-sheet">
 				<p className="editor-modal-copy">Pintasan kanvas dan editor. Menu dan command palette memakai daftar perintah yang sama.</p>
 				<div className="editor-shortcut-grid">
 					{KEYBOARD_SHORTCUTS.map((item) => (

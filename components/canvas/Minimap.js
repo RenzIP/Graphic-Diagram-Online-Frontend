@@ -1,16 +1,35 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../hooks/useStore.js';
 import { canvasStore } from '../../lib/stores/canvas.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { getEdgeGeometry } from '../../lib/utils/geometry.js';
 import { getVisibleNodes } from '../../lib/utils/containers.js';
+import { svgPointFromClient, translateToCenter, visibleDocumentRect } from '../../lib/utils/minimap.js';
 
 export default function Minimap() {
 	const canvas = useStore(canvasStore);
-	const document = useStore(documentStore);
-	const visibleNodes = useMemo(() => getVisibleNodes(document), [document]);
+	const documentState = useStore(documentStore);
+	const visibleNodes = useMemo(() => getVisibleNodes(documentState), [documentState]);
+	const svgRef = useRef(null);
+	const dragRef = useRef(null);
+
+	// K6: SSR and the first client pass must render identical constants.
+	const [viewportSize, setViewportSize] = useState({ width: 1200, height: 700 });
+	useEffect(() => {
+		// Keep the same viewport approximation as the original read-only minimap
+		// so the K6 hydration contract (window-derived dimensions) still holds.
+		const measure = () => setViewportSize({
+			width: Math.max(360, window.innerWidth - 540),
+			height: Math.max(260, window.innerHeight - 160)
+		});
+		measure();
+		window.addEventListener('resize', measure);
+		return () => window.removeEventListener('resize', measure);
+	}, []);
+	const viewportWidth = viewportSize.width;
+	const viewportHeight = viewportSize.height;
 
 	const bounds = useMemo(() => {
 		if (!visibleNodes.length) return { minX: 0, minY: 0, width: 1000, height: 700 };
@@ -41,38 +60,58 @@ export default function Minimap() {
 		return map;
 	}, [visibleNodes]);
 
-	// Viewport outline is derived from the existing pan/zoom state; it is a
-	// read-only presentation of data already used by the canvas. The first
-	// client render must match SSR exactly, so real window dimensions are read
-	// only after mount (and kept in sync on resize).
-	const [viewportSize, setViewportSize] = useState({ width: 1200, height: 700 });
-	useEffect(() => {
-		const measure = () => setViewportSize({
-			width: Math.max(360, window.innerWidth - 540),
-			height: Math.max(260, window.innerHeight - 160)
-		});
-		measure();
-		window.addEventListener('resize', measure);
-		return () => window.removeEventListener('resize', measure);
-	}, []);
-	const viewportWidth = viewportSize.width;
-	const viewportHeight = viewportSize.height;
-	const viewport = {
-		x: -canvas.x / canvas.k,
-		y: -canvas.y / canvas.k,
-		width: viewportWidth / canvas.k,
-		height: viewportHeight / canvas.k
-	};
+	const viewport = visibleDocumentRect(bounds, { width: viewportWidth, height: viewportHeight }, canvas);
+
+	function centerOn(clientX, clientY) {
+		const svgEl = svgRef.current;
+		if (!svgEl) return;
+		const point = svgPointFromClient(bounds, svgEl.getBoundingClientRect(), clientX, clientY);
+		const next = translateToCenter(point, { width: viewportWidth, height: viewportHeight }, canvasStore.get().k);
+		canvasStore.update((current) => ({ ...current, ...next }));
+	}
+
+	function handlePointerDown(event) {
+		if (event.button !== 0) return;
+		event.preventDefault();
+		event.stopPropagation();
+		event.currentTarget.setPointerCapture?.(event.pointerId);
+		dragRef.current = event.pointerId;
+		centerOn(event.clientX, event.clientY);
+	}
+
+	function handlePointerMove(event) {
+		if (dragRef.current !== event.pointerId) return;
+		event.preventDefault();
+		centerOn(event.clientX, event.clientY);
+	}
+
+	function handlePointerUp(event) {
+		if (dragRef.current !== event.pointerId) return;
+		dragRef.current = null;
+		event.currentTarget.releasePointerCapture?.(event.pointerId);
+	}
 
 	return (
-		<div className="editor-minimap pointer-events-none absolute bottom-14 left-4 h-24 w-36 overflow-hidden rounded-[10px] border border-[var(--border)] bg-[var(--surface)]">
+		<div
+			className="editor-minimap absolute bottom-14 left-4 h-24 w-36 cursor-pointer overflow-hidden rounded-[10px] border border-[var(--border)] bg-[var(--surface)]"
+			data-testid="editor-minimap"
+			data-gradiol-ui="true"
+			role="group"
+			aria-label="Minimap kanvas: klik untuk memusatkan tampilan"
+			title="Klik atau geser untuk memindahkan tampilan kanvas"
+			onPointerDown={handlePointerDown}
+			onPointerMove={handlePointerMove}
+			onPointerUp={handlePointerUp}
+			onPointerCancel={handlePointerUp}
+		>
 			<svg
+				ref={svgRef}
 				viewBox={`${bounds.minX} ${bounds.minY} ${bounds.width} ${bounds.height}`}
 				className="h-full w-full"
 				preserveAspectRatio="xMidYMid meet"
 			>
 				{/* Edges first so nodes sit on top */}
-				{document.edges.map((edge) => {
+				{documentState.edges.map((edge) => {
 					const source = nodeMap.get(edge.source);
 					const target = nodeMap.get(edge.target);
 					if (!source || !target) return null;
