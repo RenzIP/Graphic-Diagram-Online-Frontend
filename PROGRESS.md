@@ -500,7 +500,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## P5/b — Jump line, titik koneksi tambahan, label selaras, dan satu undo per gestur (selesai)
 
-- **Commit:** P5/b (hash dicatat di komit dokumentasi akhir P5).
+- **Commit:** P5/b `78e6a3d`.
 - **File diubah:** `lib/utils/edgeJumps.js` (baru), `lib/utils/edgeLabelLayout.js` (baru), `lib/utils/geometry.js`, `hooks/useGestureBatch.js` (baru), `components/edges/EdgeRenderer.js`, `components/edges/EdgeHandleRenderer.js`, `components/edges/BaseEdge.js`, `components/nodes/NodeItem.js`, `components/editor/inspector/NodeArrangeSection.js`, `components/editor/inspector/sharedControls.js`, `test/test-p5-jumps-and-handles.mjs` (baru), `test/test-p5-label-and-gestures.mjs` (baru), `e2e/p5-edges.mjs` (baru), `e2e/p5-results.json` (baru), `PROGRESS.md`.
 - **Akar masalah:** jump line belum dirender; handle `Geser`/`Reset rute` menghitung ulang titik label mentah sehingga meleset setelah collision avoidance menggeser label; `SharedText`, `ColorField`, dan label inline menulis satu entri riwayat per ketukan; node hanya punya empat titik koneksi kartinal.
 - **Perbaikan:** `getEdgeJumpMarks` menghitung jembatan persilangan secara visual dari polyline yang sudah dirender (hanya edge yang mengaktifkan toggle; tidak digandakan bila dua edge sama-sama aktif; tidak pernah ditulis ke dokumen). Titik koneksi tambahan disimpan sebagai rasio 0..1 di `node.data.customHandles`, mengikuti rotasi visual, tersedia di hit-test reconnect, dot kanvas, dan opsi `Awal`/`Akhir` inspector. `getEdgeLabelLayout` menjadi satu-satunya sumber posisi label untuk renderer **dan** handle. `useGestureBatch` dipakai oleh `SharedText`, `ColorField`, slider, dan label inline: satu entri undo untuk seluruh gestur, batch dibuka pada perubahan pertama (fokus tanpa edit tidak menyisakan riwayat kosong).
@@ -512,3 +512,18 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   4. Terapkan diagram dengan dua label bertabrakan, pilih salah satu edge: tombol `Geser` berada tepat di atas label yang sudah digeser, bukan di tengah geometri mentah.
   5. Edit label edge secara inline lalu `Ctrl+Z`: label kembali utuh dalam satu langkah.
 - **Langkah berikutnya:** P5/c — tutup status `CONTROLS.md` untuk F3/F4a, catat hash permanen, lalu lanjut P6 dengan gerbang penuh.
+
+---
+
+## P5/c — Penutup status F3/F4a (selesai)
+
+- **Commit:** P5/c (hash dicatat setelah commit).
+- **File diubah:** `CONTROLS.md`, `PROGRESS.md`.
+- **Hasil:** hash P5/a `2fa42e2` dan P5/b `78e6a3d` dicatat permanen. `CONTROLS.md` kini menandai baris inspector edge, kanvas edge, dan menu konteks edge sebagai **berfungsi** (P5), dengan rincian bukti 28/0 + 18/0 + 19/0 + 12/0. Ringkasan status menambahkan gerbang penuh P5 (lint 0 error / 1 warning lama, build sukses, 41 file unit, seluruh browser test `E2E_STRICT=1` dan `E2E_BACKEND=1`, `go test ./...`). P11 tetap tercatat sebagai langkah penutup matrix; tidak ada klaim baru untuk fitur yang belum diuji.
+- **Gerbang:** dokumentasi saja; seluruh gerbang kode P5 sudah dijalankan pada P5/b dan tetap hijau: lint 0 error / 1 warning lama `postcss.config.mjs`, build sukses, 41/41 file unit, `E2E_STRICT=1 node e2e/run-all.mjs` lulus (termasuk `control-tour` 36/0/2, K1–K6, P2–P4, P5 12/0), `E2E_BACKEND=1 node e2e/run-all.mjs` lulus + `backend-real` 12/0, `go test ./...` lulus. Tidak ada migrasi/skema baru, sehingga perintah `pg_dump` dan `"backup selesai"` tidak diperlukan.
+- **Cara uji manual 3-5 langkah:**
+  1. Buka `CONTROLS.md` dan cocokkan ringkasan P5 dengan angka pada `e2e/p5-results.json` (12/0).
+  2. Pastikan baris `editor-edge-*`, `editor-edge-*` kanvas, dan `editor-context-menu` bertanda **berfungsi** (P5), bukan **teruji sebagian**.
+  3. Pastikan `editor-export-format-pdf` masih **belum ada** (P7) dan interaksi minimap masih **belum ada** (P6): tidak ada status yang dinaikkan tanpa bukti.
+  4. Jalankan `node e2e/p5-edges.mjs` dan verifikasi 12/0 dengan `E2E_STRICT=1`.
+- **Langkah berikutnya:** P6 — interaksi minimap, panel lapisan, dan status bar; gerbang penuh wajib diulang, satu commit per sub-tugas, `PROGRESS.md` diperbarui tiap commit.
