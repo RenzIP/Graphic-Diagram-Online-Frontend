@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { getEdgeLabelSize } from '../../lib/utils/edgeLabelSize.js';
 import { getEdgeGeometry } from '../../lib/utils/geometry.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { selectionStore } from '../../lib/stores/selection.js';
@@ -45,10 +46,8 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 	const markerStart = markerStartId ? `url(#${markerStartId})` : undefined;
 
 	const label = edge.label || '';
-	const labelFontSize = edge.style?.labelFontSize || 11;
 	const labelColor = edge.style?.labelColor || 'var(--text-muted)';
-	const labelWidth = Math.max(32, label.length * labelFontSize * 0.6 + 12);
-	const labelHeight = Math.max(20, labelFontSize + 9);
+	const { fontSize: labelFontSize, width: labelWidth, height: labelHeight } = getEdgeLabelSize(label, edge.style);
 	const markerSize = edge.style?.markerSize || 5;
 
 	function handleClick(e) {

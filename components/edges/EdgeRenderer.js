@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { useStore } from '../../hooks/useStore.js';
 import { documentStore } from '../../lib/stores/document.js';
+import { getEdgeLabelSize } from '../../lib/utils/edgeLabelSize.js';
 import { getEdgeBundleIndex, getEdgeBundleIndexes, getEdgeGeometry } from '../../lib/utils/geometry.js';
 import { getCachedEdgeLabelLayout } from '../../lib/utils/labelLayout.js';
 import { isNodeHidden } from '../../lib/utils/nodeStyle.js';
@@ -29,13 +30,8 @@ export default function EdgeRenderer() {
 			.filter(({ edge, geometry }) => !!edge.label)
 			.map(({ edge, geometry }) => {
 				const point = geometry.labelPoint ?? geometry.midPoint;
-				return {
-					id: edge.id,
-					x: point.x,
-					y: point.y,
-					width: Math.max(32, edge.label.length * 6.5 + 12),
-					height: 20
-				};
+				const size = getEdgeLabelSize(edge.label, edge.style);
+				return { id: edge.id, x: point.x, y: point.y, width: size.width, height: size.height };
 			});
 		const obstacles = visibleNodes.map((node) => ({
 			left: node.position.x,

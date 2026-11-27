@@ -324,3 +324,20 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   4. Ganti tema terang/gelap dari toolbar: warna default yang tampil ikut berubah tanpa menulis preferensi latar baru.
   5. Simpan/refresh: nilai tersimpan tidak berubah ketika hanya melihat default (tidak ada normalisasi paksa ke data dokumen).
 - **Langkah berikutnya:** P1/K5 — perbaiki tabrakan label `Email`/`Google atau GitHub` pada `Flowmap user` dengan fixture dua edge dari satu sumber.
+
+---
+
+## P1/K5 — Tabrakan label edge dari satu sumber (selesai)
+
+- **Commit:** K5 (hash dicatat pada commit dokumentasi lanjutan).
+- **File diubah:** `lib/utils/labelLayout.js`, `lib/utils/edgeLabelSize.js` (baru), `components/edges/EdgeRenderer.js`, `components/edges/BaseEdge.js`, `test/test-k5-label-collision.mjs` (baru), `e2e/k5-label-overlap.mjs` (baru), `e2e/k5-results.json` (baru), `PROGRESS.md`.
+- **Akar masalah:** kandidat pergeseran label memakai kotak 0×0 karena `toBox(candidate)` tidak membawa `width`/`height`, sementara offset tetap 22 px lebih kecil dari tinggi label + padding (24 px), dan fallback menyimpan kandidat terakhir yang tetap bertabrakan. Layout mengira lebar `length * 6.5 + 12`, sedangkan SVG merender `length * fontSize * 0.6 + 12`; keduanya bisa berbeda saat `labelFontSize` diubah.
+- **Perbaikan:** candidate box sekarang memakai ukuran label penuh; jarak langkah dihitung dari `height + 2 * padding` sehingga satu langkah benar-benar bebas tabrakan; bila semua kandidat terhalang node, dipilih kotak dengan total overlap terkecil, bukan kandidat terakhir. Ukuran label dipindahkan ke `getEdgeLabelSize` dan dipakai bersama oleh pas collision (`EdgeRenderer`) dan render SVG (`BaseEdge`). Fungsi tetap murni: tidak menulis balik ke dokumen, cache memoization tidak berubah.
+- **Gerbang:** `npm run lint` → 0 error, 1 warning lama; `npm run build` → sukses; `npm run test:unit` → 26/26 file lulus (10 assertion baru, test F3/F7 lama tetap lulus); `node e2e/k5-label-overlap.mjs` pada Edge dengan fixture DSL dua edge dari node `user` → **4 lolos, 0 gagal** (kedua label hadir, tumpang tindih 0 px², terpisah vertikal, tanpa page error); regresi K1 30/30, K2 27/27, K3 23/23 + 1 skip, K4 10/10; `node e2e/control-tour.mjs` → 34 lolos, 2 gagal, 2 dilewati (dua gagal tersisa K6). Backend `go test ./...` lulus, tidak ada perubahan backend.
+- **Cara uji manual 3-5 langkah:**
+  1. Buka `/editor/demo`, tekan `Ctrl+Shift+D`, ganti DSL dengan fixture dua edge dari node `user` berlabel `Email` dan `Google atau GitHub`, klik `Apply`.
+  2. Tutup panel DSL: kedua label harus terlihat terpisah, tidak ada teks yang menimpa kotak label lain.
+  3. Geser salah satu node agar label masih berdekatan: label otomatis pindah ke baris lain, bukan menimpa.
+  4. Ubah `Ukuran font label` salah satu edge di Inspector → jarak antarlabel ikut menyesuaikan karena layout dan render memakai ukuran yang sama.
+  5. Simpan dan refresh: posisi label tetap hasil perhitungan visual; tidak ada field dokumen baru yang ditulis.
+- **Langkah berikutnya:** P1/K6 — hilangkan hydration mismatch Minimap dan Next.js dev overlay `1 Issue` tanpa mengubah ukuran kanvas yang tersimpan.

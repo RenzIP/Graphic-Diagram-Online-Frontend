@@ -1,0 +1,27 @@
+{
+  "total": 4,
+  "passed": 4,
+  "failed": 0,
+  "checks": [
+    {
+      "id": "k5.fixture-has-both-labels",
+      "status": "pass",
+      "detail": "Email, Google atau GitHub"
+    },
+    {
+      "id": "k5.labels-do-not-overlap",
+      "status": "pass",
+      "detail": "overlap=0px2, y=212/100"
+    },
+    {
+      "id": "k5.labels-separated-vertically",
+      "status": "pass",
+      "detail": "dy=112.0px"
+    },
+    {
+      "id": "k5.no-pageerror",
+      "status": "pass",
+      "detail": "none"
+    }
+  ]
+}
