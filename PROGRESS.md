@@ -682,5 +682,22 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   5. Jalankan `go test ./...` dan `go build ./...` dari direktori backend: keduanya lulus tanpa perubahan kode.
 - **Langkah berikutnya:** B1 — kontrak data: pertahankan `content`/`view` apa adanya pada `PUT /api/documents/:id` dengan batas ukuran aman, tambah test backend baru di file baru, buktikan simpan→refresh di browser, dan commit terpisah.
 
+---
+
+## P8/B1 — Kontrak data `content`/`view` (selesai)
+
+- **Commit:** backend `601c15a` (`feat(backend): keep document content and view opaque on PUT`); hash commit dokumentasi frontend ini dicatat setelah commit. Branch backend tetap `main`; `bridge/` sengaja tidak disentuh.
+- **File diubah:** backend `BACKEND-CHANGES.md`, `service/document_contract.go` (baru), `service/document_contract_test.go` (baru), `model/document_test.go` (baru), `dto/document_test.go` (baru), `service/document_service.go`; frontend `e2e/b1-contract.mjs` (baru), `e2e/b1-contract-results.json` (baru), `e2e/run-all.mjs`, `PROGRESS.md`. **Tidak ada skema, migrasi, endpoint, auth, atau RBAC yang diubah.**
+- **Akar masalah:** `PUT /api/documents/:id` memakai `json.RawMessage` sehingga properti di dalam `content`/`view` sebenarnya sudah dipertahankan, tetapi tidak ada batas ukuran dan tidak ada bukti otomatis bahwa bytes asli tidak berubah setelah disimpan dan dibaca kembali. Payload salah bentuk juga tidak diberi pesan yang jelas.
+- **Perbaikan:** `validateDocumentSection` memeriksa objek JSON valid dan membatasi 2 MiB per bagian sebelum penulisan; payload ditolak `400 BAD_REQUEST` dengan pesan jelas. Bytes asli tidak dinormalisasi, field opsional/`null` tetap berarti "tidak diubah", DTO dan respons lama tidak berubah. Test Go baru membuktikan passthrough `JSONB`, decode DTO, dan penolakan array/scalar/empty/malformed/oversized. E2E browser nyata `b1-contract.mjs` (10/0) membuktikan properti masa depan bertahan di PUT → respons → GET, payload buruk ditolak, dokumen contoh dipulihkan, diagram lama tetap terbuka identik, dan tidak ada page error. `run-all.mjs` menjalankan E2E ini hanya saat `E2E_BACKEND=1`.
+- **Gerbang:** backend `go test ./...` → lulus (termasuk 3 file test baru); `go build ./...` → lulus; backend development `8081` dijalankan ulang dari biner baru dengan DB lokal + Redis + `GRADIOL_SKIP_AUTOMIGRATE=1`, `/api/health` → 200; frontend `npm run lint` → 0 error, 1 warning lama; `npm run build` → sukses; seluruh unit test → lulus; `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` → semua browser test lulus, `backend-real` 12/0, `b1-contract` 10/0, test lama 0 fail. Tidak ada perubahan skema; `pg_dump` belum diperlukan.
+- **Cara uji manual 3-5 langkah:**
+  1. Jalankan `go test ./service ./model ./dto` di backend: test passthrough dan penolakan payload lulus tanpa database.
+  2. Login ke backend development `8081`, PUT `content` dengan properti `x_future_node_field`; GET `/documents/<id>` kembali dengan properti itu masih utuh.
+  3. PUT `content: []` dan `content` > 2 MiB: keduanya ditolak `400` dengan pesan `must be a JSON object` / `exceeds`; dokumen tidak berubah.
+  4. Buka `http://localhost:3001/editor/00000000-0000-0000-0000-00000000e204`: diagram `Flowmap user (e2e)` terbuka dengan jumlah node sama seperti sebelum uji dan tanpa error konsol.
+  5. Jalankan `E2E_BACKEND=1 node e2e/run-all.mjs`: `backend-real` 12/0 dan `b1-contract` 10/0; file `e2e/b1-contract-results.json` berisi bukti lengkap.
+- **Langkah berikutnya:** B2 — riwayat lengkap: perbaiki `VersionHistory.js` agar membaca envelope API yang sudah unwrapped dan memulihkan `content` **dan** `view`, tambah test unit/e2e baru, buktikan ubah posisi → simpan → restore → refresh, lalu commit terpisah.
+
 
 
