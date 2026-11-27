@@ -7,6 +7,7 @@ import { documentStore } from '../../lib/stores/document.js';
 import { selectionStore } from '../../lib/stores/selection.js';
 import { createNodeFromShape, getDefaultNodeSize } from '../../lib/utils/nodes.js';
 import { getUIPreference, writeUIPreferences } from '../../lib/editor/uiPreferences.js';
+import { applyDefaultNodeStyle } from '../../lib/editor/stylePresets.js';
 import { buildScratchpadEntry, deriveDiagramShapes, filterShapeCategories, normalizeScratchpad, restoreScratchpadNode, SHAPE_CATEGORY_ORDER, toggleExpanded, toggleLibrary } from '../../lib/editor/shapeLibrary.js';
 import Modal from '../ui/Modal.js';
 import ShapeScratchpad from './ShapeScratchpad.js';
@@ -194,12 +195,12 @@ export default function EditorSidebar({ diagramType = 'flowchart' }) {
 	const placement = { x: 200 + placementOffset, y: 150 + placementOffset };
 
 	function addShape(type, label) {
-		const node = createNodeFromShape(type, label, placement);
+		const node = applyDefaultNodeStyle(createNodeFromShape(type, label, placement), getUIPreference('defaultNodeStyle', null));
 		documentStore.addNode(node);
 	}
 
 	function addScratchpad(entry) {
-		const node = restoreScratchpadNode(entry, placement);
+		const node = applyDefaultNodeStyle(restoreScratchpadNode(entry, placement), getUIPreference('defaultNodeStyle', null));
 		if (node) documentStore.addNode(node);
 	}
 

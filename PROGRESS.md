@@ -53,8 +53,18 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 - **Verifikasi:** lint 0 error (1 warning lama), build sukses 1 worker, semua test lulus (geometry 17, ascii 2 skenario, f3 55, f4a 56, color 25, duplicate 12, f4b 45, f5 36, U1 17+10, U2 19, U3 24). Tidak ada verifikasi visual/responsive/AA.
 - **Berikutnya:** U4 — preset gaya 48 swatch, bagian lipat, Sunting/Salin/Tempel/Gaya Default, inspector kontekstual; tombol depan/belakang tetap ada.
 
-## U4 — (belum)
+## U4 — Panel Format ala draw.io (selesai)
 
-## CHECKPOINT A — (belum)
+- **Commit:** U4 (hash final: `git log -1 --format=%h` setelah commit U4).
+- **File baru:** `lib/editor/stylePresets.js`, `components/editor/inspector/CollapsibleSection.js`, `test/test-u4-format-panel.mjs`.
+- **File diubah:** `components/editor/PropertyPanel.js`, `components/editor/inspector/NodeStyleSection.js`, `components/editor/inspector/ObjectSection.js`, `components/editor/inspector/sharedControls.js`, `lib/editor/uiPreferences.js`, `lib/editor/editorActions.js`, `components/editor/Sidebar.js`, `components/canvas/Canvas.js`, `lib/utils/geometry.js`, `app/globals.css`.
+- **Hasil:** tab Gaya/Teks/Susun/Properti dengan underline aksen (tab `object` F4a tetap ada); 48 preset (6 halaman × 8) dari palet token yang sama, diterapkan lewat satu `documentStore.updateNodes` = satu undo; bagian Isi/Garis/Efek/Properti kustom bisa dilipat dan statusnya lokal; dropdown Sunting membuka tab Properti dan mengarahkan fokus ke Tautan/Tooltip/properti kustom yang sudah ada; Salin/Tempel Gaya tetap ada; "Gaya default" disimpan lokal dan hanya dipakai node baru (node lama tidak diubah). Inspector tetap kontekstual node/edge/kanvas, multi-seleksi memakai "Campuran"; tombol depan/belakang di tab Susun tidak diubah.
+- **Perimeter:** `node.data.perimeter` (0–40 px) benar-benar menggeser titik sambung edge di geometri, termasuk handle tersemat dan self-loop; field lama tanpa perimeter tetap identik. Tidak ada field top-level baru; round-trip API mempertahankan nilai di `properties`.
+- **Verifikasi:** lint 0 error (1 warning lama), build sukses 1 worker, semua test lulus (geometry 17, ascii 2 skenario, f3 55, f4a 56, color 25, duplicate 12, f4b 45, f5 36, U1 17+10, U2 19, U3 24, U4 31). Regresi DSL/save-load tercakup f3/f4a/f4b/f5 dan test U4. Tidak ada verifikasi visual/responsive/kontras AA.
+- **Berikutnya:** CHECKPOINT A — berhenti, lapor ringkas, tunggu kata "lanjut" sebelum F2a.
+
+## CHECKPOINT A — menunggu "lanjut"
+
+- Semua sub-fase U0–U4 selesai dan ter-commit. Belum ada F2a/F2b yang dikerjakan.
 
 ## F2a / F2b / F4b / F1 / U5 / U6 / U7 / F5 / F6 / F7 — (belum)

@@ -1,9 +1,23 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { MIXED } from '../../../lib/utils/nodeStyle.js';
 import { displayShared, MiniLabel, SectionTitle, SharedText } from './sharedControls.js';
+import CollapsibleSection from './CollapsibleSection.js';
 
-export default function ObjectSection({ nodes, singleNode, sharedTop, sharedData, sharedGroup, applyNodePatch, updateCustomProps, handleGroup, handleUngroup, handleSelectGroup }) {
+export default function ObjectSection({ nodes, singleNode, sharedTop, sharedData, sharedGroup, applyNodePatch, updateCustomProps, handleGroup, handleUngroup, handleSelectGroup, focusRequest, sections = {}, onToggleSection }) {
+	const linkRef = useRef(null);
+	const tooltipRef = useRef(null);
+	const propertiesRef = useRef(null);
+
+	useEffect(() => {
+		if (!focusRequest) return;
+		const target = focusRequest.field === 'link' ? linkRef.current : focusRequest.field === 'tooltip' ? tooltipRef.current : focusRequest.field === 'properties' ? propertiesRef.current : null;
+		if (!target) return;
+		target.focus();
+		target.scrollIntoView?.({ block: 'nearest' });
+	}, [focusRequest]);
+
 	return (
 		<div className="editor-property-stack">
 			<div className="editor-property-group">
@@ -21,8 +35,8 @@ export default function ObjectSection({ nodes, singleNode, sharedTop, sharedData
 			</div>
 			<div className="editor-property-group">
 				<SectionTitle>Metadata</SectionTitle>
-				<SharedText label="Tautan" value={sharedData('link')} mixed={sharedData('link') === MIXED} onChange={(value) => applyNodePatch({ data: { link: value } })} />
-				<SharedText label="Tooltip" value={sharedData('tooltip')} mixed={sharedData('tooltip') === MIXED} onChange={(value) => applyNodePatch({ data: { tooltip: value } })} />
+				<SharedText inputRef={linkRef} label="Tautan" value={sharedData('link')} mixed={sharedData('link') === MIXED} onChange={(value) => applyNodePatch({ data: { link: value } })} />
+				<SharedText inputRef={tooltipRef} label="Tooltip" value={sharedData('tooltip')} mixed={sharedData('tooltip') === MIXED} onChange={(value) => applyNodePatch({ data: { tooltip: value } })} />
 				<SharedText label="Catatan" value={sharedData('notes')} mixed={sharedData('notes') === MIXED} textarea onChange={(value) => applyNodePatch({ data: { notes: value } })} />
 			</div>
 			<div className="editor-property-group">
@@ -34,13 +48,12 @@ export default function ObjectSection({ nodes, singleNode, sharedTop, sharedData
 					<button type="button" className="editor-secondary-action" disabled={!sharedGroup || sharedGroup === MIXED} onClick={handleSelectGroup} aria-label="Pilih semua anggota grup">Pilih anggota</button>
 				</div>
 			</div>
-			<div className="editor-property-group">
-				<SectionTitle>Properti kustom</SectionTitle>
+			<CollapsibleSection id="inspector-fold-properties" title="Properti kustom" open={sections.properties !== false} onToggle={() => onToggleSection?.('properties')}>
 				{singleNode ? (
 					<>
 						{(Array.isArray(singleNode.data?.customProps) ? singleNode.data.customProps : []).map((item, index) => (
 							<div key={index} className="editor-field-grid">
-								<input type="text" value={item?.key ?? ''} onChange={(event) => {
+								<input ref={index === 0 ? propertiesRef : undefined} type="text" value={item?.key ?? ''} onChange={(event) => {
 									const next = [...(singleNode.data?.customProps ?? [])];
 									next[index] = { ...(next[index] ?? {}), key: event.target.value };
 									updateCustomProps(next);
@@ -58,7 +71,7 @@ export default function ObjectSection({ nodes, singleNode, sharedTop, sharedData
 				) : (
 					<div className="editor-control-value">{displayShared(sharedData('customProps') === MIXED ? MIXED : (sharedData('customProps')?.length ?? undefined), 'Campuran')}</div>
 				)}
-			</div>
+			</CollapsibleSection>
 		</div>
 	);
 }

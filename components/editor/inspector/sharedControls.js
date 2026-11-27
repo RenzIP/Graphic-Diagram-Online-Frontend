@@ -104,8 +104,9 @@ export function SharedNumber({ label, value, mixed, onChange, min, max, step, ar
 	);
 }
 
-export function SharedText({ label, value, mixed, onChange, textarea = false, ariaLabel }) {
+export function SharedText({ label, value, mixed, onChange, textarea = false, ariaLabel, inputRef }) {
 	const props = {
+		ref: inputRef,
 		value: mixed ? '' : (value ?? ''),
 		placeholder: mixed ? 'Campuran' : undefined,
 		onChange: (event) => onChange(event.target.value),

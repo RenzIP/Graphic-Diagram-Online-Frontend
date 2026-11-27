@@ -11,6 +11,8 @@ import { collaborationStore } from '../../lib/stores/collaboration.js';
 import { createNodeFromShape, getDefaultNodeSize } from '../../lib/utils/nodes.js';
 import { MAX_ZOOM, MIN_ZOOM } from '../../lib/utils/constants.js';
 import { getDiagramThemeDefaults } from '../../lib/utils/nodeStyle.js';
+import { applyDefaultNodeStyle } from '../../lib/editor/stylePresets.js';
+import { getUIPreference } from '../../lib/editor/uiPreferences.js';
 import ShapeNode from '../nodes/ShapeNode.js';
 import Grid from './Grid';
 
@@ -141,7 +143,7 @@ export default function Canvas({ children, onSvgRef }) {
 			if (extraData && typeof extraData === 'object') node.data = { ...extraData };
 			if (Number.isFinite(width)) node.width = width;
 			if (Number.isFinite(height)) node.height = height;
-			documentStore.addNode(node);
+			documentStore.addNode(applyDefaultNodeStyle(node, getUIPreference('defaultNodeStyle', null)));
 		} catch (err) {
 			console.error('[Canvas] Failed to handle drop:', err);
 		}

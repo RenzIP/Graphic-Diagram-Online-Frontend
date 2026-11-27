@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../../hooks/useStore.js';
+import { getUIPreference, writeUIPreferences } from '../../lib/editor/uiPreferences.js';
+import { buildDefaultStyle, buildPresetUpdates, normalizeDefaultStyle } from '../../lib/editor/stylePresets.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { selectionStore } from '../../lib/stores/selection.js';
 import { preferencesStore, DEFAULT_PREFERENCES } from '../../lib/stores/preferences.js';
@@ -30,10 +32,18 @@ import NodeTextSection from './inspector/NodeTextSection.js';
 import ObjectSection from './inspector/ObjectSection.js';
 import { NODE_TABS, readJSON, RECENT_COLORS_KEY, STYLE_CLIPBOARD_KEY, writeJSON } from './inspector/sharedControls.js';
 
+const TAB_LABELS = { style: 'Gaya', text: 'Teks', arrange: 'Susun', object: 'Properti' };
+
 export default function PropertyPanel() {
 	const [activeTab, setActiveTab] = useState('style');
 	const [recentColors, setRecentColors] = useState([]);
 	const [canPick, setCanPick] = useState(false);
+	const [sections, setSections] = useState(() => ({ isi: true, garis: true, efek: true, properties: false, ...getUIPreference('inspectorSections', {}) }));
+	const [presetPage, setPresetPage] = useState(0);
+	const [defaultStyle, setDefaultStyle] = useState(() => normalizeDefaultStyle(getUIPreference('defaultNodeStyle', null)));
+	const [focusRequest, setFocusRequest] = useState(null);
+	const [editNote, setEditNote] = useState('');
+	const focusNonce = useRef(0);
 	const doc = useStore(documentStore);
 	const selection = useStore(selectionStore);
 	const preferences = useStore(preferencesStore);
@@ -54,6 +64,41 @@ export default function PropertyPanel() {
 		const next = addRecentColor(recentColors, value);
 		setRecentColors(next);
 		writeJSON(RECENT_COLORS_KEY, next);
+	}
+
+	function toggleSection(key) {
+		setSections((current) => {
+			const next = { ...current, [key]: !current[key] };
+			writeUIPreferences({ inspectorSections: next });
+			return next;
+		});
+	}
+
+	function applyPreset(preset) {
+		if (nodes.length === 0) return;
+		// One store batch = one undo entry, through the same node update path.
+		documentStore.updateNodes(buildPresetUpdates(nodes, preset));
+	}
+
+	function setAsDefault() {
+		if (nodes.length === 0) return;
+		const next = buildDefaultStyle(nodes[0]);
+		writeUIPreferences({ defaultNodeStyle: next });
+		setDefaultStyle(next);
+		setEditNote(Object.keys(next).length ? 'Gaya default disimpan untuk node baru.' : 'Node ini belum punya gaya isi/garis/teks.');
+	}
+
+	function requestEdit(field) {
+		if (field === 'properties' || field === 'link' || field === 'tooltip') setActiveTab('object');
+		if (field === 'properties') {
+			setSections((current) => {
+				const next = { ...current, properties: true };
+				writeUIPreferences({ inspectorSections: next });
+				return next;
+			});
+		}
+		focusNonce.current += 1;
+		setFocusRequest({ field, nonce: focusNonce.current });
 	}
 
 	const sharedTop = (key) => sharedValue(nodes.map((node) => node[key]));
@@ -193,11 +238,12 @@ export default function PropertyPanel() {
 				<div className="editor-inspector-tabs" role="tablist" aria-label="Kategori properti node">
 					{NODE_TABS.map((tab) => (
 						<button key={tab} role="tab" aria-selected={activeTab === tab} className={`editor-inspector-tab ${activeTab === tab ? 'is-active' : ''}`} onClick={() => setActiveTab(tab)}>
-							{tab}
+							{TAB_LABELS[tab] ?? tab}
 						</button>
 					))}
 				</div>
 				<div className="editor-inspector-body">
+					{editNote && activeTab === 'style' ? <p className="editor-inline-note" role="status">{editNote}</p> : null}
 					{activeTab === 'style' ? (
 						<NodeStyleSection
 							allSupportRadius={allSupportRadius}
@@ -205,6 +251,15 @@ export default function PropertyPanel() {
 							recentColors={recentColors}
 							sharedStyle={sharedStyle}
 							sharedResolved={sharedResolved}
+							sharedData={sharedData}
+							sections={sections}
+							onToggleSection={toggleSection}
+							presetPage={presetPage}
+							onPresetPage={setPresetPage}
+							onApplyPreset={applyPreset}
+							defaultStyleActive={Object.keys(defaultStyle).length > 0}
+							onSetDefault={setAsDefault}
+							onEdit={requestEdit}
 							pickNodeColor={pickNodeColor}
 							applyNodePatch={applyNodePatch}
 							copyStyle={copyStyle}
@@ -243,6 +298,9 @@ export default function PropertyPanel() {
 							handleGroup={handleGroup}
 							handleUngroup={handleUngroup}
 							handleSelectGroup={handleSelectGroup}
+							focusRequest={focusRequest}
+							sections={sections}
+							onToggleSection={toggleSection}
 						/>
 					)}
 				</div>
