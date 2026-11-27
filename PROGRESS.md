@@ -415,7 +415,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## P3/b - Pencarian kategori, klik tengah viewport, pratinjau drag ukuran asli (selesai)
 
-- **Commit:** hash dicatat pada commit dokumentasi lanjutan.
+- **Commit:** `636b6af`.
 - **File diubah:** `lib/editor/shapeLibrary.js`, `components/editor/Sidebar.js`, `test/test-p3-shape-panel.mjs` (baru), `e2e/p3-shape-library.mjs` (baru), `e2e/p3-results.json` (baru), `CONTROLS.md`, `PROGRESS.md`.
 - **Akar masalah:** pencarian hanya memasukkan `type`, label, dan sinonim sehingga nama kategori (`Organisasi`, `Cloud / Jaringan`, `Mind Map`, `BPMN`) tidak cocok; `canvasViewport()` memakai `rect.left/top` absolute sementara `canvasStore` menyimpan pan relatif terhadap SVG, sehingga klik-tambah melenceng sebesar offset panel; belum ada uji browser yang membuktikan posisi tengah dan ukuran pratinjau drag.
 - **Perbaikan:** `SHAPE_CATEGORY_NAMES`, `SHAPE_CATEGORY_SEARCH_ALIASES`, `matchesCategoryQuery`, `resolveCategorySearch`, dan `visibleCategoriesForQuery` ditambahkan secara aditif di `shapeLibrary.js`. Sidebar menampilkan seluruh pustaka yang namanya cocok sambil mempertahankan filter label/id/sinonim untuk query biasa. `canvasViewport()` sekarang memakai origin SVG (`left:0, top:0`) agar sesuai `screenToSvg`; fungsi `getViewportCenterPoint` lama tidak diubah sehingga test F2b lama tetap lulus. Uji browser nyata memverifikasi empat query kategori, klik lifeline tepat di tengah viewport, payload drag 60×140, dan pratinjau path lifeline yang sama.
