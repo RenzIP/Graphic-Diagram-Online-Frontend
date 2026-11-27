@@ -312,7 +312,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## P1/K4 — Warna latar kanvas menampilkan token mentah (selesai)
 
-- **Commit:** K4 (hash dicatat pada commit dokumentasi lanjutan).
+- **Commit:** `e37e69f`.
 - **File diubah:** `lib/utils/colorDisplay.js` (baru), `components/editor/inspector/CanvasSection.js`, `components/editor/inspector/sharedControls.js`, `test/test-k4-color-display.mjs` (baru), `e2e/k4-canvas-color.mjs` (baru), `e2e/k4-results.json` (baru), `PROGRESS.md`.
 - **Akar masalah:** `CanvasSection` memakai `'var(--canvas)'` sebagai nilai field ketika preferensi kosong, sehingga kotak hex menampilkan token CSS, bukan warna. Swatch tidak bisa merepresentasikan token dan tombol reset mengikuti nilai tampilan, bukan nilai tersimpan.
 - **Perbaikan:** utilitas `colorToHex`/`resolveColorForDisplay` mengubah hex/rgb menjadi hex kanonik dan me-resolve `var(--...)` dari `getComputedStyle(document.documentElement)`. Nilai tersimpan tetap kosong/apa adanya; hanya tampilan yang di-resolve setelah mount (SSR dan hydration aman). `ColorField` kini menerima `displayValue` terpisah, memiliki draft lokal saat mengetik, dan swatch memakai warna hasil resolve. Tombol `Kembalikan ke bawaan` mengikuti nilai tersimpan dan tetap menghapus preferensi.
