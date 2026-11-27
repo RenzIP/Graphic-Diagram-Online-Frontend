@@ -34,7 +34,11 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 	const markerStart = markerStartId ? `url(#${markerStartId})` : undefined;
 
 	const label = edge.label || '';
-	const labelWidth = Math.max(32, label.length * 6.5 + 12);
+	const labelFontSize = edge.style?.labelFontSize || 11;
+	const labelColor = edge.style?.labelColor || 'var(--text-muted)';
+	const labelWidth = Math.max(32, label.length * labelFontSize * 0.6 + 12);
+	const labelHeight = Math.max(20, labelFontSize + 9);
+	const markerSize = edge.style?.markerSize || 5;
 
 	function handleClick(e) {
 		e.stopPropagation();
@@ -121,9 +125,9 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 				<>
 					<rect
 						x={labelPosition.x - labelWidth / 2}
-						y={labelPosition.y - 10}
+						y={labelPosition.y - labelHeight / 2}
 						width={labelWidth}
-						height="20"
+						height={labelHeight}
 						rx="3"
 						fill="var(--surface-elevated)"
 						stroke="var(--border-strong)"
@@ -132,10 +136,10 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 					<text
 						x={labelPosition.x}
 						y={labelPosition.y}
-						dy="4"
+						dy={labelFontSize * 0.36}
 						textAnchor="middle"
-						fontSize="11"
-						fill="var(--text-muted)"
+						fontSize={labelFontSize}
+						fill={labelColor}
 						className="pointer-events-none select-none"
 					>
 						{label}
@@ -149,8 +153,8 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 					<marker
 						id={markerEndId}
 						viewBox={MARKER_VIEWBOX}
-						markerWidth="5"
-						markerHeight="3.5"
+						markerWidth={markerSize}
+						markerHeight={markerSize * 0.7}
 						refX="10"
 						refY="3.5"
 						orient="auto"
@@ -168,8 +172,8 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 					<marker
 						id={markerStartId}
 						viewBox={MARKER_VIEWBOX}
-						markerWidth="5"
-						markerHeight="3.5"
+						markerWidth={markerSize}
+						markerHeight={markerSize * 0.7}
 						refX="0"
 						refY="3.5"
 						orient="auto-start-reverse"

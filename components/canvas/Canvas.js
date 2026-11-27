@@ -5,10 +5,12 @@ import { useStore } from '../../hooks/useStore.js';
 import { canvasStore } from '../../lib/stores/canvas.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { selectionStore } from '../../lib/stores/selection.js';
+import { preferencesStore } from '../../lib/stores/preferences.js';
 import { getBestHandle, getBorderPoint, getHandlePoint, getNearestHandle, getNodeCenter, getShapeConnectionPoint, getSmoothPath } from '../../lib/utils/geometry.js';
 import { collaborationStore } from '../../lib/stores/collaboration.js';
 import { createNodeFromShape, getDefaultNodeSize } from '../../lib/utils/nodes.js';
 import { MAX_ZOOM, MIN_ZOOM } from '../../lib/utils/constants.js';
+import { getDiagramThemeDefaults } from '../../lib/utils/nodeStyle.js';
 import ShapeNode from '../nodes/ShapeNode.js';
 import Grid from './Grid';
 
@@ -16,6 +18,8 @@ export default function Canvas({ children, onSvgRef }) {
 	const svgRef = useRef(null);
 	const canvas = useStore(canvasStore);
 	const document = useStore(documentStore);
+	const { canvasBackground, diagramTheme } = useStore(preferencesStore);
+	const [preferencesReady, setPreferencesReady] = useState(false);
 	const [isPanning, setIsPanning] = useState(false);
 	const [lastMousePos, setLastMousePos] = useState({ x: 0, y: 0 });
 	const [selectionBox, setSelectionBox] = useState({ start: { x: 0, y: 0 }, current: { x: 0, y: 0 }, active: false });
@@ -33,6 +37,10 @@ export default function Canvas({ children, onSvgRef }) {
 	useEffect(() => {
 		onSvgRef?.(svgRef.current);
 	}, [onSvgRef]);
+
+	useEffect(() => {
+		setPreferencesReady(true);
+	}, []);
 
 	useEffect(() => {
 		let lastCursorSent = 0;
@@ -186,9 +194,17 @@ export default function Canvas({ children, onSvgRef }) {
 	const boxH = Math.abs(selectionBox.current.y - selectionBox.start.y);
 
 	const collab = useStore(collaborationStore);
+	const themeDefaults = preferencesReady ? getDiagramThemeDefaults(diagramTheme) : {};
+	const canvasStyle = preferencesReady
+		? {
+				...(canvasBackground ? { backgroundColor: canvasBackground } : {}),
+				...(themeDefaults.fill ? { '--node-default-fill': themeDefaults.fill } : {}),
+				...(themeDefaults.stroke ? { '--node-default-stroke': themeDefaults.stroke } : {})
+			}
+		: undefined;
 
 	return (
-		<div className="editor-canvas-surface relative h-full w-full overflow-hidden bg-[var(--canvas)]">
+		<div className="editor-canvas-surface relative h-full w-full overflow-hidden bg-[var(--canvas)]" style={canvasStyle}>
 			<svg ref={svgRef} className="block h-full w-full cursor-crosshair touch-none active:cursor-grabbing" role="application" aria-label="Diagram Canvas" onWheel={handleWheel} onMouseDown={handleMouseDown} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}>
 				<Grid />
 				<g transform={`translate(${canvas.x} ${canvas.y}) scale(${canvas.k})`}>
@@ -203,11 +219,11 @@ export default function Canvas({ children, onSvgRef }) {
 							fill="none"
 						/>
 					) : null}
-					{selectionBox.active ? <rect x={boxX} y={boxY} width={boxW} height={boxH} className="editor-selection-box pointer-events-none fill-[var(--surface-hover)] stroke-[var(--accent)]" /> : null}
+					{selectionBox.active ? <rect x={boxX} y={boxY} width={boxW} height={boxH} className="editor-selection-box pointer-events-none fill-[var(--surface-hover)] stroke-[var(--accent)]" data-gradiol-ui="true" /> : null}
 
 					{/* Drop preview indicator */}
 					{dragPreview ? (
-						<g className="pointer-events-none" pointerEvents="none" style={{ opacity: 0.65 }}>
+						<g className="pointer-events-none" pointerEvents="none" style={{ opacity: 0.65 }} data-gradiol-ui="true">
 							{dragItem ? (
 								<g transform={`translate(${dragPreview.x - (dragItem.width || 120) / 2} ${dragPreview.y - (dragItem.height || 60) / 2})`}>
 									<ShapeNode
@@ -238,7 +254,7 @@ export default function Canvas({ children, onSvgRef }) {
 						if (!user) return null;
 						const label = user.name || user.id;
 						return (
-							<g key={userId} transform={`translate(${pos.x} ${pos.y}) scale(${1 / canvas.k})`} className="pointer-events-none transition-transform duration-75 ease-out">
+							<g key={userId} transform={`translate(${pos.x} ${pos.y}) scale(${1 / canvas.k})`} className="pointer-events-none transition-transform duration-75 ease-out" data-gradiol-ui="true">
 								{/* Cursor SVG icon */}
 								<path d="M0,0 L11,11 L4.8,11 L0,20 Z" fill={user.color} stroke="var(--surface-elevated)" strokeWidth="1.5" />
 								{/* Name badge */}

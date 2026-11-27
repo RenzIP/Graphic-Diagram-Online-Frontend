@@ -1,6 +1,7 @@
 'use client';
 
 import { getShapePath } from '../../lib/utils/shapes.js';
+import { resolveNodeStyle, resolveTextDecoration, supportsNodeCornerRadius } from '../../lib/utils/nodeStyle.js';
 
 const styleMap = {
 	// Legacy keys are kept intact so colours already stored in diagrams render
@@ -23,7 +24,9 @@ const styleMap = {
 	ivory: { fill: 'var(--node-tint-ivory)', stroke: 'var(--text-muted)' }
 };
 
-const DEFAULT_NODE_STYLE = { fill: 'var(--surface-elevated)', stroke: 'var(--border-strong)' };
+// Theme defaults are injected as CSS variables by the canvas. When unset the
+// fallback is exactly the pre-F4a palette, so old diagrams render identically.
+const DEFAULT_NODE_STYLE = { fill: 'var(--node-default-fill, var(--surface-elevated))', stroke: 'var(--node-default-stroke, var(--border-strong))' };
 
 /** Shapes drawn as stroke figures (not solid filled boxes). */
 const STROKE_FIGURE_TYPES = new Set(['actor']);
@@ -32,27 +35,31 @@ export default function ShapeNode({ node }) {
 	const fallback = (node.color && styleMap[node.color]) || DEFAULT_NODE_STYLE;
 	const w = node.width || 120;
 	const h = node.height || 60;
-	const d = getShapePath(node.type, w, h);
+	const style = resolveNodeStyle(node);
+	const cornerRadius = supportsNodeCornerRadius(node) ? style.cornerRadius : undefined;
+	const d = getShapePath(node.type, w, h, cornerRadius);
 	const isStrokeFigure = STROKE_FIGURE_TYPES.has(node.type);
-	const fill = node.style?.fill || fallback.fill;
-	const stroke = node.style?.stroke || fallback.stroke;
-	const strokeWidth = node.style?.strokeWidth || (isStrokeFigure ? 2.5 : 2);
-	const strokeDasharray = node.style?.strokeDasharray || 'none';
-	const textColor = node.style?.color || (node.color === 'white' ? '#1e293b' : 'var(--text)');
-	const fontSize = node.style?.fontSize || 14;
-	const fontFamily = node.style?.fontFamily || 'sans-serif';
-	const fontWeight = node.style?.fontWeight || '500';
-	const opacity = node.style?.opacity ?? 1;
-	const hasGradient = !!node.style?.gradient && !isStrokeFigure;
-	const hasShadow = !!node.style?.shadow;
+	const fill = style.fill || fallback.fill;
+	const stroke = style.stroke || fallback.stroke;
+	const strokeWidth = style.strokeWidth || (isStrokeFigure ? 2.5 : 2);
+	const strokeDasharray = style.strokeDasharray || 'none';
+	const strokeLinecap = style.strokeLinecap;
+	const strokeLinejoin = style.strokeLinejoin || 'round';
+	const textColor = style.color || (node.color === 'white' ? '#1e293b' : 'var(--text)');
+	const fontSize = style.fontSize || 14;
+	const fontFamily = style.fontFamily || 'sans-serif';
+	const fontWeight = style.fontWeight || '500';
+	const opacity = style.opacity ?? 1;
+	const hasGradient = !!style.gradient && !isStrokeFigure;
+	const hasShadow = !!style.shadow;
 
 	// Shadow knobs (all optional, sensibly defaulted so the on/off toggle is
 	// the only thing the user has to flip to see a usable shadow).
-	const shadowColor = node.style?.shadowColor || '#000000';
-	const shadowOpacity = node.style?.shadowOpacity ?? 0.4;
-	const shadowBlur = node.style?.shadowBlur ?? 5;
-	const shadowOffsetX = node.style?.shadowOffsetX ?? 0;
-	const shadowOffsetY = node.style?.shadowOffsetY ?? 3;
+	const shadowColor = style.shadowColor || '#000000';
+	const shadowOpacity = style.shadowOpacity ?? 0.4;
+	const shadowBlur = style.shadowBlur ?? 5;
+	const shadowOffsetX = style.shadowOffsetX ?? 0;
+	const shadowOffsetY = style.shadowOffsetY ?? 3;
 
 	// Gradient orientation — linearGradient endpoints in objectBoundingBox space.
 	const GRADIENT_ORIENTATIONS = {
@@ -60,21 +67,41 @@ export default function ShapeNode({ node }) {
 		horizontal: { x1: '0', y1: '0', x2: '1', y2: '0' }, // left → right
 		diagonal: { x1: '0', y1: '0', x2: '1', y2: '1' }, // TL → BR
 	};
-	const gradientOrientationKey = node.style?.gradientOrientation || 'vertical';
+	const gradientOrientationKey = style.gradientOrientation || 'vertical';
 	const gradientOrientation = GRADIENT_ORIENTATIONS[gradientOrientationKey] || GRADIENT_ORIENTATIONS.vertical;
 	// Custom gradient stop colors. Defaults fall back to stroke/fill so existing
 	// nodes that only toggled gradient: true still look correct.
-	const gradientStartColor = node.style?.gradientStartColor || stroke;
-	const gradientEndColor = node.style?.gradientEndColor || fill;
+	const gradientStartColor = style.gradientStartColor || stroke;
+	const gradientEndColor = style.gradientEndColor || fill;
 	// Linear vs radial gradient type. Radial uses default objectBoundingBox
 	// positioning (center 50%,50%, radius 50%) which works well for circles,
 	// clouds, and most general shape outlines.
-	const gradientType = node.style?.gradientType || 'linear';
+	const gradientType = style.gradientType || 'linear';
+
+	const horizontalAlign = style.textAlign === 'left' ? 'justify-start text-left' : style.textAlign === 'right' ? 'justify-end text-right' : 'justify-center text-center';
+	const verticalAlign = style.verticalAlign === 'top' ? 'items-start' : style.verticalAlign === 'bottom' ? 'items-end' : 'items-center';
+	const wrapping = style.wrap === false ? 'whitespace-nowrap' : 'break-words';
+	const labelStyle = {
+		color: textColor,
+		fontFamily,
+		fontSize,
+		fontWeight,
+		lineHeight: style.lineHeight ?? 1.2,
+		letterSpacing: style.letterSpacing != null ? `${style.letterSpacing}px` : undefined,
+		fontStyle: style.fontStyle,
+		textDecoration: resolveTextDecoration(style)
+	};
+	if (style.textBackground) {
+		labelStyle.backgroundColor = 'var(--surface-elevated)';
+		labelStyle.borderRadius = '4px';
+		labelStyle.padding = '2px 4px';
+	}
+	const isOutsideLabel = style.labelPosition === 'outside';
 
 	if (node.type === 'text') {
 		return (
-			<foreignObject x={0} y={0} width={w} height={h} style={{ pointerEvents: 'none', opacity }}>
-				<div className="flex h-full w-full items-center justify-center overflow-hidden p-2 text-center break-words" style={{ color: textColor, fontFamily, fontSize, fontWeight, lineHeight: 1.2 }}>
+			<foreignObject x={0} y={isOutsideLabel ? h + 4 : 0} width={w} height={isOutsideLabel ? Math.max(20, Math.round(h * 0.4)) : h} style={{ pointerEvents: 'none', opacity }}>
+				<div className={`flex h-full w-full overflow-hidden p-2 ${verticalAlign} ${horizontalAlign} ${wrapping}`} style={labelStyle}>
 					{node.label}
 				</div>
 			</foreignObject>
@@ -117,8 +144,8 @@ export default function ShapeNode({ node }) {
 					stroke={stroke}
 					strokeWidth={strokeWidth}
 					strokeDasharray={strokeDasharray}
-					strokeLinecap="round"
-					strokeLinejoin="round"
+					strokeLinecap={strokeLinecap || 'round'}
+					strokeLinejoin={strokeLinejoin}
 					filter={hasShadow ? `url(#${shadowId})` : undefined}
 				/>
 			) : (
@@ -130,7 +157,8 @@ export default function ShapeNode({ node }) {
 						stroke={stroke}
 						strokeWidth={strokeWidth}
 						strokeDasharray={strokeDasharray}
-						strokeLinejoin="round"
+						strokeLinecap={strokeLinecap}
+						strokeLinejoin={strokeLinejoin}
 						filter={hasShadow ? `url(#${shadowId})` : undefined}
 					/>
 					{/* Subtle inner highlight (draw.io style) for depth on solid shapes */}
@@ -138,26 +166,27 @@ export default function ShapeNode({ node }) {
 						d={d}
 						fill="none"
 						stroke="#ffffff"
-						strokeOpacity={node.style?.innerStroke != null ? node.style.innerStroke : 0.08}
+						strokeOpacity={style.innerStroke != null ? style.innerStroke : 0.08}
 						strokeWidth={1}
-						strokeLinejoin="round"
+						strokeLinecap={strokeLinecap}
+						strokeLinejoin={strokeLinejoin}
 						style={{ pointerEvents: 'none' }}
 					/>
 				</>
 			)}
 			{isStrokeFigure ? (
 				// Label sits under the stick figure (UML convention)
-				<foreignObject x={0} y={h * 0.72} width={w} height={h * 0.28} style={{ pointerEvents: 'none' }}>
+				<foreignObject x={0} y={isOutsideLabel ? h + 4 : h * 0.72} width={w} height={isOutsideLabel ? Math.max(20, Math.round(h * 0.4)) : h * 0.28} style={{ pointerEvents: 'none' }}>
 					<div
-						className="flex h-full w-full items-start justify-center overflow-hidden px-1 text-center break-words"
-						style={{ color: textColor, fontFamily, fontSize: Math.max(11, fontSize - 1), fontWeight, lineHeight: 1.15, fontStyle: node.style?.fontStyle, textDecoration: node.style?.textDecoration }}
+						className={`flex h-full w-full overflow-hidden px-1 ${verticalAlign} ${horizontalAlign} ${wrapping}`}
+						style={{ ...labelStyle, fontSize: Math.max(11, fontSize - 1), lineHeight: style.lineHeight ?? 1.15 }}
 					>
 						{node.label}
 					</div>
 				</foreignObject>
 			) : (
-				<foreignObject x={0} y={0} width={w} height={h} style={{ pointerEvents: 'none' }}>
-					<div className="flex h-full w-full items-center justify-center overflow-hidden p-2 text-center break-words" style={{ color: textColor, fontFamily, fontSize, fontWeight, lineHeight: 1.2, fontStyle: node.style?.fontStyle, textDecoration: node.style?.textDecoration }}>
+				<foreignObject x={0} y={isOutsideLabel ? h + 4 : 0} width={w} height={isOutsideLabel ? Math.max(20, Math.round(h * 0.4)) : h} style={{ pointerEvents: 'none' }}>
+					<div className={`flex h-full w-full overflow-hidden p-2 ${verticalAlign} ${horizontalAlign} ${wrapping}`} style={labelStyle}>
 						{node.label}
 					</div>
 				</foreignObject>

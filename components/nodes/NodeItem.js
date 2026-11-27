@@ -150,24 +150,24 @@ export default function NodeItem({ node, children, isSelected }) {
 			aria-label="Node"
 		>
 			{isLocked && lockerUser ? (
-				<g className="pointer-events-none">
+				<g className="pointer-events-none" data-gradiol-ui="true">
 					<rect x={-4} y={-4} width={(node.width || 120) + 8} height={(node.height || 60) + 8} rx="8" className="fill-transparent stroke-2" style={{ stroke: lockerUser.color }} />
 					<rect x={-4} y={-24} width={(lockerUser.name || lockerUser.id).length * 6 + 16} height="20" rx="4" fill={lockerUser.color} />
 					<text x={2} y={-10} fontSize="10" fill="white" fontWeight="bold">{(lockerUser.name || lockerUser.id)}</text>
 				</g>
 			) : selectedOrTarget ? (
 				<>
-					<rect x={-4} y={-4} width={(node.width || 120) + 8} height={(node.height || 60) + 8} rx="8" className="editor-node-selection fill-transparent stroke-[var(--accent)] transition-all duration-150" />
+					<rect x={-4} y={-4} width={(node.width || 120) + 8} height={(node.height || 60) + 8} rx="8" className="editor-node-selection fill-transparent stroke-[var(--accent)] transition-all duration-150" data-gradiol-ui="true" />
 					{isSelected ? ['nw', 'ne', 'sw', 'se'].map((handle) => {
 						const x = handle.includes('w') ? -8 : node.width || 120;
 						const y = handle.includes('n') ? -8 : node.height || 60;
-						return <rect key={handle} x={x} y={y} width={7} height={7} className={`editor-node-handle pointer-events-auto cursor-${handle}-resize fill-[var(--canvas)] stroke-[var(--accent)]`} onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); setResize({ handle, start: { x: e.clientX, y: e.clientY }, nodePos: { ...node.position }, size: { width: node.width || 120, height: node.height || 60 } }); }} />;
+						return <rect key={handle} x={x} y={y} width={7} height={7} className={`editor-node-handle pointer-events-auto cursor-${handle}-resize fill-[var(--canvas)] stroke-[var(--accent)]`} data-gradiol-ui="true" onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); setResize({ handle, start: { x: e.clientX, y: e.clientY }, nodePos: { ...node.position }, size: { width: node.width || 120, height: node.height || 60 } }); }} />;
 					}) : null}
 				</>
 			) : null}
 			{children}
 			{isEditing ? (
-				<foreignObject x={0} y={0} width={node.width || 120} height={node.height || 60}>
+				<foreignObject x={0} y={0} width={node.width || 120} height={node.height || 60} data-gradiol-ui="true">
 					<textarea autoFocus value={node.label || ''} onChange={(e) => {
 						const data = { label: e.target.value };
 						documentStore.updateNode(node.id, data);
@@ -175,7 +175,7 @@ export default function NodeItem({ node, children, isSelected }) {
 				</foreignObject>
 			) : null}
 			{!isLocked && (
-				<foreignObject x={-6} y={-6} width={(node.width || 120) + 12} height={(node.height || 60) + 12} className="pointer-events-none overflow-visible">
+				<foreignObject x={-6} y={-6} width={(node.width || 120) + 12} height={(node.height || 60) + 12} className="pointer-events-none overflow-visible" data-gradiol-ui="true">
 					<div className={`relative h-full w-full opacity-0 transition-opacity group-hover:opacity-100 ${isSelected ? 'opacity-100' : ''}`}>
 						{[
 							['top', '-top-1 left-1/2 -translate-x-1/2'],

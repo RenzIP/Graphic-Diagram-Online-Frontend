@@ -14,7 +14,7 @@ import { historyStore } from '../../lib/stores/history.js';
 import { selectionStore } from '../../lib/stores/selection.js';
 import { exportDSL, exportJPG, exportJSON, exportPNG, exportSVG, exportWebP } from '../../lib/utils/export.js';
 import { serializeToText } from '../../lib/dsl/serializer.js';
-import { alignNodes } from '../../lib/utils/layout.js';
+import { alignNodes, distributeNodes } from '../../lib/utils/layout.js';
 import { MAX_ZOOM } from '../../lib/utils/constants.js';
 
 function Icon({ path, className = 'h-4 w-4' }) {
@@ -49,6 +49,7 @@ export default function Toolbar({ title = 'Untitled', diagramType = 'flowchart',
 	const [showImportModal, setShowImportModal] = useState(false);
 	const [showAsciiModal, setShowAsciiModal] = useState(false);
 	const canAlign = selection.nodes.length >= 2;
+	const canDistribute = selection.nodes.length >= 3;
 
 	function handleUndo() {
 		const state = historyStore.undo(documentStore.get());
@@ -66,7 +67,12 @@ export default function Toolbar({ title = 'Untitled', diagramType = 'flowchart',
 
 	function handleAlign(type) {
 		const currentNodes = documentStore.get().nodes.filter((n) => selection.nodes.includes(n.id));
-		alignNodes(currentNodes, type).forEach((n) => documentStore.updateNode(n.id, { position: n.position }));
+		documentStore.updateNodes(alignNodes(currentNodes, type).map((n) => ({ id: n.id, data: { position: n.position } })));
+	}
+
+	function handleDistribute(type) {
+		const currentNodes = documentStore.get().nodes.filter((n) => selection.nodes.includes(n.id));
+		documentStore.updateNodes(distributeNodes(currentNodes, type).map((n) => ({ id: n.id, data: { position: n.position } })));
 	}
 
 	function handleTitleSave() {
@@ -115,9 +121,19 @@ export default function Toolbar({ title = 'Untitled', diagramType = 'flowchart',
 				<span className="editor-tool-divider" aria-hidden="true"></span>
 
 				<div className={`editor-control-group ${!canAlign ? 'pointer-events-none opacity-40' : ''}`}>
-					<IconButton title="Align Left" onClick={() => handleAlign('left')}><Icon path="M5 5v14M9 7h10M9 12h7M9 17h10" /></IconButton>
-					<IconButton title="Align Center" onClick={() => handleAlign('center')}><Icon path="M12 5v14M6 7h12M8 12h8M6 17h12" /></IconButton>
-					<IconButton title="Align Right" onClick={() => handleAlign('right')}><Icon path="M19 5v14M5 7h10M8 12h7M5 17h10" /></IconButton>
+					<IconButton title="Align Left" onClick={() => handleAlign('left')} disabled={!canAlign}><Icon path="M5 5v14M9 7h10M9 12h7M9 17h10" /></IconButton>
+					<IconButton title="Align Center" onClick={() => handleAlign('center')} disabled={!canAlign}><Icon path="M12 5v14M6 7h12M8 12h8M6 17h12" /></IconButton>
+					<IconButton title="Align Right" onClick={() => handleAlign('right')} disabled={!canAlign}><Icon path="M19 5v14M5 7h10M8 12h7M5 17h10" /></IconButton>
+					<IconButton title="Align Top" onClick={() => handleAlign('top')} disabled={!canAlign}><Icon path="M5 5h14M7 9v10M12 9v7M17 9v10" /></IconButton>
+					<IconButton title="Align Middle" onClick={() => handleAlign('middle')} disabled={!canAlign}><Icon path="M12 5h14M7 9v10M12 12v7M17 9v10" /></IconButton>
+					<IconButton title="Align Bottom" onClick={() => handleAlign('bottom')} disabled={!canAlign}><Icon path="M19 5h14M7 5v10M12 12v7M17 5v10" /></IconButton>
+				</div>
+
+				<span className="editor-tool-divider" aria-hidden="true"></span>
+
+				<div className={`editor-control-group ${!canDistribute ? 'pointer-events-none opacity-40' : ''}`}>
+					<IconButton title="Distribute Horizontal" onClick={() => handleDistribute('horizontal')} disabled={!canDistribute}><Icon path="M3 4v16M21 4v16M8 9h8M8 15h8" /></IconButton>
+					<IconButton title="Distribute Vertical" onClick={() => handleDistribute('vertical')} disabled={!canDistribute}><Icon path="M4 3h16M4 21h16M9 8v8M15 8v8" /></IconButton>
 				</div>
 
 				<span className="editor-tool-divider" aria-hidden="true"></span>
