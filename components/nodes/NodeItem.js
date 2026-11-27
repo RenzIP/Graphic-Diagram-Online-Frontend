@@ -8,7 +8,7 @@ import { preferencesStore } from '../../lib/stores/preferences.js';
 import { collaborationStore } from '../../lib/stores/collaboration.js';
 import { wsClient } from '../../lib/ws/client.js';
 import { selectionStore as mySelectionStore } from '../../lib/stores/selection.js';
-import { getHandlePoint, getNearestHandle } from '../../lib/utils/geometry.js';
+import { getCustomHandles, getHandlePoint, getNearestHandle } from '../../lib/utils/geometry.js';
 import { getNodeGroupId, getNodeTransform, resolveNodeTransform } from '../../lib/utils/nodeStyle.js';
 import { getNodeBounds, computeSnapGuides } from '../../lib/utils/bounds.js';
 import { snapDrag, snapSize } from '../../lib/utils/snap.js';
@@ -333,7 +333,13 @@ export default function NodeItem({ node, children, isSelected }) {
 	};
 	const rotationKnob = visualRotationHandlePoint(node);
 	const rotationStemStart = localHandle(visualHandle(node, 'top'));
-	const handleDots = ['top', 'right', 'bottom', 'left'].map((handle) => ({ handle, point: localHandle(handle) }));
+	const handleDots = [
+		...['top', 'right', 'bottom', 'left'].map((handle) => ({ handle, point: localHandle(handle) })),
+		...getCustomHandles(node).map((point) => ({
+			handle: `custom:${point.id}`,
+			point: localHandle(`custom:${point.id}`)
+		}))
+	];
 
 	return (
 		<g

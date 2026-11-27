@@ -1,9 +1,11 @@
 'use client';
 
+import { useMemo } from 'react';
 import { useStore } from '../../hooks/useStore.js';
 import { canvasStore } from '../../lib/stores/canvas.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { selectionStore } from '../../lib/stores/selection.js';
+import { getEdgeLabelLayout } from '../../lib/utils/edgeLabelLayout.js';
 import { getEdgeBundleIndex, getEdgeGeometry, getPolylineRatioAtPoint } from '../../lib/utils/geometry.js';
 
 function clientToDiagram(clientX, clientY) {
@@ -122,6 +124,9 @@ export default function EdgeHandleRenderer() {
 	const scale = 1 / (canvas.k || 1);
 	const allEdges = document.edges;
 	const allNodes = document.nodes;
+	// Same collision pass as EdgeRenderer: the "Geser"/"Reset rute" handles sit
+	// exactly where the visible label was placed, not at the raw geometry point.
+	const layout = useMemo(() => getEdgeLabelLayout(document), [document]);
 
 	return (
 		<g data-gradiol-ui="true">
@@ -135,7 +140,7 @@ export default function EdgeHandleRenderer() {
 				const geometry = getEdgeGeometry(sourceNode, targetNode, edge, bundle, allNodes);
 				const waypoints = Array.isArray(edge.waypoints) ? edge.waypoints : [];
 				const routePoints = [geometry.source, ...waypoints, geometry.target];
-				const labelPoint = geometry.labelPoint ?? geometry.midPoint;
+				const labelPoint = layout.labelPositions[edgeId] ?? geometry.labelPoint ?? geometry.midPoint;
 
 				return (
 					<g key={`handles-${edgeId}`}>

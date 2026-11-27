@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { documentStore } from '../../../lib/stores/document.js';
+import { useEffect, useRef, useState } from 'react';
+import { useGestureBatch } from '../../../hooks/useGestureBatch.js';
 import { colorToHex } from '../../../lib/utils/colorDisplay.js';
 import { NODE_PALETTE } from '../../../lib/utils/constants.js';
 import { MIXED, normalizeColor } from '../../../lib/utils/nodeStyle.js';
@@ -87,28 +87,6 @@ export function SharedSelect({ label, value, options, mixed, onChange, ariaLabel
 	);
 }
 
-/** One history entry per typing/drag gesture, not one per keystroke/pixel. */
-function useGestureBatch() {
-	const active = useRef(false);
-	const start = useCallback(() => {
-		if (active.current) return;
-		documentStore.beginBatch();
-		active.current = true;
-	}, []);
-	const end = useCallback(() => {
-		if (!active.current) return;
-		active.current = false;
-		documentStore.endBatch();
-	}, []);
-	useEffect(() => () => {
-		if (active.current) {
-			active.current = false;
-			documentStore.endBatch();
-		}
-	}, []);
-	return { start, end };
-}
-
 export function SharedNumber({ label, value, mixed, onChange, min, max, step, ariaLabel }) {
 	const gesture = useGestureBatch();
 	return (
@@ -137,11 +115,13 @@ export function SharedNumber({ label, value, mixed, onChange, min, max, step, ar
 }
 
 export function SharedText({ label, value, mixed, onChange, textarea = false, ariaLabel, inputRef }) {
+	const gesture = useGestureBatch();
 	const props = {
 		ref: inputRef,
 		value: mixed ? '' : (value ?? ''),
 		placeholder: mixed ? 'Campuran' : undefined,
-		onChange: (event) => onChange(event.target.value),
+		onChange: (event) => { gesture.start(); onChange(event.target.value); },
+		onBlur: gesture.end,
 		className: textarea ? 'editor-control editor-textarea mt-3' : 'editor-control mt-2',
 		'aria-label': ariaLabel || label
 	};
@@ -201,6 +181,7 @@ export function SharedSlider({ label, value, mixed, min, max, step = 1, format =
 }
 
 export function ColorField({ label, value, displayValue, mixed, onChange, canPick }) {
+	const gesture = useGestureBatch();
 	const pickerRef = useRef(null);
 	const shown = displayValue === undefined ? value : displayValue;
 	const [draft, setDraft] = useState(mixed ? '' : (shown ?? ''));
@@ -213,7 +194,8 @@ export function ColorField({ label, value, displayValue, mixed, onChange, canPic
 				ref={pickerRef}
 				type="color"
 				value={colorToHex(shown) || normalizeColor(value) || '#ffffff'}
-				onChange={(event) => { setDraft(event.target.value); onChange(event.target.value); }}
+				onChange={(event) => { gesture.start(); setDraft(event.target.value); onChange(event.target.value); }}
+				onBlur={gesture.end}
 				className="editor-color-swatch"
 				aria-label={`Pemilih warna ${label}`}
 			/>
@@ -222,8 +204,8 @@ export function ColorField({ label, value, displayValue, mixed, onChange, canPic
 					type="text"
 					value={mixed ? '' : draft}
 					placeholder={mixed ? 'Campuran' : '#rrggbb atau token'}
-					onChange={(event) => { setDraft(event.target.value); onChange(event.target.value); }}
-					onBlur={() => setDraft(mixed ? '' : (shown ?? ''))}
+					onChange={(event) => { gesture.start(); setDraft(event.target.value); onChange(event.target.value); }}
+					onBlur={() => { gesture.end(); setDraft(mixed ? '' : (shown ?? '')); }}
 					className="editor-control editor-hex-input"
 					aria-label={`Hex ${label}`}
 					spellCheck={false}

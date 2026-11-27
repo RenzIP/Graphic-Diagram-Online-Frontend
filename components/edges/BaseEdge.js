@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useGestureBatch } from '../../hooks/useGestureBatch.js';
 import { getEdgeLabelSize } from '../../lib/utils/edgeLabelSize.js';
 import { getEffectiveStrokeDasharray } from '../../lib/utils/edgeVisuals.js';
 import { getEdgeGeometry } from '../../lib/utils/geometry.js';
@@ -14,10 +15,11 @@ import { useStore } from '../../hooks/useStore.js';
 /** Marker viewBox and reference point so the arrow tip lands exactly on the path end. */
 const MARKER_VIEWBOX = '0 0 10 7';
 
-export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { index: 0, total: 1 }, allNodes = [], geometry: suppliedGeometry = null, labelPosition: suppliedLabelPosition = null }) {
+export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { index: 0, total: 1 }, allNodes = [], geometry: suppliedGeometry = null, labelPosition: suppliedLabelPosition = null, jumpMarks = [] }) {
 	const selection = useStore(selectionStore);
 	const { waypointMode } = useStore(preferencesStore);
 	const [isEditing, setIsEditing] = useState(false);
+	const labelGesture = useGestureBatch();
 
 	const geometry = suppliedGeometry ?? getEdgeGeometry(sourceNode, targetNode, edge, bundle, allNodes);
 	const { path, midPoint, labelPoint, source, target } = geometry;
@@ -116,6 +118,14 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 				className={`editor-edge-line transition-colors ${edge.animated ? 'animate-[dash_1s_linear_infinite]' : ''}`}
 			/>
 
+			{/* Crossing bridges are part of the diagram, not editor UI. */}
+			{jumpMarks.map((mark, index) => (
+				<g key={`jump-${index}`} className="pointer-events-none" data-gradiol-edge="true">
+					<path d={mark.path} stroke="var(--canvas)" strokeWidth={strokeWidth + 4} strokeLinecap="round" fill="none" />
+					<path d={mark.path} stroke={strokeColor} strokeWidth={strokeWidth} strokeLinecap="round" strokeOpacity={strokeOpacity} fill="none" />
+				</g>
+			))}
+
 			{waypointMode && (edge.waypoints ?? []).length ? (
 				<g data-gradiol-ui="true" className="pointer-events-none">
 					{edge.waypoints.map((point, index) => (
@@ -151,11 +161,12 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 					<input
 						autoFocus
 						value={label}
-						onChange={(e) => documentStore.updateEdge(edge.id, { label: e.target.value })}
-						onBlur={() => setIsEditing(false)}
+						onChange={(e) => { labelGesture.start(); documentStore.updateEdge(edge.id, { label: e.target.value }); }}
+						onBlur={() => { labelGesture.end(); setIsEditing(false); }}
 						onKeyDown={(e) => {
 							if (e.key === 'Enter' || e.key === 'Escape') {
 								e.preventDefault();
+								labelGesture.end();
 								setIsEditing(false);
 							}
 						}}

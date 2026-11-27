@@ -1,0 +1,67 @@
+{
+  "total": 12,
+  "passed": 12,
+  "failed": 0,
+  "checks": [
+    {
+      "id": "p5.demo.has-edges",
+      "status": "pass",
+      "detail": "6 visible edges"
+    },
+    {
+      "id": "p5.edge.labelled-edge-found",
+      "status": "pass",
+      "detail": "edge=e4"
+    },
+    {
+      "id": "p5.context.routing-commands",
+      "status": "pass",
+      "detail": "12 items"
+    },
+    {
+      "id": "p5.radius.bezier-default",
+      "status": "pass",
+      "detail": "radius=8"
+    },
+    {
+      "id": "p5.radius.orthogonal-effective",
+      "status": "pass",
+      "detail": "radius=0"
+    },
+    {
+      "id": "p5.animation.solid-before",
+      "status": "pass",
+      "detail": "dasharray=none"
+    },
+    {
+      "id": "p5.animation.dash-and-class",
+      "status": "pass",
+      "detail": "{\"dash\":\"5,5\",\"moving\":true}"
+    },
+    {
+      "id": "p5.jump.toggle-reachable",
+      "status": "pass",
+      "detail": "checked=true"
+    },
+    {
+      "id": "p5.handles.inspector-add",
+      "status": "pass",
+      "detail": "Titik 1"
+    },
+    {
+      "id": "p5.handles.one-undo-per-gesture",
+      "status": "pass",
+      "detail": "typed=XYZ undone=Titik 1"
+    },
+    {
+      "id": "p5.handles.canvas-dots",
+      "status": "pass",
+      "detail": "29 dots (4 cardinal + custom)"
+    },
+    {
+      "id": "p5.no-page-errors",
+      "status": "pass",
+      "detail": "none"
+    }
+  ]
+}

@@ -483,7 +483,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## P5/a — Routing lengkap, radius efektif, animasi, dan latar label (selesai)
 
-- **Commit:** P5/a (hash dicatat di komit dokumentasi akhir P5).
+- **Commit:** P5/a `2fa42e2`.
 - **File diubah:** `lib/utils/constants.js`, `lib/utils/geometry.js`, `lib/utils/edgeVisuals.js` (baru), `lib/editor/commands.js`, `components/editor/MenuBar.js`, `components/editor/Toolbar.js`, `components/editor/PropertyPanel.js`, `components/editor/inspector/EdgeSection.js`, `components/edges/BaseEdge.js`, `components/canvas/Canvas.js`, `test/test-p5-routing-visuals.mjs` (baru), `PROGRESS.md`.
 - **Akar masalah:** routing hanya ada di inspector/toolbar, bukan context menu; `Radius sudut` menampilkan 8 pada edge ortogonal yang dirender dengan radius 0; mengaktifkan `Garis bergerak` setelah pola `Solid` tersimpan sebagai `none` membuat animasi tidak terlihat; latar label memakai permukaan panel, bukan warna kanvas;dan straight legacy tidak menghindari node.
 - **Perbaikan:** gaya `straight-avoid` ditambahkan secara aditif: `straight` lama tetap garis lurus persis seperti dokumen/test lama, sementara gaya baru memakai detour A* dengan segmen lurus. Tujuh perintah routing + reset rute masuk command registry dan context menu edge, tersembunyi dari menu bar tetapi tetap ada di palette. `getEffectiveEdgeCornerRadius` menampilkan nilai yang benar-benar dirender. `getAnimatedEdgePatch` menulis `5,5` saat animasi diaktifkan, dan renderer memakai `getEffectiveStrokeDasharray` sebagai jaring pengaman. Latar label dan `--canvas` kini mengikuti warna latar kanvas kustom. Toggle `Jembatan persilangan` sudah tersimpan di `style.jumpLine` untuk dirender di P5/b.
@@ -495,3 +495,20 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   4. Ubah warna latar kanvas lalu perhatikan latar label edge ikut menyatu dengan kanvas.
   5. Pilih `Lurus hindar node` pada edge yang melewati shape lain: garis memutar dengan segmen lurus; `straight` lama tetap lurus.
 - **Langkah berikutnya:** P5/b — render jump line pada persilangan, titik koneksi tambahan pada node, dan uji unit baru untuk keduanya.
+
+---
+
+## P5/b — Jump line, titik koneksi tambahan, label selaras, dan satu undo per gestur (selesai)
+
+- **Commit:** P5/b (hash dicatat di komit dokumentasi akhir P5).
+- **File diubah:** `lib/utils/edgeJumps.js` (baru), `lib/utils/edgeLabelLayout.js` (baru), `lib/utils/geometry.js`, `hooks/useGestureBatch.js` (baru), `components/edges/EdgeRenderer.js`, `components/edges/EdgeHandleRenderer.js`, `components/edges/BaseEdge.js`, `components/nodes/NodeItem.js`, `components/editor/inspector/NodeArrangeSection.js`, `components/editor/inspector/sharedControls.js`, `test/test-p5-jumps-and-handles.mjs` (baru), `test/test-p5-label-and-gestures.mjs` (baru), `e2e/p5-edges.mjs` (baru), `e2e/p5-results.json` (baru), `PROGRESS.md`.
+- **Akar masalah:** jump line belum dirender; handle `Geser`/`Reset rute` menghitung ulang titik label mentah sehingga meleset setelah collision avoidance menggeser label; `SharedText`, `ColorField`, dan label inline menulis satu entri riwayat per ketukan; node hanya punya empat titik koneksi kartinal.
+- **Perbaikan:** `getEdgeJumpMarks` menghitung jembatan persilangan secara visual dari polyline yang sudah dirender (hanya edge yang mengaktifkan toggle; tidak digandakan bila dua edge sama-sama aktif; tidak pernah ditulis ke dokumen). Titik koneksi tambahan disimpan sebagai rasio 0..1 di `node.data.customHandles`, mengikuti rotasi visual, tersedia di hit-test reconnect, dot kanvas, dan opsi `Awal`/`Akhir` inspector. `getEdgeLabelLayout` menjadi satu-satunya sumber posisi label untuk renderer **dan** handle. `useGestureBatch` dipakai oleh `SharedText`, `ColorField`, slider, dan label inline: satu entri undo untuk seluruh gestur, batch dibuka pada perubahan pertama (fokus tanpa edit tidak menyisakan riwayat kosong).
+- **Gerbang:** `node --test test/test-p5-jumps-and-handles.mjs` → **18/0**, `test/test-p5-label-and-gestures.mjs` → **19/0**; `node --test test/*.mjs` → **41 file lulus, 0 gagal**; `npm run lint` → 0 error, 1 warning lama `postcss.config.mjs`; `npm run build` → sukses; `E2E_STRICT=1 node e2e/run-all.mjs` → seluruh browser test lulus termasuk `control-tour` 36/0/2, K1–K6, P2–P4, dan P5 **12/0**; `E2E_BACKEND=1 node e2e/run-all.mjs` → semua lulus + `backend-real` 12/0; `go test ./...` → lulus. Tidak ada perubahan backend atau skema, jadi `pg_dump` belum diperlukan.
+- **Cara uji manual 3-5 langkah:**
+  1. Pilih dua edge yang bersilang, aktifkan `Jembatan persilangan` pada keduanya: hanya satu jembatan yang terlihat, dan garis tetap tersambung.
+  2. Pilih satu node → tab Susun → `Tambah titik koneksi`: dot tambahan muncul di kanvas dan menjadi opsi `Awal`/`Akhir` saat edge dipilih.
+  3. Ketik beberapa karakter pada `Nama titik 1`, lalu `Ctrl+Z`: seluruh ketikan kembali dalam satu langkah.
+  4. Terapkan diagram dengan dua label bertabrakan, pilih salah satu edge: tombol `Geser` berada tepat di atas label yang sudah digeser, bukan di tengah geometri mentah.
+  5. Edit label edge secara inline lalu `Ctrl+Z`: label kembali utuh dalam satu langkah.
+- **Langkah berikutnya:** P5/c — tutup status `CONTROLS.md` untuk F3/F4a, catat hash permanen, lalu lanjut P6 dengan gerbang penuh.
