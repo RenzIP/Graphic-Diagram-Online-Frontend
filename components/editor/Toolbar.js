@@ -6,6 +6,7 @@ import Button from '../ui/Button.js';
 import Modal from '../ui/Modal.js';
 import AsciiImportModal from './AsciiImportModal.js';
 import ImportModal from './ImportModal.js';
+import TemplateGalleryModal from './TemplateGalleryModal.js';
 import PresenceBar from '../collaboration/PresenceBar.js';
 import ConnectionStatus from '../collaboration/ConnectionStatus.js';
 import { canvasStore } from '../../lib/stores/canvas.js';
@@ -15,6 +16,7 @@ import { selectionStore } from '../../lib/stores/selection.js';
 import { exportDSL, exportJPG, exportJSON, exportPNG, exportSVG, exportWebP } from '../../lib/utils/export.js';
 import { serializeToText } from '../../lib/dsl/serializer.js';
 import { alignNodes, distributeNodes } from '../../lib/utils/layout.js';
+import { autoLayout, AUTO_LAYOUT_TYPES } from '../../lib/utils/autoLayout.js';
 import { MAX_ZOOM } from '../../lib/utils/constants.js';
 
 function Icon({ path, className = 'h-4 w-4' }) {
@@ -41,6 +43,7 @@ function IconButton({ title, onClick, disabled = false, children, className = ''
 
 export default function Toolbar({ title = 'Untitled', diagramType = 'flowchart', onTitleChange, svgRef, isDirty = false, isSaving = false, lastSavedAt = null, backHref = '/dashboard', onToggleVersionHistory }) {
 	const canvas = useStore(canvasStore);
+	const doc = useStore(documentStore);
 	const history = useStore(historyStore);
 	const selection = useStore(selectionStore);
 	const [editingTitle, setEditingTitle] = useState(false);
@@ -48,6 +51,8 @@ export default function Toolbar({ title = 'Untitled', diagramType = 'flowchart',
 	const [showExportModal, setShowExportModal] = useState(false);
 	const [showImportModal, setShowImportModal] = useState(false);
 	const [showAsciiModal, setShowAsciiModal] = useState(false);
+	const [showTemplateModal, setShowTemplateModal] = useState(false);
+	const [layoutType, setLayoutType] = useState(AUTO_LAYOUT_TYPES[0].value);
 	const canAlign = selection.nodes.length >= 2;
 	const canDistribute = selection.nodes.length >= 3;
 
@@ -73,6 +78,13 @@ export default function Toolbar({ title = 'Untitled', diagramType = 'flowchart',
 	function handleDistribute(type) {
 		const currentNodes = documentStore.get().nodes.filter((n) => selection.nodes.includes(n.id));
 		documentStore.updateNodes(distributeNodes(currentNodes, type).map((n) => ({ id: n.id, data: { position: n.position } })));
+	}
+
+	function handleAutoLayout() {
+		const current = documentStore.get();
+		if (current.nodes.length < 2) return;
+		const arranged = autoLayout(current.nodes, current.edges, layoutType);
+		documentStore.updateNodes(arranged.map((node) => ({ id: node.id, data: { position: node.position } })));
 	}
 
 	function handleTitleSave() {
@@ -139,6 +151,23 @@ export default function Toolbar({ title = 'Untitled', diagramType = 'flowchart',
 				<span className="editor-tool-divider" aria-hidden="true"></span>
 
 				<div className="editor-control-group">
+					<select
+						value={layoutType}
+						onChange={(event) => setLayoutType(event.target.value)}
+						className="editor-control"
+						style={{ width: '10rem' }}
+						aria-label="Jenis tata letak otomatis"
+					>
+						{AUTO_LAYOUT_TYPES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+					</select>
+					<IconButton title="Terapkan tata letak otomatis" onClick={handleAutoLayout} disabled={doc.nodes.length < 2}>
+						<Icon path="M4 6h16M4 12h10M4 18h13" />
+					</IconButton>
+				</div>
+
+				<span className="editor-tool-divider" aria-hidden="true"></span>
+
+				<div className="editor-control-group">
 					<IconButton title="Zoom Out" onClick={() => canvasStore.setZoom(Math.max(canvas.k - 0.25, 0.1))}><Icon path="M6 12h12" /></IconButton>
 					<button className="editor-zoom-button" onClick={() => canvasStore.setZoom(1)}>{Math.round(canvas.k * 100)}%</button>
 					<IconButton title="Zoom In" onClick={() => canvasStore.setZoom(Math.min(canvas.k + 0.25, MAX_ZOOM))}><Icon path="M12 6v12M6 12h12" /></IconButton>
@@ -149,6 +178,7 @@ export default function Toolbar({ title = 'Untitled', diagramType = 'flowchart',
 				<ConnectionStatus />
 				<PresenceBar />
 				<div className="editor-control-group editor-toolbar-tools hidden lg:flex">
+					<IconButton title="Galeri Template" onClick={() => setShowTemplateModal(true)}><Icon path="M4 5h7v7H4zM13 5h7v4h-7zM13 11h7v8h-7zM4 14h7v5H4z" /></IconButton>
 					<IconButton title="Import ASCII Diagram" onClick={() => setShowAsciiModal(true)}><Icon path="M4 7h16M7 12h10M9 17h6" /></IconButton>
 					<IconButton title="Import Diagram" onClick={() => setShowImportModal(true)}><Icon path="M12 16V4m0 0-4 4m4-4 4 4M4 16v1a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-1" /></IconButton>
 					<IconButton title="Version History" onClick={onToggleVersionHistory}><Icon path="M12 8v5l3 2m6-3a9 9 0 1 1-9-9" /></IconButton>
@@ -173,6 +203,7 @@ export default function Toolbar({ title = 'Untitled', diagramType = 'flowchart',
 
 			<ImportModal open={showImportModal} onClose={() => setShowImportModal(false)} />
 			<AsciiImportModal open={showAsciiModal} onClose={() => setShowAsciiModal(false)} />
+			<TemplateGalleryModal open={showTemplateModal} onClose={() => setShowTemplateModal(false)} />
 		</div>
 	);
 }
