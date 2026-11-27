@@ -10,9 +10,9 @@ Status:
 - **disabled konteks** = hanya redup bila prasyarat tidak terpenuhi; tooltip wajib menjelaskan alasan.
 - **belum ada** = item matriks Bagian 5 yang belum punya implementasi; harus dibuat atau dihapus dari UI, bukan dipalsukan.
 
-Baseline P0: `node e2e/control-tour.mjs` → **24 lolos, 12 gagal, 2 dilewati**. Rincian mesin: `e2e/tour-results.json`. Gagal: `chrome.user-select`, `overlay.no-issue`, `legacy.zoomPercent`, `header.save-status`, `inspector.no-raw-token`, keenam dropdown menu, dan `console.no-error`. Dilewati: presence (tidak ada kolaborasi aktif) serta label `Email`/`Google atau GitHub` (dokumen demo tidak memuat keduanya).
+Baseline P0: `node e2e/control-tour.mjs` → **24 lolos, 12 gagal, 2 dilewati**. Rincian mesin: `e2e/tour-results.json`. Gagal: `chrome.user-select`, `overlay.no-issue`, `legacy.zoomPercent`, `header.save-status`, `inspector.no-raw-token`, keenam dropdown menu, dan `console.no-error`. Dilewati: presence (tidak ada kolaborasi aktif) serta label `Email`/`Google atau GitHub` (dokumen demo tidak memuat keduanya); keduanya kemudian dibuktikan oleh `e2e/backend-real.mjs` terhadap dokumen nyata, bukan dengan memalsukan tur demo.
 
-Status setelah P2: tur yang sama → **36 lolos, 0 gagal, 2 dilewati** (`e2e/tour-results.json`). K1–K7 telah diperbaiki dan dibuktikan dengan `e2e/k1-sidebar.mjs` (30/0), `e2e/k2-menu.mjs` (27/0), `e2e/k3-legacy.mjs` (23/0, 1 skip presence), `e2e/k4-canvas-color.mjs` (10/0), `e2e/k5-label-overlap.mjs` (4/0), `e2e/k6-hydration.mjs` (6/0), dan `e2e/p2-shell.mjs` (21/0). Status **berfungsi** di bawah berarti kontrol terlihat dan aksinya dibuktikan oleh test browser nyata atau unit; **belum teruji** tetap dicatat apa adanya, terutama kolaborasi dua tab karena Docker/backend tidak tersedia di mesin ini.
+Status setelah P2: tur yang sama → **36 lolos, 0 gagal, 2 dilewati** (`e2e/tour-results.json`). K1–K7 telah diperbaiki dan dibuktikan dengan `e2e/k1-sidebar.mjs` (30/0), `e2e/k2-menu.mjs` (27/0), `e2e/k3-legacy.mjs` (23/0, 1 skip presence), `e2e/k4-canvas-color.mjs` (10/0), `e2e/k5-label-overlap.mjs` (4/0), `e2e/k6-hydration.mjs` (6/0), dan `e2e/p2-shell.mjs` (21/0). Status **berfungsi** di bawah berarti kontrol terlihat dan aksinya dibuktikan oleh test browser nyata atau unit; **belum teruji** tetap dicatat apa adanya. Setelah backend development tersedia, dua skip tur demo (`header.presence`, `labels.no-overlap`) dibuktikan terpisah oleh `e2e/backend-real.mjs` → **12 lolos, 0 gagal** (`e2e/backend-real-results.json`); tur demo sendiri tetap tidak memalsukan keduanya.
 
 ## 1. Menu bar
 
@@ -57,7 +57,7 @@ Sumber: `components/editor/Toolbar.js:411-631`. `IconButton` (:70-82) sudah memb
 | `editor-header-breadcrumb`, `editor-header-type-chip` | `Toolbar.js:414,422` | Tampilan breadcrumb dan chip tipe (bukan tombol) | tur header P2 | read-only |
 | `editor-header-title` | `Toolbar.js:417-421` | Klik → input → Enter/blur menyimpan judul | tur header P2 | teruji sebagian |
 | `editor-save-state` | `Toolbar.js:423-433` | Klik saat dirty = simpan; teks mengikuti state nyata | `header.save-status`, `k3-legacy.mjs` | **berfungsi** (teks nyata; tidak dipalsukan) |
-| `editor-connection-status`, `editor-presence` | `Toolbar.js:441-442`; `components/collaboration/*` | Hanya tampil saat koneksi/presence nyata | `header.presence` | dilewati (tanpa kolaborasi; tidak boleh dipalsukan) |
+| `editor-connection-status`, `editor-presence` | `Toolbar.js:441-442`; `components/collaboration/*` | Hanya tampil saat koneksi/presence nyata | `backend-real.mjs` (2 tab, 12/0); `header.presence` dilewati di demo | **berfungsi** pada backend development (2 daring + avatar); demo sengaja tidak memalsukan |
 | `editor-export-button`, `editor-save-button` | `Toolbar.js:443-447` | Buka modal ekspor; simpan manual | tur header P2 | teruji sebagian |
 | `editor-toolbar-insert`, `editor-quick-shape-{type}` | `Toolbar.js:456-468` | Popover sisip + 4 bentuk cepat | tur toolbar P2 | teruji sebagian |
 | `editor-toolbar-shape-panel`, `editor-toolbar-format-panel`, `editor-toolbar-layers-panel` | `Toolbar.js:470,626-629` | Toggle panel kiri/kanan/lapisan | tur toolbar P2 | teruji sebagian |
@@ -86,7 +86,7 @@ Sumber: `components/editor/Toolbar.js:411-631`. `IconButton` (:70-82) sudah memb
 | 2 tombol `Distribute` | `editor-toolbar-distribute-*` | ada |
 | select + tombol auto layout | `editor-toolbar-layout-type`, `editor-toolbar-auto-layout` | ada |
 | `Zoom Out`, tombol persen (klik = 100%), `Zoom In` | `editor-toolbar-zoom-out`, `editor-zoom-percent-reset`, `editor-toolbar-zoom-in`, `editor-toolbar-zoom-input` | **berfungsi** (K3) |
-| indikator koneksi + avatar presence | `editor-connection-status`, `editor-presence` | ada, hanya dengan data nyata |
+| indikator koneksi + avatar presence | `editor-connection-status`, `editor-presence` | **berfungsi** dengan data nyata (`backend-real.mjs`, 12/0) |
 | template, ASCII, import, riwayat versi | toolbar kanan | ada |
 | ekspor/simpan | `editor-export-button`, `editor-save-button` | ada |
 | Ctrl+Z/Y/S/Delete | `page.js:243-255,301-304` | ada |

@@ -32,7 +32,9 @@ npm run test:all
 
 `npm run test:all` menjalankan seluruh `test/*.mjs` lalu tur kontrol browser. Set `E2E_STRICT=1` agar tur gagal bila ada kontrol yang gagal. Hasil tur: `e2e/tour-results.json`.
 
-Konfigurasi e2e: salin `.env.e2e.example` menjadi `.env.e2e` (git-ignored). Variabel: `E2E_BASE_URL`, `E2E_DOCUMENT_ID`, `E2E_EMAIL`, `E2E_PASSWORD`, `E2E_BROWSER_PATH`, `E2E_BROWSER`, `E2E_STRICT`. Jangan memasukkan kata sandi akun asli. Untuk rute demo, email/password tidak diperlukan.
+Konfigurasi e2e: salin `.env.e2e.example` menjadi `.env.e2e` (git-ignored) untuk tur demo. Variabel: `E2E_BASE_URL`, `E2E_DOCUMENT_ID`, `E2E_EMAIL`, `E2E_PASSWORD`, `E2E_API_URL`, `E2E_WS_URL`, `E2E_BROWSER_PATH`, `E2E_BROWSER`, `E2E_STRICT`. Jangan memasukkan kata sandi akun asli. Untuk rute demo, email/password tidak diperlukan.
+
+Untuk uji backend nyata, salin `.env.e2e.backend.example` menjadi `.env.e2e.backend` (git-ignored), isi kata sandi akun uji lokal, lalu jalankan `$env:E2E_BACKEND='1'; npm run test:all`. Berkas ini sengaja dipisah supaya tur demo tidak ikut diarahkan ke dokumen seed. `E2E_BACKEND_ENV_FILE` dapat dipakai bila lokasi berkas diubah.
 
 ## 3. Backend
 
@@ -46,7 +48,7 @@ go test ./...
 go build ./cmd/e2eseed
 ```
 
-Docker Compose (belum bisa dijalankan di mesin ini karena Docker tidak terpasang):
+Docker Compose (Docker Desktop tersedia; CLI penuh ada di `C:\Users\Isep\AppData\Local\Programs\DockerDesktop\resources\bin\docker.exe`. Periksa dulu dengan `docker ps -a`):
 
 ```
 docker compose up --build
@@ -67,5 +69,6 @@ Sebelum migrasi skema pertama: ikuti gerbang backup di `BACKEND-CHANGES.md` bagi
 
 - Frontend: `npm run lint`, `npm run build`, seluruh `test/*.mjs`, dan `node e2e/control-tour.mjs` dijalankan; hasil lengkap ada di `PROGRESS.md`.
 - Backend: `go test ./...` dan `go build ./cmd/e2eseed` lulus.
-- **Belum teruji:** `docker compose up`, koneksi frontend-ke-backend, seed terhadap database berjalan, kolaborasi dua tab, dan seluruh skenario yang memerlukan akun uji — Docker tidak tersedia di mesin ini.
+- **Teruji setelah prasyarat P3:** `docker ps -a`, seed ke DB development lokal, koneksi frontend `3001` ke backend development `8081`, simpan→refresh pada dokumen nyata, dan kolaborasi dua tab (`e2e/backend-real.mjs` 12/0). Container backend `8080` memakai Supabase produksi dan tidak dipakai untuk uji tulis.
+- **Belum teruji:** `docker compose up --build` dari nol pada mesin ini (container sudah berjalan sebelum sesi), migrasi skema apa pun, dan uji produksi. Tidak ada klaim baru di luar lingkungan development.
 - Tidak ada akun asli, kata sandi, atau secret yang disimpan.
