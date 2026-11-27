@@ -346,7 +346,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## P1/K6 — Hydration mismatch Minimap / overlay Next.js (selesai)
 
-- **Commit:** K6 (hash dicatat pada commit dokumentasi lanjutan).
+- **Commit:** 37b50c (ix(editor): make Minimap render deterministic across SSR and hydration).
 - **File diubah:** `components/canvas/Minimap.js`, `test/test-k6-minimap.mjs` (baru), `e2e/k6-hydration.mjs` (baru), `e2e/k6-results.json` (baru), `e2e/run-all.mjs` (jalankan seluruh test unit + browser), `PROGRESS.md`.
 - **Akar masalah:** `Minimap.js` memilih `viewportWidth`/`viewportHeight` dari `typeof window` saat render. Server menghasilkan `1200×700`, client pertama menghasilkan ukuran jendela nyata `900×740`, sehingga React menandai atribut `rect` tidak cocok, memunculkan console error dan badge `1 Issue` di dev overlay.
 - **Perbaikan:** render awal memakai konstanta deterministik yang sama di server dan client. Ukuran jendela nyata dibaca di `useEffect` setelah mount dan diperbarui pada event `resize`; listener dibersihkan saat unmount. Tidak ada field dokumen atau preferensi baru.
@@ -363,7 +363,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## P2 — Kerangka UI lengkap setara draw.io (selesai)
 
-- **Commit:** P2 (hash dicatat pada commit dokumentasi lanjutan).
+- **Commit:** 30bf3be (	est(e2e): verify draw.io-style editor shell and expand gate runner).
 - **File diubah:** `e2e/p2-shell.mjs` (baru), `e2e/p2-results.json` (baru), `e2e/run-all.mjs` (menjalankan seluruh test unit dan seluruh test browser `k*` dan `p*`), `CONTROLS.md`, `PROGRESS.md`.
 - **Ruangan yang diverifikasi:** header baris 1 (kembali, judul, chip tipe, status simpan, menu bar, koneksi/presence nyata, Ekspor, Simpan), toolbar baris 2, panel Bentuk, panel Format, dock DSL, status bar, minimap, context menu klik kanan, dan command palette `Ctrl+K`. Panel kiri/kanan dapat dibuka/ditutup dari toolbar tanpa kehilangan handler. Context menu benar-benar menjalankan perintah registry (`Pilih semua` mengubah jumlah seleksi di status bar). Palette mencari perintah dari registry yang sama dan menjalankannya dengan `Enter`. Tidak ada overflow horizontal pada 375/768/1024/1440 px.
 - **Status `CONTROLS.md`:** baris yang sudah dibuktikan ditandai **berfungsi** (K1–K6 dan P2). Item yang memang belum ada (dialog pengaturan, rename/duplicate dokumen dari menu, selectNodes/selectEdges/clearSelection, rotate90, template di Ekstra, panduan/Tentang, minimap interaktif, ekspor PDF langsung) tetap dinyatakan **belum ada** dan menjadi cakupan P3–P11. Presence dan kolaborasi dua tab tetap **belum teruji** karena backend/Docker tidak tersedia; tidak ada avatar palsu.
