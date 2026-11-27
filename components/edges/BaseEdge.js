@@ -5,28 +5,26 @@ import { getEdgeGeometry } from '../../lib/utils/geometry.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { selectionStore } from '../../lib/stores/selection.js';
 import { canvasStore } from '../../lib/stores/canvas.js';
+import { EDGE_MARKER_SHAPES, getEdgeMarkerDefinition } from '../../lib/utils/constants.js';
 import { useStore } from '../../hooks/useStore.js';
-
-const MARKER_SHAPES = {
-	arrow: 'M 0 0 L 10 3.5 L 0 7 Z',
-	arrowclosed: 'M 0 0 L 10 3.5 L 0 7 Z',
-	arrowopen: 'M 0 0 L 10 3.5 L 0 7',
-	diamond: 'M 0 3.5 L 5 0 L 10 3.5 L 5 7 Z',
-	circle: 'M 5 0 A 3.5 3.5 0 1 1 5 7 A 3.5 3.5 0 1 1 5 0'
-};
 
 /** Marker viewBox and reference point so the arrow tip lands exactly on the path end. */
 const MARKER_VIEWBOX = '0 0 10 7';
 
-export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { index: 0, total: 1 }, allNodes = [] }) {
+export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { index: 0, total: 1 }, allNodes = [], geometry: suppliedGeometry = null, labelPosition: suppliedLabelPosition = null }) {
 	const selection = useStore(selectionStore);
 	const [isEditing, setIsEditing] = useState(false);
 
-	const { path, midPoint, source, target } = getEdgeGeometry(sourceNode, targetNode, edge, bundle, allNodes);
+	const geometry = suppliedGeometry ?? getEdgeGeometry(sourceNode, targetNode, edge, bundle, allNodes);
+	const { path, midPoint, labelPoint, source, target } = geometry;
+	const labelPosition = suppliedLabelPosition ?? labelPoint ?? midPoint;
 	const isSelected = selection.edges.includes(edge.id);
 	const strokeColor = isSelected ? 'var(--accent)' : edge.style?.stroke || 'var(--text-muted)';
 	const strokeWidth = (edge.style?.strokeWidth || 2) + (isSelected ? 1 : 0);
 	const strokeDasharray = edge.style?.strokeDasharray || (edge.animated ? '5,5' : 'none');
+	const strokeOpacity = edge.style?.opacity ?? 1;
+	const strokeLinecap = edge.style?.strokeLinecap || 'round';
+	const strokeLinejoin = edge.style?.strokeLinejoin || 'round';
 
 	const endMarkerType = edge.markerEnd === 'none' ? null : edge.markerEnd || 'arrow';
 	const startMarkerType = edge.markerStart && edge.markerStart !== 'none' ? edge.markerStart : null;
@@ -65,20 +63,22 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 			tabIndex={0}
 			aria-label={label ? `Edge: ${label}` : 'Connection'}
 		>
-			{/* Hit area */}
-			<path d={path} stroke="transparent" strokeWidth="18" fill="none" className="cursor-pointer" />
+			{/* Hit area: UI-only and explicitly marked so export can filter it. */}
+			<path d={path} stroke="transparent" strokeWidth="18" fill="none" className="cursor-pointer" data-gradiol-ui="true" />
 
-			{/* Visible edge */}
+			{/* Visible edge: keep user dash patterns in exports. */}
 			<path
 				d={path}
 				stroke={strokeColor}
 				strokeWidth={strokeWidth}
 				strokeDasharray={strokeDasharray}
-				strokeLinecap="round"
-				strokeLinejoin="round"
+				strokeOpacity={strokeOpacity}
+				strokeLinecap={strokeLinecap}
+				strokeLinejoin={strokeLinejoin}
 				fill="none"
 				markerEnd={markerEnd}
 				markerStart={markerStart}
+				data-gradiol-edge="true"
 				className={`editor-edge-line transition-colors ${edge.animated ? 'animate-[dash_1s_linear_infinite]' : ''}`}
 			/>
 
@@ -90,6 +90,7 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 						cy={source.y}
 						r={3.5}
 						className="editor-edge-endpoint fill-[var(--canvas)] stroke-[var(--accent)] cursor-crosshair"
+						data-gradiol-ui="true"
 						onMouseDown={(e) => startReconnect(e, true)}
 					/>
 					<circle
@@ -97,13 +98,14 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 						cy={target.y}
 						r={3.5}
 						className="editor-edge-endpoint fill-[var(--canvas)] stroke-[var(--accent)] cursor-crosshair"
+						data-gradiol-ui="true"
 						onMouseDown={(e) => startReconnect(e, false)}
 					/>
 				</>
 			) : null}
 
 			{isEditing ? (
-				<foreignObject x={midPoint.x - 48} y={midPoint.y - 14} width="96" height="28">
+				<foreignObject x={labelPosition.x - 48} y={labelPosition.y - 14} width="96" height="28">
 					<input
 						autoFocus
 						value={label}
@@ -118,8 +120,8 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 			) : label ? (
 				<>
 					<rect
-						x={midPoint.x - labelWidth / 2}
-						y={midPoint.y - 10}
+						x={labelPosition.x - labelWidth / 2}
+						y={labelPosition.y - 10}
 						width={labelWidth}
 						height="20"
 						rx="3"
@@ -128,8 +130,8 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 						strokeWidth="1"
 					/>
 					<text
-						x={midPoint.x}
-						y={midPoint.y}
+						x={labelPosition.x}
+						y={labelPosition.y}
 						dy="4"
 						textAnchor="middle"
 						fontSize="11"
@@ -155,10 +157,10 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 						markerUnits="strokeWidth"
 					>
 						<path
-							d={MARKER_SHAPES[endMarkerType] || MARKER_SHAPES.arrow}
-							fill={endMarkerType === 'arrowopen' ? 'none' : strokeColor}
+							d={EDGE_MARKER_SHAPES[getEdgeMarkerDefinition(endMarkerType)?.shape] || EDGE_MARKER_SHAPES.classic}
+							fill={getEdgeMarkerDefinition(endMarkerType)?.filled === false ? 'none' : strokeColor}
 							stroke={strokeColor}
-							strokeWidth={endMarkerType === 'arrowopen' ? 1.2 : 0}
+							strokeWidth={getEdgeMarkerDefinition(endMarkerType)?.filled === false ? 1.2 : 0}
 						/>
 					</marker>
 				) : null}
@@ -170,14 +172,14 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 						markerHeight="3.5"
 						refX="0"
 						refY="3.5"
-						orient="auto"
+						orient="auto-start-reverse"
 						markerUnits="strokeWidth"
 					>
 						<path
-							d={MARKER_SHAPES[startMarkerType] || MARKER_SHAPES.arrow}
-							fill={startMarkerType === 'arrowopen' ? 'none' : strokeColor}
+							d={EDGE_MARKER_SHAPES[getEdgeMarkerDefinition(startMarkerType)?.shape] || EDGE_MARKER_SHAPES.classic}
+							fill={getEdgeMarkerDefinition(startMarkerType)?.filled === false ? 'none' : strokeColor}
 							stroke={strokeColor}
-							strokeWidth={startMarkerType === 'arrowopen' ? 1.2 : 0}
+							strokeWidth={getEdgeMarkerDefinition(startMarkerType)?.filled === false ? 1.2 : 0}
 						/>
 					</marker>
 				) : null}

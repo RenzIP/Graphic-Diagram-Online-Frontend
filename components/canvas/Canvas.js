@@ -8,6 +8,7 @@ import { selectionStore } from '../../lib/stores/selection.js';
 import { getBestHandle, getBorderPoint, getHandlePoint, getNearestHandle, getNodeCenter, getShapeConnectionPoint, getSmoothPath } from '../../lib/utils/geometry.js';
 import { collaborationStore } from '../../lib/stores/collaboration.js';
 import { createNodeFromShape, getDefaultNodeSize } from '../../lib/utils/nodes.js';
+import { MAX_ZOOM, MIN_ZOOM } from '../../lib/utils/constants.js';
 import ShapeNode from '../nodes/ShapeNode.js';
 import Grid from './Grid';
 
@@ -139,7 +140,7 @@ export default function Canvas({ children, onSvgRef }) {
 			const center = { x: event.clientX - rect.left, y: event.clientY - rect.top };
 			const zoomFactor = event.deltaY > 0 ? 0.9 : 1.1;
 			canvasStore.update((t) => {
-				const newK = Math.min(Math.max(t.k * zoomFactor, 0.1), 5);
+				const newK = Math.min(Math.max(t.k * zoomFactor, MIN_ZOOM), MAX_ZOOM);
 				return { x: center.x - (center.x - t.x) * (newK / t.k), y: center.y - (center.y - t.y) * (newK / t.k), k: newK };
 			});
 		} else {
@@ -197,6 +198,7 @@ export default function Canvas({ children, onSvgRef }) {
 							d={getSmoothPath(startPos, previewTarget, previewSourceHandle, previewTargetHandle)}
 							className="editor-connection-preview pointer-events-none stroke-[var(--accent)]"
 							strokeDasharray="6 4"
+							data-gradiol-ui="true"
 							strokeLinecap="round"
 							fill="none"
 						/>

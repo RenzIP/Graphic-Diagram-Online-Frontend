@@ -15,6 +15,7 @@ import { selectionStore } from '../../lib/stores/selection.js';
 import { exportDSL, exportJPG, exportJSON, exportPNG, exportSVG, exportWebP } from '../../lib/utils/export.js';
 import { serializeToText } from '../../lib/dsl/serializer.js';
 import { alignNodes } from '../../lib/utils/layout.js';
+import { MAX_ZOOM } from '../../lib/utils/constants.js';
 
 function Icon({ path, className = 'h-4 w-4' }) {
 	return (
@@ -124,7 +125,7 @@ export default function Toolbar({ title = 'Untitled', diagramType = 'flowchart',
 				<div className="editor-control-group">
 					<IconButton title="Zoom Out" onClick={() => canvasStore.setZoom(Math.max(canvas.k - 0.25, 0.1))}><Icon path="M6 12h12" /></IconButton>
 					<button className="editor-zoom-button" onClick={() => canvasStore.setZoom(1)}>{Math.round(canvas.k * 100)}%</button>
-					<IconButton title="Zoom In" onClick={() => canvasStore.setZoom(Math.min(canvas.k + 0.25, 4))}><Icon path="M12 6v12M6 12h12" /></IconButton>
+					<IconButton title="Zoom In" onClick={() => canvasStore.setZoom(Math.min(canvas.k + 0.25, MAX_ZOOM))}><Icon path="M12 6v12M6 12h12" /></IconButton>
 				</div>
 			</div>
 

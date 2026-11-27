@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useStore } from '../../hooks/useStore.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { selectionStore } from '../../lib/stores/selection.js';
+import { EDGE_MARKER_TYPES, EDGE_TYPES, normalizeEdgeMarker } from '../../lib/utils/constants.js';
 
 function SectionTitle({ children }) {
 	return <label className="editor-section-title">{children}</label>;
@@ -223,16 +224,55 @@ export default function PropertyPanel() {
 					<div className="editor-property-stack">
 						<div className="editor-property-group">
 							<SectionTitle>Tipe edge</SectionTitle>
-							<select value={selectedEdge.type || 'default'} onChange={(e) => updateEdge('type', e.target.value)} className="editor-control mt-3">
-								<option value="default">Bezier (Smooth)</option>
-								<option value="step">Step (Orthogonal)</option>
-								<option value="straight">Straight</option>
+							<select value={selectedEdge.type || 'default'} onChange={(e) => updateEdge('type', e.target.value)} className="editor-control mt-3" aria-label="Tipe edge">
+								{EDGE_TYPES.filter((type) => !type.aliasOf).map((type) => (
+									<option key={type.id} value={type.id}>{type.name}</option>
+								))}
 							</select>
+						</div>
+						<div className="editor-property-group">
+							<SectionTitle>Routing</SectionTitle>
+							<div className="editor-slider-row">
+								<span className="editor-mini-label">Radius sudut</span>
+								<span className="editor-slider-value">{selectedEdge.cornerRadius ?? 8}</span>
+							</div>
+							<input type="range" min="0" max="40" step="1" value={selectedEdge.cornerRadius ?? 8} onChange={(e) => updateEdge('cornerRadius', +e.target.value)} className="editor-range" aria-label="Radius sudut" />
+							<div className="editor-slider-row">
+								<span className="editor-mini-label">Kelengkungan</span>
+								<span className="editor-slider-value">{selectedEdge.curvature ?? 50}</span>
+							</div>
+							<input type="range" min="0" max="100" step="1" value={selectedEdge.curvature ?? 50} onChange={(e) => updateEdge('curvature', +e.target.value)} className="editor-range" aria-label="Kelengkungan" />
+							<div className="editor-slider-row">
+								<span className="editor-mini-label">Posisi label</span>
+								<span className="editor-slider-value">{Math.round((selectedEdge.labelOffset ?? 0.5) * 100)}%</span>
+							</div>
+							<input type="range" min="0" max="100" step="1" value={Math.round((selectedEdge.labelOffset ?? 0.5) * 100)} onChange={(e) => updateEdge('labelOffset', +e.target.value / 100)} className="editor-range" aria-label="Posisi label" />
+						</div>
+						<div className="editor-property-group">
+							<SectionTitle>Ujung panah</SectionTitle>
+							<div className="editor-field-grid">
+								<div>
+									<MiniLabel>Awal</MiniLabel>
+									<select value={normalizeEdgeMarker(selectedEdge.markerStart || 'none')} onChange={(e) => updateEdge('markerStart', e.target.value)} className="editor-control mt-3" aria-label="Marker awal">
+										{EDGE_MARKER_TYPES.map((marker) => (
+											<option key={marker.id} value={marker.id}>{marker.name}</option>
+										))}
+									</select>
+								</div>
+								<div>
+									<MiniLabel>Akhir</MiniLabel>
+									<select value={normalizeEdgeMarker(selectedEdge.markerEnd || 'arrow')} onChange={(e) => updateEdge('markerEnd', e.target.value)} className="editor-control mt-3" aria-label="Marker akhir">
+										{EDGE_MARKER_TYPES.map((marker) => (
+											<option key={marker.id} value={marker.id}>{marker.name}</option>
+										))}
+									</select>
+								</div>
+							</div>
 						</div>
 						<div className="editor-property-group">
 							<SectionTitle>Warna garis</SectionTitle>
 							<div className="editor-color-field mt-3">
-								<input type="color" value={selectedEdge.style?.stroke || '#64748b'} onChange={(e) => updateEdgeStyle('stroke', e.target.value)} className="editor-color-swatch" />
+								<input type="color" value={selectedEdge.style?.stroke || '#64748b'} onChange={(e) => updateEdgeStyle('stroke', e.target.value)} className="editor-color-swatch" aria-label="Warna garis edge" />
 								<div className="editor-color-copy">
 									<div className="editor-control-value">{selectedEdge.style?.stroke || '#64748b'}</div>
 									<MiniLabel>Warna garis edge</MiniLabel>
@@ -242,18 +282,42 @@ export default function PropertyPanel() {
 						<div className="editor-field-grid">
 							<div>
 								<SectionTitle>Ketebalan garis</SectionTitle>
-								<input type="number" min="1" max="10" value={selectedEdge.style?.strokeWidth ?? 2} onChange={(e) => updateEdgeStyle('strokeWidth', +e.target.value)} className="editor-control mt-3" />
+								<input type="number" min="1" max="8" value={selectedEdge.style?.strokeWidth ?? 2} onChange={(e) => updateEdgeStyle('strokeWidth', +e.target.value)} className="editor-control mt-3" aria-label="Ketebalan garis" />
 							</div>
 							<div>
 								<SectionTitle>Gaya garis</SectionTitle>
-								<select value={selectedEdge.style?.strokeDasharray || 'none'} onChange={(e) => updateEdgeStyle('strokeDasharray', e.target.value)} className="editor-control mt-3">
+								<select value={selectedEdge.style?.strokeDasharray || 'none'} onChange={(e) => updateEdgeStyle('strokeDasharray', e.target.value)} className="editor-control mt-3" aria-label="Gaya garis">
 									<option value="none">Solid</option>
-									<option value="5,5">Dashed</option>
-									<option value="2,2">Dotted</option>
-									<option value="10,5,2,5">Dash-dot</option>
+									<option value="5,5">Putus-putus</option>
+									<option value="2,2">Titik</option>
+									<option value="10,5,2,5">Putus-titik</option>
 								</select>
 							</div>
 						</div>
+						<div className="editor-slider-row">
+							<span className="editor-mini-label">Opasitas garis</span>
+							<span className="editor-slider-value">{Math.round((selectedEdge.style?.opacity ?? 1) * 100)}%</span>
+						</div>
+						<input type="range" min="0" max="100" step="1" value={Math.round((selectedEdge.style?.opacity ?? 1) * 100)} onChange={(e) => updateEdgeStyle('opacity', +e.target.value / 100)} className="editor-range" aria-label="Opasitas garis" />
+						<div className="editor-field-grid">
+							<div>
+								<MiniLabel>Ujung garis</MiniLabel>
+								<select value={selectedEdge.style?.strokeLinecap || 'round'} onChange={(e) => updateEdgeStyle('strokeLinecap', e.target.value)} className="editor-control mt-3" aria-label="Ujung garis">
+									<option value="round">Bulat</option>
+									<option value="butt">Rata</option>
+									<option value="square">Kotak</option>
+								</select>
+							</div>
+							<div>
+								<MiniLabel>Sambungan</MiniLabel>
+								<select value={selectedEdge.style?.strokeLinejoin || 'round'} onChange={(e) => updateEdgeStyle('strokeLinejoin', e.target.value)} className="editor-control mt-3" aria-label="Sambungan garis">
+									<option value="round">Bulat</option>
+									<option value="miter">Tajam</option>
+									<option value="bevel">Miring</option>
+								</select>
+							</div>
+						</div>
+						<button className="editor-emphasis-button" onClick={() => documentStore.clearEdgeFields(selectedEdgeId, ['waypoints', 'waypoint'])} aria-label="Reset rute">Reset rute</button>
 						<label className="editor-check-row is-boxed is-switch"><span>Garis bergerak</span><input type="checkbox" checked={!!selectedEdge.animated} onChange={(e) => updateEdge('animated', e.target.checked)} className="editor-checkbox is-switch" /></label>
 					</div>
 				</div>
