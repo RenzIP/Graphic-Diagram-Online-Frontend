@@ -197,6 +197,7 @@ export default function PropertyPanel() {
 					) : activeTab === 'arrange' ? (
 						<NodeArrangeSection
 							nodes={nodes}
+							selectedNodeId={selection.nodes[0]}
 							sharedTop={sharedTop}
 							applyNodePatch={applyNodePatch}
 							handleAlign={handleAlign}

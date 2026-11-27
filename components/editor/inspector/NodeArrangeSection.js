@@ -1,9 +1,10 @@
 'use client';
 
+import { documentStore } from '../../../lib/stores/document.js';
 import { MIXED, sharedValue } from '../../../lib/utils/nodeStyle.js';
 import { MiniLabel, SharedNumber, SharedToggle } from './sharedControls.js';
 
-export default function NodeArrangeSection({ nodes, sharedTop, applyNodePatch, handleAlign, handleDistribute }) {
+export default function NodeArrangeSection({ nodes, selectedNodeId, sharedTop, applyNodePatch, handleAlign, handleDistribute }) {
 	const sharedX = sharedValue(nodes.map((node) => Math.round(node.position.x)));
 	const sharedY = sharedValue(nodes.map((node) => Math.round(node.position.y)));
 	return (
@@ -29,6 +30,10 @@ export default function NodeArrangeSection({ nodes, sharedTop, applyNodePatch, h
 					<button className="editor-secondary-action" disabled={nodes.length < 3} onClick={() => handleDistribute('horizontal')} aria-label="Distribusi horizontal">Horizontal</button>
 					<button className="editor-secondary-action" disabled={nodes.length < 3} onClick={() => handleDistribute('vertical')} aria-label="Distribusi vertikal">Vertikal</button>
 				</div>
+			</div>
+			<div className="editor-action-grid">
+				<button className="editor-secondary-action" onClick={() => documentStore.moveNodeOrder(selectedNodeId, 'front')}>Bawa ke depan</button>
+				<button className="editor-secondary-action" onClick={() => documentStore.moveNodeOrder(selectedNodeId, 'back')}>Kirim ke belakang</button>
 			</div>
 			<SharedToggle label="Kunci posisi" checked={sharedTop('locked') === true} mixed={sharedTop('locked') === MIXED} onChange={(value) => applyNodePatch({ top: { locked: value } })} />
 		</div>
