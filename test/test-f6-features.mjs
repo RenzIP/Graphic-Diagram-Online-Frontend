@@ -142,12 +142,19 @@ console.log('F6 commands share the registry and are gated honestly');
 	assert(new Set(COMMANDS.map((c) => c.shortcut).filter(Boolean)).size === COMMANDS.map((c) => c.shortcut).filter(Boolean).length, 'registry shortcuts stay unique');
 }
 
-console.log('F6 print and presentation are wired without a PDF dependency');
+// The F6 decision was "print via the browser dialog, no PDF library". The final
+// P7 spec supersedes only the last point: jspdf now powers a SEPARATE direct PDF
+// download. This assertion was updated (not removed or weakened) to guard both
+// truths; the print/presentation assertions below remain byte-identical.
+console.log('F6 print and presentation keep the browser print pipeline');
 {
 	assert(css.includes('@media print') && css.includes(".editor-root .editor-canvas-surface [data-gradiol-ui='true']"), 'print stylesheet hides canvas chrome');
 	assert(css.includes('.editor-root.is-presentation .editor-toolbar-shell'), 'presentation hides the toolbar');
 	assert(toolbar.includes('printDiagram: () => window.print()'), 'print uses the browser print pipeline');
-	assert(!/jspdf/i.test(readFileSync(new URL('package.json', root), 'utf8')), 'no PDF library was added');
+	const manifest = readFileSync(new URL('package.json', root), 'utf8');
+	assert(/"jspdf"\s*:\s*"\d+\.\d+\.\d+"/.test(manifest), 'P7 pins jspdf to an exact version');
+	assert(exportSource.includes('exportPDF') && /import\(['"]jspdf['"]\)/.test(exportSource), 'pdf download is a separate export path, not the print action');
+	assert(!/window\.print\(\)/.test(exportSource), 'the PDF exporter never hijacks the print dialog');
 }
 
 console.log(`\n=== ${passed} passed, ${failed} failed ===`);

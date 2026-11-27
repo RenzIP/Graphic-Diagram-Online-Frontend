@@ -1,0 +1,62 @@
+{
+  "total": 11,
+  "passed": 11,
+  "failed": 0,
+  "checks": [
+    {
+      "id": "p7.export.demo-has-nodes",
+      "status": "pass",
+      "detail": "7 nodes"
+    },
+    {
+      "id": "p7.export.pdf-card",
+      "status": "pass",
+      "detail": "editor-export-format-png,editor-export-format-jpg,editor-export-format-webp,editor-export-format-svg,editor-export-format-pdf,editor-export-format-json,editor-export-format-dsl"
+    },
+    {
+      "id": "p7.export.option-controls",
+      "status": "pass",
+      "detail": "scale/background/margin present"
+    },
+    {
+      "id": "p7.export.options-selected",
+      "status": "pass",
+      "detail": "1x / white / 12px"
+    },
+    {
+      "id": "p7.export.pdf-direct-download",
+      "status": "pass",
+      "detail": "Untitled Diagram.pdf / %PDF-"
+    },
+    {
+      "id": "p7.export.selection-toggle-enabled",
+      "status": "pass",
+      "detail": "selection is available after clicking a node"
+    },
+    {
+      "id": "p7.export.selection-toggle-checked",
+      "status": "pass",
+      "detail": "selection-only enabled"
+    },
+    {
+      "id": "p7.export.pdf-selection",
+      "status": "pass",
+      "detail": "Untitled Diagram-seleksi.pdf / %PDF-"
+    },
+    {
+      "id": "p7.export.copy-image",
+      "status": "pass",
+      "detail": "image/png"
+    },
+    {
+      "id": "p7.export.print-still-dialog",
+      "status": "pass",
+      "detail": "print command invoked once"
+    },
+    {
+      "id": "p7.no-page-errors",
+      "status": "pass",
+      "detail": "none"
+    }
+  ]
+}

@@ -583,7 +583,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## P6/d — Penutupan matriks kontrol F5/F6 (selesai)
 
-- **Commit:** P6/d (hash dicatat setelah commit).
+- **Commit:** P6/d `9b416a8`.
 - **File diubah:** `CONTROLS.md`, `PROGRESS.md`.
 - **Akar masalah:** baris matriks untuk auto-layout, tabel/kontainer, galeri template, dan tema masih bertanda **teruji sebagian** walaupun P6/a–P6/c sudah membuktikannya; sebaliknya interaksi minimap keliru ditargetkan P6, padahal spesifikasi final menempatkannya di P7.
 - **Perbaikan:** ringkasan status P6 ditambahkan dengan angka test nyata. Baris toolbar auto-layout, `arrange.autoLayout`, `file.templates`, inspector objek/tabel, tema kanvas/galeri, dan entri galeri dinaikkan menjadi **berfungsi** hanya jika ada bukti. Minimap tetap tampilan **berfungsi** tetapi interaksi **belum ada** dan diperbaiki menjadi target P7. Baris yang masih belum dibuktikan sengaja tidak dinaikkan. Bagian "Langkah berikutnya" kini merangkum P6 dan menyerahkan sisa item ke P7/P11.
@@ -594,3 +594,25 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   3. Pastikan baris minimap interaktif, PDF unduhan langsung, presentasi, cari, palette, dan cheat sheet tetap **belum ada** (P7).
   4. Pastikan tidak ada angka atau status yang diubah tanpa bukti test di direktori `test/` dan `e2e/`.
 - **Langkah berikutnya:** P7 — pasang `jspdf` versi eksak untuk unduhan PDF langsung (item "Cetak" tetap memanggil dialog cetak), lalu minimap interaktif, presentasi, cari `Ctrl+F`, palette `Ctrl+K`, dan cheat sheet `?`; gerbang penuh diulang per commit.
+
+---
+
+## P7/a — Unduh PDF langsung via jspdf, opsi ekspor, salin gambar (selesai)
+
+- **Commit:** P7/a (hash dicatat setelah commit).
+- **File diubah:** `package.json`, `package-lock.json`, `lib/utils/export.js`, `components/editor/Toolbar.js`, `app/globals.css`, `test/test-f6-features.mjs` (satu asersi usang diperbarui sesuai persetujuan pengguna), `test/test-p7-export.mjs` (baru), `e2e/p7-export.mjs` (baru), `e2e/p7-export-results.json` (baru), `PROGRESS.md`.
+- **Keputusan & supersesi:** spesifikasi final P7 menggantikan keputusan F6 lama ("cetak saja, tanpa pustaka PDF"). Sesuai persetujuan, hanya baris `no PDF library was added` di `test-f6-features.mjs` yang diperbarui menjadi penjaga yang lebih ketat: `jspdf` ter-pin eksak dan PDF memakai jalur `exportPDF`, sementara seluruh asersi cetak/presentasi lama tetap utuh. Berkas `Cetak / Simpan sebagai PDF` masih memanggil `window.print()`, bukan unduhan.
+- **Dependency:** `jspdf@4.2.1` (lisensi MIT, dicek dari `node_modules/jspdf/package.json`) ter-pin eksak tanpa `^`/`~`, dimuat malas lewat `import('jspdf')` hanya saat PDF diminta. `dagre@0.8.5` tidak berubah. Tidak ada dependency lain.
+- **Akar masalah:** ekspor PNG/JPG/WebP/SVG menghardcode skala 2x dan margin 40px, tidak ada opsi latar/margin, tidak ada kartu PDF, dan "Salin sebagai gambar" belum ada. Menu `Cetak` sebelumnya satu-satunya jalur PDF.
+- **Perbaikan:** `export.js` kini menerima opsi `{scale:1|2|3, background:null|#ffffff, margin:0..200}` dengan default yang persis sama seperti perilaku lama; JPG tetap selalu komposit putih. `exportPDF` merasterisasi SVG ke PNG lalu memakai `jsPDF` (satuan pt, 96px→72pt, orientasi mengikuti dokumen) dan `doc.save()`. `copyImageToClipboard` memakai `ClipboardItem` dan mengembalikan `false` plus toast jujur bila browser tidak mendukung. Toolbar menambah kartu `pdf`, kontrol skala/latar/margin dengan `data-testid`, tombol salin gambar, dan meneruskan `filter` ekspor seleksi ke semua format. Semua selector lama (`filterExportSelection(clone, selection)`, `data-gradiol-ui="true"`, marker node/edge, garis putus user) tetap ada.
+- **Gerbang:** `node --test test/test-p7-export.mjs` → **22/0**; `node --test test/test-f6-features.mjs` → **43/0**; `node --test test/*.mjs` → **45 file lulus, 0 gagal**; `npm run lint` → 0 error, 1 warning lama `postcss.config.mjs`; `npm run build` → sukses; `E2E_STRICT=1 node e2e/run-all.mjs` → seluruh browser test lulus termasuk P7-export **11/0**; `E2E_BACKEND=1 node e2e/run-all.mjs` → semua lulus + `backend-real` 12/0; `go test ./...` → lulus. Tidak ada perubahan backend/skema; `pg_dump` belum diperlukan.
+- **Cara uji manual 3-5 langkah:**
+  1. Buka **Ekspor Diagram**: kartu PNG/JPG/WebP/SVG/**PDF**/JSON/DSL tampil, plus kontrol Skala 1x/2x/3x, Latar Transparan/Putih, dan Margin.
+  2. Pilih 1x + Putih + margin 12, klik **PDF**: berkas `.pdf` terunduh langsung dan valid (`%PDF-`), tanpa dialog cetak.
+  3. Pilih satu node, centang **Hanya objek terpilih**, klik **PDF** lagi: berkas `-seleksi.pdf` terunduh.
+  4. Klik **Salin sebagai gambar**: toast sukses dan clipboard berisi `image/png`; pada browser tanpa dukungan muncul alasan, bukan tombol mati.
+  5. Buka **Berkas → Cetak / Simpan sebagai PDF**: dialog cetak browser tetap muncul, bukan unduhan PDF.
+- **Langkah berikutnya:** P7/b — buktikan impor Mermaid/.drawio lewat browser dan laporkan cakupan bentuk yang didukung/tidak; lalu P7/c minimap interaktif, presentasi, cari, palette, cheat sheet, layar penuh, dan status bar."})
+
+Sorry, I can't respond to this question.
+

@@ -54,7 +54,7 @@ import {
 import { ARRANGE_TOOLBAR_COMMANDS, getCommand, runCommand } from '../../lib/editor/commands.js';
 import { arrowStep, FOCUSABLE_BUTTON_SELECTOR, nextArrowIndex } from '../../lib/editor/keyboardNav.js';
 import { CLIPBOARD_KEY, readClipboard } from '../../lib/utils/clipboard.js';
-import { exportDSL, exportJPG, exportJSON, exportPNG, exportSVG, exportWebP } from '../../lib/utils/export.js';
+import { copyImageToClipboard, exportDSL, exportJPG, exportJSON, exportPDF, exportPNG, exportSVG, exportWebP } from '../../lib/utils/export.js';
 import { serializeToText } from '../../lib/dsl/serializer.js';
 import { EDGE_TYPES, MAX_ZOOM, MIN_ZOOM, NODE_PALETTE } from '../../lib/utils/constants.js';
 import { AUTO_LAYOUT_TYPES } from '../../lib/utils/autoLayout.js';
@@ -131,6 +131,10 @@ export default function Toolbar({
 	const [showForeignImportModal, setShowForeignImportModal] = useState(false);
 	const [showFind, setShowFind] = useState(false);
 	const [exportSelectionOnly, setExportSelectionOnly] = useState(false);
+	// Export options are local UI state; they are never written to the document.
+	const [exportScale, setExportScale] = useState(2);
+	const [exportBackground, setExportBackground] = useState('transparent');
+	const [exportMargin, setExportMargin] = useState(40);
 	const [showCommandPalette, setShowCommandPalette] = useState(false);
 	const [showShortcutSheet, setShowShortcutSheet] = useState(false);
 	const [isFullscreen, setIsFullscreen] = useState(false);
@@ -234,13 +238,32 @@ export default function Toolbar({
 		const filter = subset ? subset.selection : null;
 		const suffix = subset ? '-seleksi' : '';
 		const fileTitle = `${titleInput || title}${suffix}`;
-		if (format === 'png' && svgRef) exportPNG(svgRef, state, `${fileTitle}.png`, filter);
-		if (format === 'jpg' && svgRef) exportJPG(svgRef, state, `${fileTitle}.jpg`, filter);
-		if (format === 'webp' && svgRef) exportWebP(svgRef, state, `${fileTitle}.webp`, filter);
-		if (format === 'svg' && svgRef) exportSVG(svgRef, state, `${fileTitle}.svg`, filter);
+		const options = { scale: exportScale, background: exportBackground, margin: exportMargin };
+		if (format === 'png' && svgRef) exportPNG(svgRef, state, `${fileTitle}.png`, filter, options);
+		if (format === 'jpg' && svgRef) exportJPG(svgRef, state, `${fileTitle}.jpg`, filter, options);
+		if (format === 'webp' && svgRef) exportWebP(svgRef, state, `${fileTitle}.webp`, filter, options);
+		if (format === 'svg' && svgRef) exportSVG(svgRef, state, `${fileTitle}.svg`, filter, options);
+		// Direct download via jspdf. The Berkas → Cetak command remains window.print().
+		if (format === 'pdf' && svgRef) exportPDF(svgRef, state, `${fileTitle}.pdf`, filter, options);
 		if (format === 'json') exportJSON(state, `${fileTitle}.json`);
 		if (format === 'dsl') exportDSL(serializeToText(state, diagramType, fileTitle), `${fileTitle}.dsl`);
 		setShowExportModal(false);
+	}
+
+	async function handleCopyImage() {
+		if (!svgRef) return;
+		const full = documentStore.get();
+		const subset = exportSelectionOnly ? selectionExportState(full, selection) : null;
+		const ok = await copyImageToClipboard(
+			svgRef,
+			subset ? subset.state : full,
+			subset ? subset.selection : null,
+			{ scale: exportScale, background: exportBackground, margin: exportMargin }
+		);
+		window.__gradiol_toast?.(
+			ok ? 'Gambar disalin ke clipboard' : 'Clipboard gambar tidak didukung browser ini',
+			ok ? 'success' : 'error'
+		);
 	}
 
 	function fitNodes(nodes, edges = []) {
@@ -695,22 +718,85 @@ export default function Toolbar({
 			<ContextMenu menu={contextMenu} context={context} onClose={() => setContextMenu(null)} />
 
 			<Modal open={showExportModal} title="Ekspor Diagram" onClose={() => setShowExportModal(false)} size="md">
-				<label className="editor-export-toggle">
-					<input
-						type="checkbox"
-						checked={exportSelectionOnly}
-						onChange={(event) => setExportSelectionOnly(event.target.checked)}
-						disabled={selection.nodes.length === 0 && selection.edges.length === 0}
-					/>
-					Hanya objek terpilih ({selection.nodes.length + selection.edges.length})
-				</label>
-				<div className="editor-export-grid">
-					{['png', 'jpg', 'webp', 'svg', 'json', 'dsl'].map((format) => (
-						<button key={format} className="editor-export-card" onClick={() => handleExport(format)}>
-							<div className="editor-export-name">{format === 'dsl' ? 'Teks DSL' : format.toUpperCase()}</div>
-							<div className="editor-export-detail">Format ekspor</div>
+				<div className="editor-modal-body">
+					<label className="editor-export-toggle">
+						<input
+							type="checkbox"
+							checked={exportSelectionOnly}
+							onChange={(event) => setExportSelectionOnly(event.target.checked)}
+							disabled={selection.nodes.length === 0 && selection.edges.length === 0}
+							data-testid="editor-export-selection-only"
+						/>
+						Hanya objek terpilih ({selection.nodes.length + selection.edges.length})
+					</label>
+					<div className="editor-export-options" role="group" aria-label="Opsi ekspor">
+						<label className="editor-mini-label">
+							Skala
+							<select
+								className="field field-sm"
+								value={exportScale}
+								onChange={(event) => setExportScale(Number(event.target.value))}
+								aria-label="Skala ekspor"
+								data-testid="editor-export-scale"
+							>
+								<option value={1}>1x</option>
+								<option value={2}>2x</option>
+								<option value={3}>3x</option>
+							</select>
+						</label>
+						<label className="editor-mini-label">
+							Latar
+							<select
+								className="field field-sm"
+								value={exportBackground}
+								onChange={(event) => setExportBackground(event.target.value)}
+								aria-label="Latar ekspor"
+								data-testid="editor-export-background"
+							>
+								<option value="transparent">Transparan</option>
+								<option value="white">Putih</option>
+							</select>
+						</label>
+						<label className="editor-mini-label">
+							Margin
+							<input
+								type="number"
+								className="field field-sm"
+								min={0}
+								max={200}
+								value={exportMargin}
+								onChange={(event) => setExportMargin(Number(event.target.value))}
+								aria-label="Margin ekspor dalam piksel"
+								data-testid="editor-export-margin"
+							/>
+						</label>
+					</div>
+					<p className="editor-mini-label">Opsi berlaku untuk PNG/JPG/WebP/SVG/PDF dan tidak mengubah dokumen. JPG selalu berlatar putih.</p>
+					<div className="editor-export-grid" data-testid="editor-export-formats">
+						{['png', 'jpg', 'webp', 'svg', 'pdf', 'json', 'dsl'].map((format) => (
+							<button
+								key={format}
+								className="editor-export-card"
+								data-testid={`editor-export-format-${format}`}
+								aria-label={`Ekspor ${format.toUpperCase()}`}
+								onClick={() => handleExport(format)}
+							>
+								<div className="editor-export-name">{format === 'dsl' ? 'Teks DSL' : format.toUpperCase()}</div>
+								<div className="editor-export-detail">{format === 'pdf' ? 'Unduh PDF langsung' : 'Format ekspor'}</div>
+							</button>
+						))}
+					</div>
+					<div className="editor-modal-actions">
+						<button
+							type="button"
+							className="editor-secondary-action"
+							onClick={handleCopyImage}
+							data-testid="editor-export-copy-image"
+							aria-label="Salin diagram sebagai gambar"
+						>
+							Salin sebagai gambar
 						</button>
-					))}
+					</div>
 				</div>
 			</Modal>
 

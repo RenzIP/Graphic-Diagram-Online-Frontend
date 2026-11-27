@@ -2592,6 +2592,21 @@
 	padding: 1.5rem;
 }
 
+/* P7 export options live in the same modal; local UI state only. */
+.editor-export-options {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 0.75rem;
+}
+
+.editor-export-options .editor-mini-label {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	min-width: 6rem;
+}
+
 .editor-export-card {
 	border: 1px solid var(--border);
 	border-radius: var(--radius-md);
