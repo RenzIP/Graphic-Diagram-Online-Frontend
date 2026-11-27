@@ -1,28 +1,13 @@
 'use client';
 
 import { getShapePath } from '../../lib/utils/shapes.js';
-import { resolveNodeStyle, resolveTextDecoration, supportsNodeCornerRadius } from '../../lib/utils/nodeStyle.js';
-
-const styleMap = {
-	// Legacy keys are kept intact so colours already stored in diagrams render
-	// exactly as before. New muted palette entries only affect newly applied colours.
-	slate: { fill: '#1e293b', stroke: '#475569' },
-	red: { fill: 'rgba(127, 29, 29, 0.4)', stroke: '#ef4444' },
-	green: { fill: 'rgba(20, 83, 45, 0.4)', stroke: '#22c55e' },
-	emerald: { fill: 'rgba(6, 78, 59, 0.4)', stroke: '#10b981' },
-	amber: { fill: 'rgba(120, 53, 15, 0.4)', stroke: '#f59e0b' },
-	indigo: { fill: 'rgba(49, 46, 129, 0.4)', stroke: '#6366f1' },
-	purple: { fill: 'rgba(88, 28, 135, 0.4)', stroke: '#a855f7' },
-	cyan: { fill: 'rgba(22, 78, 99, 0.4)', stroke: '#06b6d4' },
-	pink: { fill: 'rgba(131, 24, 67, 0.4)', stroke: '#ec4899' },
-	white: { fill: '#ffffff', stroke: '#94a3b8' },
-	neutral: { fill: 'var(--surface-elevated)', stroke: 'var(--border-strong)' },
-	champagne: { fill: 'var(--node-tint-champagne)', stroke: 'var(--accent)' },
-	sage: { fill: 'var(--node-tint-sage)', stroke: 'var(--success)' },
-	brick: { fill: 'var(--node-tint-brick)', stroke: 'var(--danger)' },
-	slateblue: { fill: 'var(--node-tint-slate-blue)', stroke: 'var(--info)' },
-	ivory: { fill: 'var(--node-tint-ivory)', stroke: 'var(--text-muted)' }
-};
+import {
+	NODE_COLOR_STYLE_MAP,
+	resolveNodeStyle,
+	resolveNodeTextColor,
+	resolveTextDecoration,
+	supportsNodeCornerRadius
+} from '../../lib/utils/nodeStyle.js';
 
 // Theme defaults are injected as CSS variables by the canvas. When unset the
 // fallback is exactly the pre-F4a palette, so old diagrams render identically.
@@ -32,7 +17,7 @@ const DEFAULT_NODE_STYLE = { fill: 'var(--node-default-fill, var(--surface-eleva
 const STROKE_FIGURE_TYPES = new Set(['actor']);
 
 export default function ShapeNode({ node }) {
-	const fallback = (node.color && styleMap[node.color]) || DEFAULT_NODE_STYLE;
+	const fallback = (node.color && NODE_COLOR_STYLE_MAP[node.color]) || DEFAULT_NODE_STYLE;
 	const w = node.width || 120;
 	const h = node.height || 60;
 	const style = resolveNodeStyle(node);
@@ -45,7 +30,7 @@ export default function ShapeNode({ node }) {
 	const strokeDasharray = style.strokeDasharray || 'none';
 	const strokeLinecap = style.strokeLinecap;
 	const strokeLinejoin = style.strokeLinejoin || 'round';
-	const textColor = style.color || (node.color === 'white' ? '#1e293b' : 'var(--text)');
+	const textColor = resolveNodeTextColor(node);
 	const fontSize = style.fontSize || 14;
 	const fontFamily = style.fontFamily || 'sans-serif';
 	const fontWeight = style.fontWeight || '500';
