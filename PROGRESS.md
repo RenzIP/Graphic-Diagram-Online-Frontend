@@ -549,7 +549,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## P6/b — Kontainer/swimlane lipat dan tabel sederhana yang bisa diedit (selesai)
 
-- **Commit:** P6/b (hash dicatat setelah commit).
+- **Commit:** P6/b `ab9fca2`.
 - **File diubah:** `lib/utils/containers.js` (baru), `lib/utils/tableData.js` (baru), `components/nodes/NodeRenderer.js`, `components/nodes/ShapeNode.js`, `components/nodes/NodeItem.js`, `components/canvas/Minimap.js`, `lib/utils/edgeLabelLayout.js`, `components/editor/inspector/ObjectSection.js`, `components/editor/PropertyPanel.js`, `test/test-p6-structure.mjs` (baru), `e2e/p6-structure.mjs` (baru), `e2e/p6-structure-results.json` (baru), `PROGRESS.md`.
 - **Akar masalah:** bentuk `container`/swimlane hanya gambar, tidak bisa melipat isi; tidak ada tabel yang benar-benar bisa diisi, sehingga wireframe `wireframe-table` hanya berupa grid statis 2×2.
 - **Perbaikan:** `data.container`, `data.collapsed`, dan `data.parentId` bersifat opt-in pada `node.data`, sehingga diagram lama dengan bentuk bernama `container` tetap render identik. `getVisibleNodes` menyatukan filter `isNodeHidden` lama dengan keturunan kontainer yang dilipat (termasuk bersarang dan siklus), dan dipakai konsisten oleh kanvas, minimap, serta layout label edge. Toggle lipat pada node memakai `data-gradiol-ui="true"` dan menampilkan jumlah anggota; inspector menyediakan `Jadikan kontainer`, `Lipat isi`, dan `Induk kontainer`. Tabel `wireframe-table` kini merender sel SVG (tahan ekspor PNG/SVG/PDF) dengan default 2×2 untuk node lama; inspector mengatur baris (1–12), kolom (1–8), dan isi tiap sel. Semua perubahan lewat `documentStore` sehingga satu undo per aksi dan DSL apply/save mempertahankan field baru.
@@ -561,3 +561,20 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   4. Klik toggle `−` di sudut kontainer: node tabel hilang dari kanvas/minimap dan badge berubah menjadi `+1`; klik lagi untuk membuka.
   5. Simpan, refresh, dan terapkan DSL: status kontainer, lipatan, dan isi tabel tetap ada.
 - **Langkah berikutnya:** P6/c — perluas galeri template dan kunci tema; gerbang penuh diulang sebelum commit berikutnya.
+
+---
+
+## P6/c — Galeri template lengkap dan pratinjau tema render-only (selesai)
+
+- **Commit:** P6/c (hash dicatat setelah commit).
+- **File diubah:** `lib/utils/templates.js`, `lib/utils/templateGallery.js`, `components/editor/TemplateGalleryModal.js`, `app/globals.css`, `test/test-p6-templates.mjs` (baru), `e2e/p6-templates.mjs` (baru), `e2e/p6-templates-results.json` (baru), `PROGRESS.md`.
+- **Akar masalah:** galeri baru memuat lima template sehingga flowchart, org chart, jaringan, BPMN, dan wireframe tidak bisa dipilih dari UI; tema diagram hanya bisa diatur lewat inspector dan tidak ada pratinjau yang membuktikan tema tidak menimpa warna manual.
+- **Perbaikan:** menambahkan empat template baru (`orgchart`, `network`, `bpmn`, `wireframe`) dengan bentuk yang sudah terdaftar di registry P3; kelima id lama tidak diubah. Galeri kini menampilkan sembilan kartu (delapan sesuai spesifikasi + `usecase` lama) dengan thumbnail SVG berbasis geometri dan tombol pratinjau Quiet/Blueprint/Mono/Pastel yang menyimpan preferensi `diagramTheme`. Tema tetap hanya menyuntikkan default render `fill`/`stroke`; Quiet memakai palet lama tanpa override, dan tidak ada field gaya yang ditulis ke dokumen.
+- **Gerbang:** `node --test test/test-p6-templates.mjs` → **42/0**; `node --test test/*.mjs` → **44 file lulus, 0 gagal**; `npm run lint` → 0 error, 1 warning lama `postcss.config.mjs`; `npm run build` → sukses; `E2E_STRICT=1 node e2e/run-all.mjs` → seluruh browser test lulus termasuk P6-templates **11/0**; `E2E_BACKEND=1 node e2e/run-all.mjs` → semua lulus + `backend-real` 12/0; `go test ./...` → lulus. Tidak ada perubahan backend atau skema, jadi `pg_dump` belum diperlukan.
+- **Cara uji manual 3-5 langkah:**
+  1. Buka menu **Galeri Template**: sembilan kartu tampil dengan pratinjau, termasuk Org chart, Jaringan, BPMN, dan Wireframe.
+  2. Klik pratinjau **Blueprint**: tombol menjadi aktif dan preferensi tersimpan; node dengan warna manual tidak berubah.
+  3. Klik kartu **BPMN**: kanvas berisi task/gateway/event BPMN; `Ctrl+Z` mengembalikan dokumen semula.
+  4. Klik pratinjau **Mono**, lalu **Quiet**: status aktif berpindah dan palet lama kembali tanpa menulis gaya node.
+  5. Simpan dan refresh; buka DSL untuk memastikan template dan tema tetap sinkron tanpa field baru.
+- **Langkah berikutnya:** P6/d — tutup matriks `CONTROLS.md` untuk F5/F6 dan jalankan gerbang penuh; lalu P7 memakai `jspdf` versi eksak untuk unduhan PDF langsung.
