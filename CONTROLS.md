@@ -12,7 +12,7 @@ Status:
 
 Baseline P0: `node e2e/control-tour.mjs` → **24 lolos, 12 gagal, 2 dilewati**. Rincian mesin: `e2e/tour-results.json`. Gagal: `chrome.user-select`, `overlay.no-issue`, `legacy.zoomPercent`, `header.save-status`, `inspector.no-raw-token`, keenam dropdown menu, dan `console.no-error`. Dilewati: presence (tidak ada kolaborasi aktif) serta label `Email`/`Google atau GitHub` (dokumen demo tidak memuat keduanya); keduanya kemudian dibuktikan oleh `e2e/backend-real.mjs` terhadap dokumen nyata, bukan dengan memalsukan tur demo.
 
-Status setelah P2: tur yang sama → **36 lolos, 0 gagal, 2 dilewati** (`e2e/tour-results.json`). K1–K7 telah diperbaiki dan dibuktikan dengan `e2e/k1-sidebar.mjs` (30/0), `e2e/k2-menu.mjs` (27/0), `e2e/k3-legacy.mjs` (23/0, 1 skip presence), `e2e/k4-canvas-color.mjs` (10/0), `e2e/k5-label-overlap.mjs` (4/0), `e2e/k6-hydration.mjs` (6/0), dan `e2e/p2-shell.mjs` (21/0). Status **berfungsi** di bawah berarti kontrol terlihat dan aksinya dibuktikan oleh test browser nyata atau unit; **belum teruji** tetap dicatat apa adanya. Setelah backend development tersedia, dua skip tur demo (`header.presence`, `labels.no-overlap`) dibuktikan terpisah oleh `e2e/backend-real.mjs` → **12 lolos, 0 gagal** (`e2e/backend-real-results.json`); tur demo sendiri tetap tidak memalsukan keduanya.
+Status setelah P2: tur yang sama → **36 lolos, 0 gagal, 2 dilewati** (`e2e/tour-results.json`). K1–K7 telah diperbaiki dan dibuktikan dengan `e2e/k1-sidebar.mjs` (30/0), `e2e/k2-menu.mjs` (27/0), `e2e/k3-legacy.mjs` (23/0, 1 skip presence), `e2e/k4-canvas-color.mjs` (10/0), `e2e/k5-label-overlap.mjs` (4/0), `e2e/k6-hydration.mjs` (6/0), dan `e2e/p2-shell.mjs` (21/0). Status **berfungsi** di bawah berarti kontrol terlihat dan aksinya dibuktikan oleh test browser nyata atau unit; **belum teruji** tetap dicatat apa adanya. Setelah backend development tersedia, dua skip tur demo (`header.presence`, `labels.no-overlap`) dibuktikan terpisah oleh `e2e/backend-real.mjs` → **12 lolos, 0 gagal** (`e2e/backend-real-results.json`); tur demo sendiri tetap tidak memalsukan keduanya. Status setelah P3: registry 215 tipe divakum (`test-p3-shape-registry.mjs`, 33/0), pencarian kategori dan aksi panel dibuktikan `test-p3-shape-panel.mjs` serta `e2e/p3-shape-library.mjs` (12/0).
 
 ## 1. Menu bar
 
@@ -100,11 +100,11 @@ Sumber: `components/editor/Toolbar.js:411-631`. `IconButton` (:70-82) sudah memb
 | data-testid (target) | Lokasi | Perilaku | Test e2e | Status |
 |---|---|---|---|---|
 | `editor-shape-panel` | `Sidebar.js:343` | Container panel bentuk | `sidebar.non-empty-library` | **lolos baseline** |
-| `editor-shape-search` | `Sidebar.js:350` | Cari bentuk; shortcut `/` | tur sidebar P2 | teruji sebagian |
+| `editor-shape-search` | `Sidebar.js` | Cari bentuk (label, id, sinonim Inggris/Indonesia, nama kategori); shortcut `/` | `test-p3-shape-panel.mjs`, `p3-shape-library.mjs` (12/0) | **berfungsi** (P3: Organisasi/jaringan/Mind Map/BPMN memfilter pustaka) |
 | `editor-scratchpad-capture`, `editor-scratchpad-item-{n}`, `editor-scratchpad-remove-{n}` | `ShapeScratchpad.js:10-34` | Tambah/pakai/hapus salinan node | tur sidebar P2 | teruji sebagian |
 | `editor-recent-clear`, `editor-shape-recent-{type}`, `editor-shape-favorite-{type}` | `Sidebar.js:361-384` | Recent/favorit lokal | tur sidebar P2 | teruji sebagian |
 | `editor-shape-category-{key}` | `Sidebar.js:390-447` | Accordion 12 kategori + Alat + Dalam diagram ini; jumlah header = item tampil | `sidebar.category.*`, `k1-sidebar.mjs` | **berfungsi** (K1; 30/30) |
-| `editor-shape-{type}` | `Sidebar.js:181-191` | Klik menaruh shape di tengah viewport; drag ke kanvas | `sidebar.category.*` | teruji sebagian |
+| `editor-shape-{type}` | `Sidebar.js`, `Canvas.js` | Klik menaruh shape di tengah viewport; drag ke kanvas dengan pratinjau ukuran asli | `test-p3-shape-panel.mjs`, `p3-shape-library.mjs` (12/0), `k1-sidebar.mjs` (30/0) | **berfungsi** (P3: lifeline 60×140 di tengah viewport, pratinjau SVG sendiri) |
 | `editor-shapes-more`, `editor-library-toggle-{key}`, `editor-modal-close` | `Sidebar.js:449-463`, `ui/Modal.js:35` | Dialog pustaka tambahan dan pilihan kategori | tur sidebar P2 | teruji sebagian |
 
 ## 4. Inspector
@@ -141,4 +141,4 @@ Sumber: `components/editor/Toolbar.js:411-631`. `IconButton` (:70-82) sudah memb
 
 1. P1 selesai: K1–K7 diperbaiki, test browser nyata K1–K6 lulus, tur kontrol 36/0/2.
 2. P2 selesai: kerangka draw.io (header dua baris, toolbar, menu, status bar, dock DSL, panel bentuk/format, command palette, context menu) diverifikasi di `e2e/p2-shell.mjs`.
-3. P3/P4: verifikasi pustaka shape dan interaksi kanvas terhadap baris yang masih **teruji sebagian**; P11: tutup item `belum ada` dan pastikan seluruh baris berstatus **berfungsi** sebelum dinyatakan selesai. Kolaborasi dua tab tetap **belum teruji** sampai backend/Docker tersedia.
+3. P3 selesai: pustaka shape, registry, pencarian, klik-tengah-viewport, dan pratinjau drag dibuktikan di `test-p3-*.mjs` dan `e2e/p3-shape-library.mjs`. P4: verifikasi interaksi kanvas terhadap baris yang masih **teruji sebagian**; P11: tutup item `belum ada` dan pastikan seluruh baris berstatus **berfungsi** sebelum dinyatakan selesai. Kolaborasi dua tab sudah **berfungsi** pada backend development (`backend-real.mjs`, 12/0), bukan pada tur demo.

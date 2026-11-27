@@ -7,42 +7,30 @@ import { documentStore } from '../../lib/stores/document.js';
 import { selectionStore } from '../../lib/stores/selection.js';
 import { canvasStore } from '../../lib/stores/canvas.js';
 import { createNodeFromShape, getDefaultNodeSize } from '../../lib/utils/nodes.js';
-import { EXTRA_ICON_PATHS, EXTRA_LABELS, SHAPE_ALIASES } from '../../lib/utils/shapeRegistry.js';
+import { EXTRA_LABELS, SHAPE_ALIASES, SHAPE_ICON_PATHS } from '../../lib/utils/shapeRegistry.js';
 import { DEFAULT_UI_PREFERENCES, getUIPreference, writeUIPreferences } from '../../lib/editor/uiPreferences.js';
 import { applyDefaultNodeStyle } from '../../lib/editor/stylePresets.js';
 import {
 	buildScratchpadEntry,
 	buildShapeDragPayload,
 	deriveDiagramShapes,
-	filterShapeCategories,
 	getViewportCenterPoint,
 	matchesShapeQuery,
 	normalizeScratchpad,
 	normalizeShapeTypes,
 	pushRecentShape,
+	resolveCategorySearch,
 	restoreScratchpadNode,
 	selectCategoryShapes,
+	SHAPE_CATEGORY_NAMES,
 	SHAPE_CATEGORY_ORDER,
 	toggleExpanded,
 	toggleFavoriteShape,
-	toggleLibrary
+	toggleLibrary,
+	visibleCategoriesForQuery
 } from '../../lib/editor/shapeLibrary.js';
 import Modal from '../ui/Modal.js';
 import ShapeScratchpad from './ShapeScratchpad.js';
-
-const CATEGORY_NAMES = {
-	general: 'Dasar',
-	flowchart: 'Flowchart',
-	arrows: 'Konektor',
-	uml: 'UML / Class / Sequence',
-	erd: 'Entity Relation',
-	bpmn: 'BPMN 2.0',
-	network: 'Cloud / Jaringan',
-	wireframe: 'Wireframe / Mockup',
-	org: 'Organisasi',
-	mindmap: 'Mind map',
-	sticky: 'Catatan tempel'
-};
 
 /* Display-only labels. Shape types and stored node labels are left untouched. */
 const SHAPE_LABELS = {
@@ -108,7 +96,7 @@ const SHAPE_BY_TYPE = new Map(ALL_SHAPE_LIST.map((shape) => [shape.type, shape])
 const VALID_SHAPE_TYPES = new Set(SHAPE_BY_TYPE.keys());
 const typeLabel = (type) => displayLabel(SHAPE_LABEL_BY_TYPE.get(type) ?? type);
 
-/* One monochrome 22px icon family drawn locally as SVG paths. */
+/* Legacy icon defaults; SHAPE_ICON_PATHS below is the single source of truth. */
 const SHAPE_ICONS = {
 	process: 'M4 6h16v12H4z',
 	rounded: 'M8 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z',
@@ -161,9 +149,9 @@ Object.assign(SHAPE_ICONS, {
 	database: SHAPE_ICONS.cylinder
 });
 
-// F2a icons are local 24px paths from the additive registry, never glyphs
-// copied from a vendor set.
-Object.assign(SHAPE_ICONS, EXTRA_ICON_PATHS);
+// One explicit icon table for every registered type. The pure registry also
+// covers input-output/interface, which previously fell back to a rectangle.
+Object.assign(SHAPE_ICONS, SHAPE_ICON_PATHS);
 
 function ShapeIcon({ type }) {
 	return (
@@ -233,11 +221,16 @@ export default function EditorSidebar({ diagramType = 'flowchart', onKeyDown }) 
 
 	const categoryKeys = useMemo(() => SHAPE_CATEGORY_ORDER.filter((key) => Array.isArray(ALL_SHAPE_REGISTRIES[key])), []);
 	const matchesShape = (shape, needle) => matchesShapeQuery(shape, needle, SHAPE_ALIASES, (item) => item.label, (item) => displayLabel(item.label));
+	// A query that names a library shows that whole library; other queries keep
+	// the existing label/id/synonym filtering unchanged.
+	const namedCategories = useMemo(() => resolveCategorySearch(searchQuery), [searchQuery]);
 	const categoryShapes = useMemo(() => Object.fromEntries(categoryKeys.map((key) => [
 		key,
-		selectCategoryShapes(ALL_SHAPE_REGISTRIES, key, searchQuery, SHAPE_ALIASES, (item) => item.label, (item) => displayLabel(item.label))
-	])), [categoryKeys, searchQuery]);
-	const visibleKeys = useMemo(() => filterShapeCategories(categoryKeys, ALL_SHAPE_REGISTRIES, searchQuery, matchesShape), [categoryKeys, searchQuery]);
+		namedCategories?.includes(key)
+			? ALL_SHAPE_REGISTRIES[key]
+			: selectCategoryShapes(ALL_SHAPE_REGISTRIES, key, searchQuery, SHAPE_ALIASES, (item) => item.label, (item) => displayLabel(item.label))
+	])), [categoryKeys, searchQuery, namedCategories]);
+	const visibleKeys = useMemo(() => visibleCategoriesForQuery(categoryKeys, ALL_SHAPE_REGISTRIES, searchQuery, matchesShape), [categoryKeys, searchQuery]);
 	// toggleLibrary stores the visible keys: null means all categories are visible.
 	const libraryKeys = activeLibraries == null ? categoryKeys : categoryKeys.filter((key) => activeLibraries.includes(key));
 	const diagramShapes = useMemo(() => deriveDiagramShapes(doc.nodes, typeLabel), [doc.nodes]);
@@ -284,7 +277,9 @@ export default function EditorSidebar({ diagramType = 'flowchart', onKeyDown }) 
 		if (!svg || typeof svg.getBoundingClientRect !== 'function') return null;
 		const rect = svg.getBoundingClientRect();
 		if (!rect.width || !rect.height) return null;
-		return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+		// canvasStore's pan is SVG-local (Canvas.screenToSvg subtracts rect.left/top),
+		// so the viewport origin here must be the SVG origin, not the page origin.
+		return { left: 0, top: 0, width: rect.width, height: rect.height };
 	}
 
 	function centerPointFor(type) {
@@ -438,7 +433,7 @@ export default function EditorSidebar({ diagramType = 'flowchart', onKeyDown }) 
 				{libraryKeys.map((catKey) => (
 					<div key={catKey} className="editor-category">
 						<button className="editor-category-button" data-testid={`editor-shape-category-${catKey}`} onClick={() => toggleCategory(catKey)} aria-expanded={Boolean(expanded[catKey])}>
-							<span>{CATEGORY_NAMES[catKey] || catKey} <span className="editor-category-count tabular-nums">{categoryShapes[catKey].length}</span></span>
+							<span>{SHAPE_CATEGORY_NAMES[catKey] || catKey} <span className="editor-category-count tabular-nums">{categoryShapes[catKey].length}</span></span>
 							<svg className={`editor-chevron ${expanded[catKey] ? 'is-open' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
 								<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="m6 9 6 6 6-6" />
 							</svg>
@@ -469,7 +464,7 @@ export default function EditorSidebar({ diagramType = 'flowchart', onKeyDown }) 
 					{categoryKeys.map((key) => (
 						<label key={key} className="editor-library-row">
 							<input type="checkbox" checked={activeLibraries == null || activeLibraries.includes(key)} onChange={(event) => setLibraryVisible(key, event.target.checked)} />
-							<span>{CATEGORY_NAMES[key] || key}</span>
+							<span>{SHAPE_CATEGORY_NAMES[key] || key}</span>
 							<span className="editor-category-count tabular-nums">{ALL_SHAPE_REGISTRIES[key].length}</span>
 						</label>
 					))}

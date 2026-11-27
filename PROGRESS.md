@@ -398,7 +398,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## P3/a - Registry lengkap: path, ikon, ukuran, perimeter, tanpa fallback kotak (selesai)
 
-- **Commit:** hash dicatat pada commit dokumentasi lanjutan.
+- **Commit:** `1849271`.
 - **File diubah:** `lib/utils/shapeRegistry.js`, `lib/utils/nodes.js`, `lib/utils/shapeCatalog.js` (baru), `test/test-p3-shape-registry.mjs` (baru), `PROGRESS.md`.
 - **Akar masalah:** audit terhadap 215 tipe terdaftar menemukan `input-output` dan `interface` tidak punya ikon eksplisit sehingga `Sidebar` diam-diam menggambar kotak; 36 tipe lama bergantung pada ukuran generik 120×60; tidak ada uji Node yang menyapu seluruh registry; lookup ketat untuk tipe tidak dikenal tidak tersedia.
 - **Perbaikan:** tabel ikon eksplisit (`LEGACY_ICON_PATHS`/`SHAPE_ICON_PATHS`/`getShapeIconPath`) kini mencakup semua 215 tipe, termasuk `input-output` dan `interface`. Semua ukuran default dibuat eksplisit (`LEGACY_SHAPE_SIZES` + `EXPLICIT_NODE_SIZES`) dengan nilai lama tidak berubah. `shapeCatalog.js` menyediakan `getRegisteredShapePath` yang mengembalikan `null` untuk id tidak terdaftar; renderer lama `getShapePath` sengaja mempertahankan kotak aman untuk dokumen lama, tetapi tidak ada tipe terdaftar yang jatuh ke fallback itu. Uji baru menyapu semua kategori, kuota, 48 id lama, lifeline (path garis 60×140, bukan kotak), awan generik, 26/40 marker BPMN, dan ketiadaan logo vendor.
