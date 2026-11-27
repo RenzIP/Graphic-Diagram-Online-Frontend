@@ -566,7 +566,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## P6/c — Galeri template lengkap dan pratinjau tema render-only (selesai)
 
-- **Commit:** P6/c (hash dicatat setelah commit).
+- **Commit:** P6/c `b9f56dd`.
 - **File diubah:** `lib/utils/templates.js`, `lib/utils/templateGallery.js`, `components/editor/TemplateGalleryModal.js`, `app/globals.css`, `test/test-p6-templates.mjs` (baru), `e2e/p6-templates.mjs` (baru), `e2e/p6-templates-results.json` (baru), `PROGRESS.md`.
 - **Akar masalah:** galeri baru memuat lima template sehingga flowchart, org chart, jaringan, BPMN, dan wireframe tidak bisa dipilih dari UI; tema diagram hanya bisa diatur lewat inspector dan tidak ada pratinjau yang membuktikan tema tidak menimpa warna manual.
 - **Perbaikan:** menambahkan empat template baru (`orgchart`, `network`, `bpmn`, `wireframe`) dengan bentuk yang sudah terdaftar di registry P3; kelima id lama tidak diubah. Galeri kini menampilkan sembilan kartu (delapan sesuai spesifikasi + `usecase` lama) dengan thumbnail SVG berbasis geometri dan tombol pratinjau Quiet/Blueprint/Mono/Pastel yang menyimpan preferensi `diagramTheme`. Tema tetap hanya menyuntikkan default render `fill`/`stroke`; Quiet memakai palet lama tanpa override, dan tidak ada field gaya yang ditulis ke dokumen.
@@ -578,3 +578,19 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   4. Klik pratinjau **Mono**, lalu **Quiet**: status aktif berpindah dan palet lama kembali tanpa menulis gaya node.
   5. Simpan dan refresh; buka DSL untuk memastikan template dan tema tetap sinkron tanpa field baru.
 - **Langkah berikutnya:** P6/d — tutup matriks `CONTROLS.md` untuk F5/F6 dan jalankan gerbang penuh; lalu P7 memakai `jspdf` versi eksak untuk unduhan PDF langsung.
+
+---
+
+## P6/d — Penutupan matriks kontrol F5/F6 (selesai)
+
+- **Commit:** P6/d (hash dicatat setelah commit).
+- **File diubah:** `CONTROLS.md`, `PROGRESS.md`.
+- **Akar masalah:** baris matriks untuk auto-layout, tabel/kontainer, galeri template, dan tema masih bertanda **teruji sebagian** walaupun P6/a–P6/c sudah membuktikannya; sebaliknya interaksi minimap keliru ditargetkan P6, padahal spesifikasi final menempatkannya di P7.
+- **Perbaikan:** ringkasan status P6 ditambahkan dengan angka test nyata. Baris toolbar auto-layout, `arrange.autoLayout`, `file.templates`, inspector objek/tabel, tema kanvas/galeri, dan entri galeri dinaikkan menjadi **berfungsi** hanya jika ada bukti. Minimap tetap tampilan **berfungsi** tetapi interaksi **belum ada** dan diperbaiki menjadi target P7. Baris yang masih belum dibuktikan sengaja tidak dinaikkan. Bagian "Langkah berikutnya" kini merangkum P6 dan menyerahkan sisa item ke P7/P11.
+- **Gerbang:** `npm run lint` → 0 error, 1 warning lama `postcss.config.mjs`; `npm run build` → sukses; `node --test test/*.mjs` → **44 file lulus, 0 gagal**; `E2E_STRICT=1 node e2e/run-all.mjs` → seluruh browser test lulus (P6 9/0 + 15/0 + 11/0); `E2E_BACKEND=1 node e2e/run-all.mjs` → semua lulus + `backend-real` 12/0; `go test ./...` → lulus. Tidak ada perubahan backend/skema; `pg_dump` belum diperlukan.
+- **Cara uji manual 3-5 langkah:**
+  1. Buka `CONTROLS.md` dan cocokkan ringkasan P6 dengan angka di `e2e/p6-results.json`, `p6-structure-results.json`, dan `p6-templates-results.json`.
+  2. Pastikan baris auto-layout, kontainer/tabel, galeri, dan tema bertanda **berfungsi** dengan test yang disebut, bukan **teruji sebagian**.
+  3. Pastikan baris minimap interaktif, PDF unduhan langsung, presentasi, cari, palette, dan cheat sheet tetap **belum ada** (P7).
+  4. Pastikan tidak ada angka atau status yang diubah tanpa bukti test di direktori `test/` dan `e2e/`.
+- **Langkah berikutnya:** P7 — pasang `jspdf` versi eksak untuk unduhan PDF langsung (item "Cetak" tetap memanggil dialog cetak), lalu minimap interaktif, presentasi, cari `Ctrl+F`, palette `Ctrl+K`, dan cheat sheet `?`; gerbang penuh diulang per commit.
