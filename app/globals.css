@@ -1807,6 +1807,41 @@
 	color: var(--text-muted);
 }
 
+/* F7 empty/loading/error surface; UI-only, so exports and print skip it. */
+.editor-canvas-status {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	z-index: 12;
+	display: flex;
+	max-width: min(28rem, calc(100% - 2rem));
+	align-items: center;
+	gap: 0.75rem;
+	padding: 0.75rem 1rem;
+	transform: translate(-50%, -50%);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-md);
+	background: var(--surface-elevated);
+	color: var(--text-muted);
+	font-size: 0.75rem;
+	line-height: 1.5;
+	text-align: center;
+	pointer-events: none;
+}
+
+.editor-canvas-status.is-error {
+	border-color: #b45309;
+	color: var(--text);
+}
+
+.editor-canvas-status-retry {
+	pointer-events: auto;
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-sm);
+	padding: 0.25rem 0.5rem;
+	color: var(--text);
+}
+
 /* F6 presentation hides editor chrome without changing any preference. */
 .editor-root.is-presentation .editor-toolbar-shell,
 .editor-root.is-presentation .editor-shape-sidebar,
@@ -1817,7 +1852,8 @@
 .editor-root.is-presentation .editor-floating-toolbar,
 .editor-root.is-presentation .editor-status-bar,
 .editor-root.is-presentation .editor-mobile-scrim,
-.editor-root.is-presentation .editor-find-bar {
+.editor-root.is-presentation .editor-find-bar,
+.editor-root.is-presentation .editor-canvas-status {
 	display: none;
 }
 

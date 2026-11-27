@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../hooks/useStore.js';
 import { canvasStore } from '../../lib/stores/canvas.js';
 import { documentStore } from '../../lib/stores/document.js';
@@ -15,6 +15,7 @@ import { applyDefaultNodeStyle } from '../../lib/editor/stylePresets.js';
 import { getUIPreference } from '../../lib/editor/uiPreferences.js';
 import { nodesInRectangle, edgesInRectangle } from '../../lib/utils/bounds.js';
 import { snapPoint } from '../../lib/utils/snap.js';
+import { createFrameScheduler } from '../../lib/utils/raf.js';
 import ShapeNode from '../nodes/ShapeNode.js';
 import Grid from './Grid';
 
@@ -28,18 +29,25 @@ export default function Canvas({ children, onSvgRef }) {
 	const [isPanning, setIsPanning] = useState(false);
 	const [spacePressed, setSpacePressed] = useState(false);
 	const [guides, setGuides] = useState([]);
-	const [lastMousePos, setLastMousePos] = useState({ x: 0, y: 0 });
 	const [selectionBox, setSelectionBox] = useState({ start: { x: 0, y: 0 }, current: { x: 0, y: 0 }, active: false, additive: false });
 	const [dragPreview, setDragPreview] = useState(null);
 	const [dragItem, setDragItem] = useState(null);
 
+	// F7: one scheduler coalesces pointer and wheel bursts into one task per
+	// frame. Refs keep the window listeners stable while React re-renders.
+	const scheduler = useMemo(() => createFrameScheduler(), []);
+	const pointerRef = useRef({ x: 0, y: 0 });
+	const panningRef = useRef(false);
+	const selectionBoxRef = useRef(selectionBox);
+
 	const screenToSvg = useCallback((clientX, clientY) => {
 		const rect = svgRef.current?.getBoundingClientRect();
+		const transform = canvasStore.get();
 		return {
-			x: (clientX - (rect?.left ?? 0) - canvas.x) / canvas.k,
-			y: (clientY - (rect?.top ?? 0) - canvas.y) / canvas.k
+			x: (clientX - (rect?.left ?? 0) - transform.x) / transform.k,
+			y: (clientY - (rect?.top ?? 0) - transform.y) / transform.k
 		};
-	}, [canvas.x, canvas.y, canvas.k]);
+	}, []);
 
 	useEffect(() => {
 		onSvgRef?.(svgRef.current);
@@ -55,8 +63,9 @@ export default function Canvas({ children, onSvgRef }) {
 			if (event.button !== 0 || !event.target?.closest?.('.editor-canvas-surface')) return;
 			event.preventDefault();
 			event.stopPropagation();
+			panningRef.current = true;
+			pointerRef.current = { x: event.clientX, y: event.clientY };
 			setIsPanning(true);
-			setLastMousePos({ x: event.clientX, y: event.clientY });
 		}
 		globalThis.document.addEventListener('mousedown', onCapture, true);
 		return () => globalThis.document.removeEventListener('mousedown', onCapture, true);
@@ -77,6 +86,8 @@ export default function Canvas({ children, onSvgRef }) {
 		}
 		function onBlur() {
 			setSpacePressed(false);
+			panningRef.current = false;
+			scheduler.cancel();
 			setIsPanning(false);
 		}
 		function onGuides(event) {
@@ -92,15 +103,16 @@ export default function Canvas({ children, onSvgRef }) {
 			window.removeEventListener('blur', onBlur);
 			window.removeEventListener('gradiol:guides', onGuides);
 		};
-	}, []);
+	}, [scheduler]);
 
 	useEffect(() => {
 		let lastCursorSent = 0;
 		function onMove(event) {
-			// Throttle cursor updates (50ms)
+			const { clientX, clientY } = event;
+			// Throttle collaboration cursor updates (50ms).
 			const now = Date.now();
 			if (now - lastCursorSent > 50) {
-				const { x, y } = screenToSvg(event.clientX, event.clientY);
+				const { x, y } = screenToSvg(clientX, clientY);
 				window.dispatchEvent(new CustomEvent('gradiol:cursor', { detail: { x, y } }));
 				import('../../lib/ws/client.js').then(({ wsClient }) => {
 					wsClient.send({ type: 'cursor_move', x, y });
@@ -108,38 +120,46 @@ export default function Canvas({ children, onSvgRef }) {
 				lastCursorSent = now;
 			}
 
-			if (selectionBox.active) {
-				const { x, y } = screenToSvg(event.clientX, event.clientY);
-				setSelectionBox((box) => ({ ...box, current: { x, y } }));
-				return;
-			}
-			if (isPanning) {
-				const dx = event.clientX - lastMousePos.x;
-				const dy = event.clientY - lastMousePos.y;
-				canvasStore.pan(dx, dy);
-				setLastMousePos({ x: event.clientX, y: event.clientY });
-			}
-			if (canvas.connecting) {
-				const { x, y } = screenToSvg(event.clientX, event.clientY);
-				canvasStore.updateConnection({ x, y });
-			}
+			scheduler.schedule('pointer', () => {
+				const box = selectionBoxRef.current;
+				if (box.active) {
+					const { x, y } = screenToSvg(clientX, clientY);
+					const next = { ...box, current: { x, y } };
+					selectionBoxRef.current = next;
+					setSelectionBox(next);
+					return;
+				}
+				if (panningRef.current) {
+					const dx = clientX - pointerRef.current.x;
+					const dy = clientY - pointerRef.current.y;
+					pointerRef.current = { x: clientX, y: clientY };
+					canvasStore.pan(dx, dy);
+				}
+				if (canvasStore.get().connecting) {
+					canvasStore.updateConnection(screenToSvg(clientX, clientY));
+				}
+			});
 		}
 		function onUp(event) {
-			if (selectionBox.active) {
+			// Apply any coalesced movement before reading gesture state.
+			scheduler.flush();
+			const box = selectionBoxRef.current;
+			if (box.active) {
 				const rect = {
-					x: Math.min(selectionBox.start.x, selectionBox.current.x),
-					y: Math.min(selectionBox.start.y, selectionBox.current.y),
-					right: Math.max(selectionBox.start.x, selectionBox.current.x),
-					bottom: Math.max(selectionBox.start.y, selectionBox.current.y)
+					x: Math.min(box.start.x, box.current.x),
+					y: Math.min(box.start.y, box.current.y),
+					right: Math.max(box.start.x, box.current.x),
+					bottom: Math.max(box.start.y, box.current.y)
 				};
 				const w = rect.right - rect.x;
 				const h = rect.bottom - rect.y;
-				const additive = selectionBox.additive || event.shiftKey || event.ctrlKey || event.metaKey;
+				const additive = box.additive || event.shiftKey || event.ctrlKey || event.metaKey;
 				if (w < 2 && h < 2) {
 					if (!additive) selectionStore.clear();
 				} else {
-					const nodeIds = nodesInRectangle(document.nodes, rect);
-					const edgeIds = edgesInRectangle(document.edges, document.nodes, rect);
+					const currentDocument = documentStore.get();
+					const nodeIds = nodesInRectangle(currentDocument.nodes, rect);
+					const edgeIds = edgesInRectangle(currentDocument.edges, currentDocument.nodes, rect);
 					if (additive) {
 						const current = selectionStore.get();
 						selectionStore.selectMany(
@@ -150,18 +170,22 @@ export default function Canvas({ children, onSvgRef }) {
 						selectionStore.selectMany(nodeIds, edgeIds);
 					}
 				}
-				setSelectionBox((box) => ({ ...box, active: false }));
+				const next = { ...box, active: false };
+				selectionBoxRef.current = next;
+				setSelectionBox(next);
 			}
+			panningRef.current = false;
 			setIsPanning(false);
-			if (canvas.connecting) canvasStore.endConnection();
+			if (canvasStore.get().connecting) canvasStore.endConnection();
 		}
 		window.addEventListener('mousemove', onMove);
 		window.addEventListener('mouseup', onUp);
 		return () => {
 			window.removeEventListener('mousemove', onMove);
 			window.removeEventListener('mouseup', onUp);
+			scheduler.cancel();
 		};
-	}, [canvas, document.nodes, document.edges, isPanning, lastMousePos, selectionBox, screenToSvg]);
+	}, [screenToSvg, scheduler]);
 
 	function parseDragData(event) {
 		try {
@@ -217,17 +241,21 @@ export default function Canvas({ children, onSvgRef }) {
 
 	function handleWheel(event) {
 		event.preventDefault();
-		if (event.ctrlKey) {
-			const rect = svgRef.current.getBoundingClientRect();
-			const center = { x: event.clientX - rect.left, y: event.clientY - rect.top };
-			const zoomFactor = event.deltaY > 0 ? 0.9 : 1.1;
+		const { clientX, clientY, deltaX, deltaY, ctrlKey } = event;
+		scheduler.schedule('wheel', () => {
+			if (!ctrlKey) {
+				canvasStore.pan(-deltaX, -deltaY);
+				return;
+			}
+			const rect = svgRef.current?.getBoundingClientRect();
+			if (!rect) return;
+			const center = { x: clientX - rect.left, y: clientY - rect.top };
+			const zoomFactor = deltaY > 0 ? 0.9 : 1.1;
 			canvasStore.update((t) => {
 				const newK = Math.min(Math.max(t.k * zoomFactor, MIN_ZOOM), MAX_ZOOM);
 				return { x: center.x - (center.x - t.x) * (newK / t.k), y: center.y - (center.y - t.y) * (newK / t.k), k: newK };
 			});
-		} else {
-			canvasStore.pan(-event.deltaX, -event.deltaY);
-		}
+		});
 	}
 
 	function handleMouseDown(event) {
@@ -235,11 +263,14 @@ export default function Canvas({ children, onSvgRef }) {
 		if ((target.tagName === 'svg' || target.tagName === 'rect') && event.button === 0) {
 			const { x, y } = screenToSvg(event.clientX, event.clientY);
 			const additive = event.shiftKey || event.ctrlKey || event.metaKey;
-			setSelectionBox({ active: true, start: { x, y }, current: { x, y }, additive });
+			const next = { active: true, start: { x, y }, current: { x, y }, additive };
+			selectionBoxRef.current = next;
+			setSelectionBox(next);
 			if (!additive) selectionStore.clear();
 		} else if (event.button === 1) {
+			panningRef.current = true;
+			pointerRef.current = { x: event.clientX, y: event.clientY };
 			setIsPanning(true);
-			setLastMousePos({ x: event.clientX, y: event.clientY });
 			event.preventDefault();
 		}
 	}

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Suspense } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import Canvas from '../../../../components/canvas/Canvas.js';
+import CanvasStatusOverlay from '../../../../components/editor/CanvasStatusOverlay.js';
 import Minimap from '../../../../components/canvas/Minimap.js';
 import EdgeHandleRenderer from '../../../../components/edges/EdgeHandleRenderer.js';
 import EdgeRenderer from '../../../../components/edges/EdgeRenderer.js';
@@ -57,6 +58,10 @@ function EditorPageContent() {
 	const [showVersionHistory, setShowVersionHistory] = useState(false);
 	const [mobileDrawer, setMobileDrawer] = useState(null);
 	const [presentation, setPresentation] = useState(false);
+	const [loading, setLoading] = useState(true);
+	const [loadError, setLoadError] = useState(null);
+	const [loadRetryable, setLoadRetryable] = useState(false);
+	const [retryKey, setRetryKey] = useState(0);
 	const initializedRef = useRef(false);
 	const autosaveTimer = useRef(null);
 
@@ -150,8 +155,11 @@ function EditorPageContent() {
 	useEffect(() => {
 		const type = searchParams.get('type') || 'flowchart';
 		setDiagramType(type);
-		if (!id) return;
+		if (!id) return undefined;
 		initializedRef.current = false;
+		setLoading(true);
+		setLoadError(null);
+		setLoadRetryable(false);
 
 		const initLocalDocument = () => {
 			const localKey = `diagram-${id}`;
@@ -164,11 +172,13 @@ function EditorPageContent() {
 					return;
 				} catch (e) {
 					console.error('Failed to parse local data', e);
+					setLoadError('Diagram lokal tidak dapat dibaca. Template bawaan digunakan sebagai gantinya.');
 				}
 			}
 			if (DIAGRAM_TEMPLATES[type]) documentStore.set(JSON.parse(JSON.stringify(DIAGRAM_TEMPLATES[type])));
 			initializedRef.current = true;
 			setIsDirty(false);
+			setLoading(false);
 		};
 
 		if (id === 'demo' || id.startsWith('local-')) {
@@ -183,12 +193,19 @@ function EditorPageContent() {
 				if (doc.diagram_type) setDiagramType(doc.diagram_type);
 				initializedRef.current = true;
 				setIsDirty(false);
+				setLoading(false);
 				wsClient.connect(id);
 				return;
 			}
 			initLocalDocument();
+		}).catch((err) => {
+			console.error('[Editor] Failed to load diagram:', err);
+			setLoadError('Diagram tidak dapat dimuat. Periksa koneksi lalu coba lagi.');
+			setLoadRetryable(true);
+			initializedRef.current = true;
+			setLoading(false);
 		});
-	}, [id, searchParams]);
+	}, [id, searchParams, retryKey]);
 
 	useEffect(() => {
 		if (!id) return undefined;
@@ -362,6 +379,11 @@ function EditorPageContent() {
 							<NodeRenderer />
 							<EdgeHandleRenderer />
 						</Canvas>
+						<CanvasStatusOverlay
+							loading={loading}
+							error={loadError}
+							onRetry={loadRetryable ? () => setRetryKey((key) => key + 1) : undefined}
+						/>
 						<FloatingToolbar />
 						<LayersPanel visible={uiPrefs.layersPanelOpen} onClose={() => toggleUI('layersPanelOpen')} />
 						{uiPrefs.minimap ? <Minimap /> : null}

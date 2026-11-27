@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../hooks/useStore.js';
 import { canvasStore } from '../../lib/stores/canvas.js';
 import { documentStore } from '../../lib/stores/document.js';
@@ -12,6 +12,7 @@ import { getNearestHandle } from '../../lib/utils/geometry.js';
 import { getNodeTransform, resolveNodeTransform } from '../../lib/utils/nodeStyle.js';
 import { getNodeBounds, computeSnapGuides } from '../../lib/utils/bounds.js';
 import { snapDrag, snapSize } from '../../lib/utils/snap.js';
+import { createFrameScheduler } from '../../lib/utils/raf.js';
 import {
 	ARROW_DIRECTIONS,
 	arrowHandle,
@@ -42,6 +43,9 @@ export default function NodeItem({ node, children, isSelected }) {
 	const [isEditing, setIsEditing] = useState(false);
 	const arrowGesture = useRef(null);
 	const nodeRef = useRef(node);
+	// F7: drag/resize/rotate moves are coalesced to one document update per
+	// frame; the history batch still records a single gesture.
+	const scheduler = useMemo(() => createFrameScheduler(), []);
 
 	const isLocked = lockUserId && !drag && !resize && !rotate && !isEditing;
 	const lockerUser = isLocked ? collab.users.find(u => u.id === lockUserId) : null;
@@ -69,7 +73,7 @@ export default function NodeItem({ node, children, isSelected }) {
 		function publishGuides(lines = []) {
 			window.dispatchEvent(new CustomEvent('gradiol:guides', { detail: { lines } }));
 		}
-		function onMove(event) {
+		function applyMove(event) {
 			const gesture = arrowGesture.current;
 			if (gesture && !gesture.moved && Math.hypot(event.clientX - gesture.start.x, event.clientY - gesture.start.y) > 4) {
 				gesture.moved = true;
@@ -139,7 +143,13 @@ export default function NodeItem({ node, children, isSelected }) {
 			}));
 			documentStore.updateNodes(updates);
 		}
+		function onMove(event) {
+			const point = { clientX: event.clientX, clientY: event.clientY };
+			scheduler.schedule('node-gesture', () => applyMove(point));
+		}
 		function onUp() {
+			// Finalise the coalesced frame before closing the history batch.
+			scheduler.flush();
 			const gesture = arrowGesture.current;
 			if (gesture) {
 				arrowGesture.current = null;
@@ -159,6 +169,7 @@ export default function NodeItem({ node, children, isSelected }) {
 			setRotate(null);
 		}
 		function onCancel() {
+			scheduler.cancel();
 			arrowGesture.current = null;
 			canvasStore.endConnection();
 			if (drag || resize || rotate) {
@@ -192,8 +203,9 @@ export default function NodeItem({ node, children, isSelected }) {
 			window.removeEventListener('mouseup', onUp);
 			window.removeEventListener('gradiol:cancel-interaction', onCancel);
 			window.removeEventListener('gradiol:edit-text', onEditText);
+			scheduler.cancel();
 		};
-	}, [canvas.x, canvas.y, canvas.k, drag, resize, rotate, createAdjacent, isSelected, snapEnabled, gridSize]);
+	}, [canvas.x, canvas.y, canvas.k, drag, resize, rotate, createAdjacent, isSelected, snapEnabled, gridSize, scheduler]);
 
 	function handleMouseDown(event) {
 		event.stopPropagation();

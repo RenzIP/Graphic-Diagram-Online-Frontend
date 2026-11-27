@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { useStore } from '../../hooks/useStore.js';
 import { documentStore } from '../../lib/stores/document.js';
-import { getEdgeBundleIndex, getEdgeGeometry } from '../../lib/utils/geometry.js';
+import { getEdgeBundleIndex, getEdgeBundleIndexes, getEdgeGeometry } from '../../lib/utils/geometry.js';
 import { getCachedEdgeLabelLayout } from '../../lib/utils/labelLayout.js';
 import { isNodeHidden } from '../../lib/utils/nodeStyle.js';
 import BaseEdge from './BaseEdge';
@@ -14,12 +14,13 @@ export default function EdgeRenderer() {
 	const layout = useMemo(() => {
 		const visibleNodes = document.nodes.filter((node) => !isNodeHidden(node));
 		const nodeMap = new Map(visibleNodes.map((node) => [node.id, node]));
+		const bundles = getEdgeBundleIndexes(document.edges);
 		const prepared = [];
 		for (const edge of document.edges) {
 			const sourceNode = nodeMap.get(edge.source);
 			const targetNode = nodeMap.get(edge.target);
 			if (!sourceNode || !targetNode) continue;
-			const bundle = getEdgeBundleIndex(document.edges, edge);
+			const bundle = bundles.get(edge.id) ?? getEdgeBundleIndex(document.edges, edge);
 			const geometry = getEdgeGeometry(sourceNode, targetNode, edge, bundle, visibleNodes);
 			prepared.push({ edge, sourceNode, targetNode, bundle, geometry });
 		}

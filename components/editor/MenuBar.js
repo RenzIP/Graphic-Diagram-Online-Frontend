@@ -130,6 +130,7 @@ export default function MenuBar({ context }) {
 										ref={(element) => { itemRefs.current[itemIndex] = element; }}
 										type="button"
 										role="menuitem"
+										aria-label={command.ariaLabel}
 										className="editor-menu-item"
 										onClick={() => {
 											command.run(context);

@@ -84,6 +84,7 @@ export default function CommandPalette({ open = false, context, onClose }) {
 								type="button"
 								role="option"
 								aria-selected={index === active}
+								aria-label={command.ariaLabel}
 								className={`editor-command-item ${index === active ? 'is-active' : ''}`}
 								onMouseEnter={() => setActive(index)}
 								onClick={() => run(command)}

@@ -41,6 +41,7 @@ export default function ContextMenu({ menu, context, onClose }) {
 						key={id}
 						type="button"
 						role="menuitem"
+						aria-label={command.ariaLabel}
 						className="editor-context-item"
 						onClick={() => { runCommand(id, context); onClose(); }}
 					>
