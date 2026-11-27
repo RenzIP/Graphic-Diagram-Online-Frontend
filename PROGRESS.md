@@ -261,7 +261,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## P1/K1 — Sidebar kategori kosong dan tombol bentuk mati (selesai)
 
-- **Commit:** K1 (hash dicatat pada commit dokumentasi lanjutan).
+- **Commit:** `88033b0`.
 - **File diubah:** `components/editor/Sidebar.js`, `lib/editor/shapeLibrary.js`, `test/test-t1-sidebar-selection.mjs` (baru pada P0, dikomit di sini), `e2e/k1-sidebar.mjs` (baru), `e2e/k1-results.json` (baru), `PROGRESS.md`.
 - **Akar masalah:** pemfilteran kategori memakai `matchesShapeQuery` yang mengembalikan `false` untuk query kosong, sehingga semua kategori tampil dengan jumlah 0 dan grid kosong. Selain itu `ShapeEntry` memanggil `onAdd(shape)` padahal `addShape(type, label)` menerima dua argumen; klik pada bentuk di kategori Terbaru/Favorit/Dasar menabrak error React `Objects are not valid as a React child` dan seluruh editor ikut mati. Ini ditemukan oleh tur browser K1, bukan hanya inspeksi kode.
 - **Perbaikan:** `selectCategoryShapes` di `shapeLibrary.js` mengembalikan seluruh anggota kategori untuk query kosong/spasi dan tetap memfilter untuk query nyata. Header jumlah dan grid memakai satu sumber list yang sama. `ShapeEntry` kini mengirim `shape.type, shape.label` dan mendapat `data-testid` stabil; pencarian, tombol Kosongkan, kategori, favorit, dan drag payload lama tidak diubah.
