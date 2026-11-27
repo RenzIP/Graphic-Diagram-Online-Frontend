@@ -156,6 +156,21 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 - **Gating jujur:** `arrange.autoLayout` hanya tampil bila `nodeCount >= 2` pada context baru; pemanggil lama tanpa `nodeCount` tetap berperilaku seperti sebelumnya. Toolbar sudah menonaktifkan tombol pada kondisi yang sama.
 - **Regresi:** satu `applyAutoLayout` = satu entri undo untuk semua node; data/notes, `data.visual.rotation`, ukuran, dan tipe tidak berubah; simpan/muat serta `serializeToText` → `parseDSL` tetap lulus; template tetap satu `replaceDocument` yang bisa di-undo.
 - **Verifikasi:** lint 0 error (1 warning lama `postcss.config.mjs`), build sukses 1 worker, semua `test/*.mjs` lulus, termasuk F5 lama 36/36 dan F5 rekonsiliasi 31/31, U7 34/34, U6 36/36, U5 28/28, F1 52/52, F4b 27/27 + 45/45, F3 55/55, F4a 56+25, F2a 34/34, F2b 55/55, U1–U4 lulus. Tidak ada backend/API/route/env/auth/dependency baru; test lama tidak diubah. Tidak ada verifikasi visual/screenshot/browser dan tidak ada klaim responsive/dark-light/kontras AA.
-- **Berikutnya:** F6 — berhenti dan tunggu kata "lanjut".
+- **Berikutnya:** F6 selesai di bawah.
 
-## F6 / F7 — (belum)
+## F6 — Cari, impor asing, ekspor seleksi, cetak, presentasi (selesai)
+
+- **Commit:** `736de81`.
+- **Keputusan pengguna:** untuk PDF, pengguna memilih **dialog cetak** (`window.print()` + CSS `@media print`), bukan `jspdf`. Menu diberi label jujur `Cetak / Simpan sebagai PDF`; tidak ada tombol “Ekspor PDF” yang hanya membuka dialog.
+- **File baru:** `components/editor/FindBar.js`, `components/editor/ForeignImportModal.js`, `lib/editor/search.js`, `lib/utils/exportSelection.js`, `lib/utils/foreignImport.js`, `test/test-f6-features.mjs`.
+- **File diubah:** `app/(app)/editor/[id]/page.js`, `app/globals.css`, `components/editor/Toolbar.js`, `lib/editor/commands.js`, `lib/utils/export.js`.
+- **Cari:** `Sunting → Cari` dan `Ctrl+F` membuka bilah pencarian murni (`searchObjects`) untuk label node, catatan node, dan label edge. Enter/↑/↓ mengganti hasil dan seleksi dijalankan lewat `selectionStore`; Esc menutup. Tidak ada field dokumen baru.
+- **Impor Mermaid/.drawio:** konverter tanpa dependency membaca subset flowchart Mermaid dan mxGraph XML lalu menghasilkan DSL, sehingga tetap memakai `parseDSL`/`transformAST`/`mergeDSL` yang lama. UI menyatakan keterbatasan sintaks secara terbuka. Hasil impor memakai satu `replaceDocument`.
+- **Ekspor seleksi:** `Berkas → Ekspor seleksi` membuka dialog ekspor yang sudah ada dengan opsi “Hanya objek terpilih”. `selectionExportState` membuat subset data (edge tanpa kedua ujungnya dibuang); `export.js` menerima filter opsional dan menghapus group `data-gradiol-node-id`/`data-gradiol-edge-id` yang tidak dipilih setelah konversi label, sehingga selector ekspor lama tidak berubah untuk ekspor penuh.
+- **Cetak:** `Berkas → Cetak / Simpan sebagai PDF` memanggil `window.print()`; CSS cetak menyembunyikan chrome dan `[data-gradiol-ui='true']` serta membiarkan permukaan kanvas tercetak. Tidak ada dependency PDF baru.
+- **Mode presentasi:** `Lihat → Mode presentasi` menambahkan kelas `is-presentation` yang menyembunyikan toolbar/panel/status; Esc atau tombol “Keluar presentasi” mengembalikan keadaan. Preferensi tersimpan tidak diubah.
+- **Registry:** semua entri baru lewat `COMMANDS` yang sama dengan menu/palette; `file.exportSelection` hanya muncul saat ada seleksi dan `edit.find` hanya saat ada objek. Shortcut tetap unik.
+- **Verifikasi:** lint 0 error (1 warning lama `postcss.config.mjs`), build sukses 1 worker, semua `test/*.mjs` lulus, termasuk F6 41/41, F5 36/36 + 31/31, U7 34/34, U6 36/36, U5 28/28, F1 52/52, F4b 27/27 + 45/45, F3 55/55, F4a 56+25, F2a 34/34, F2b 55/55, U1–U4 lulus. Tidak ada backend/API/route/env/auth/dependency baru; test lama tidak diubah. Tidak ada verifikasi visual/browser/screenshot dan tidak ada klaim responsive/dark-light/kontras AA.
+- **Berikutnya:** F7 — berhenti dan tunggu kata "lanjut".
+
+## F7 — (belum)
