@@ -340,6 +340,7 @@ export default function PropertyPanel({ onKeyDown }) {
 						<ObjectSection
 							nodes={nodes}
 							singleNode={singleNode}
+							allNodes={doc.nodes}
 							sharedTop={sharedTop}
 							sharedData={sharedData}
 							sharedGroup={sharedGroup}

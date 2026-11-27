@@ -10,6 +10,7 @@ import { wsClient } from '../../lib/ws/client.js';
 import { selectionStore as mySelectionStore } from '../../lib/stores/selection.js';
 import { getCustomHandles, getHandlePoint, getNearestHandle } from '../../lib/utils/geometry.js';
 import { getNodeGroupId, getNodeTransform, resolveNodeTransform } from '../../lib/utils/nodeStyle.js';
+import { isContainerCollapsed, isContainerNode } from '../../lib/utils/containers.js';
 import { getNodeBounds, computeSnapGuides } from '../../lib/utils/bounds.js';
 import { snapDrag, snapSize } from '../../lib/utils/snap.js';
 import { createFrameScheduler } from '../../lib/utils/raf.js';
@@ -45,7 +46,7 @@ function arrowTipPath(direction, point, rotation) {
 	return `M${rotated[0].x} ${rotated[0].y} L${rotated[1].x} ${rotated[1].y} L${rotated[2].x} ${rotated[2].y} Z`;
 }
 
-export default function NodeItem({ node, children, isSelected }) {
+export default function NodeItem({ node, children, isSelected, containerChildCount = 0 }) {
 	const canvas = useStore(canvasStore);
 	const collab = useStore(collaborationStore);
 	const selection = useStore(mySelectionStore);
@@ -316,6 +317,13 @@ export default function NodeItem({ node, children, isSelected }) {
 		canvasStore.startConnection(node.id, handle, handlePoint);
 	}
 
+	function toggleContainerCollapse(event) {
+		event.stopPropagation();
+		event.preventDefault();
+		const collapsed = isContainerCollapsed(node);
+		documentStore.updateNode(node.id, { data: { ...(node.data ?? {}), collapsed: !collapsed } });
+	}
+
 	function getNearestHandleFromEvent(event) {
 		const svg = event.currentTarget.ownerSVGElement;
 		if (!svg) return 'bottom';
@@ -326,6 +334,8 @@ export default function NodeItem({ node, children, isSelected }) {
 	}
 
 	const selectedOrTarget = isSelected || canvas.connecting?.candidateNodeId === node.id;
+	const isContainer = isContainerNode(node);
+	const containerCollapsed = isContainerCollapsed(node);
 	const shapeTransform = getNodeTransform(node, node.width || 120, node.height || 60);
 	const localHandle = (handle) => {
 		const point = getHandlePoint(node, handle);
@@ -396,6 +406,23 @@ export default function NodeItem({ node, children, isSelected }) {
 						const y = handle.includes('n') ? -8 : node.height || 60;
 						return <rect key={handle} x={x} y={y} width={7} height={7} className={`editor-node-handle pointer-events-auto cursor-${handle}-resize fill-[var(--canvas)] stroke-[var(--accent)]`} data-gradiol-ui="true" onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); documentStore.beginBatch(); setResize({ handle, start: { x: e.clientX, y: e.clientY }, nodePos: { ...node.position }, size: { width: node.width || 120, height: node.height || 60 }, moved: false }); wsClient.send({ type: 'lock_node', node_id: node.id }); }} />;
 					}) : null}
+				</g>
+			) : null}
+			{isContainer && !isLocked && node.locked !== true ? (
+				<g
+					className="editor-collapse-toggle pointer-events-auto cursor-pointer"
+					data-gradiol-ui="true"
+					data-testid={`editor-container-toggle-${node.id}`}
+					role="button"
+					tabIndex={0}
+					aria-label={containerCollapsed ? 'Buka isi kontainer' : 'Lipat isi kontainer'}
+					onMouseDown={toggleContainerCollapse}
+					onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') toggleContainerCollapse(event); }}
+				>
+					<rect x={(node.width || 120) - 14} y={-14} width={24} height={22} rx={5} className="fill-[var(--surface-elevated)] stroke-[var(--border-strong)]" />
+					<text x={(node.width || 120) - 2} y={-3} fontSize="11" textAnchor="middle" dominantBaseline="middle" className="fill-[var(--text)] tabular-nums">
+						{containerCollapsed ? `+${containerChildCount}` : '−'}
+					</text>
 				</g>
 			) : null}
 			{!isLocked && node.locked !== true ? (

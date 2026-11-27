@@ -1,0 +1,82 @@
+{
+  "total": 15,
+  "passed": 15,
+  "failed": 0,
+  "checks": [
+    {
+      "id": "p6.demo.has-nodes",
+      "status": "pass",
+      "detail": "7 nodes"
+    },
+    {
+      "id": "p6.table.shape-reachable",
+      "status": "pass",
+      "detail": "count=1"
+    },
+    {
+      "id": "p6.table.added",
+      "status": "pass",
+      "detail": "7 -> 8, new=d383b1a9-6cdc-4130-ac16-8efa2835064f"
+    },
+    {
+      "id": "p6.table.legacy-fallback-2x2",
+      "status": "pass",
+      "detail": "5 rects (outline + 4 cells)"
+    },
+    {
+      "id": "p6.table.inspector-reachable",
+      "status": "pass",
+      "detail": "rows input count=1"
+    },
+    {
+      "id": "p6.table.resize-renders",
+      "status": "pass",
+      "detail": "5 -> 7 rects"
+    },
+    {
+      "id": "p6.table.one-undo",
+      "status": "pass",
+      "detail": "5 rects after undo"
+    },
+    {
+      "id": "p6.table.cell-reachable",
+      "status": "pass",
+      "detail": "cell input count=1"
+    },
+    {
+      "id": "p6.table.cell-renders-in-svg",
+      "status": "pass",
+      "detail": "Tabel | P6"
+    },
+    {
+      "id": "p6.container.toggle-reachable",
+      "status": "pass",
+      "detail": "count=1, ui=true"
+    },
+    {
+      "id": "p6.container.badge-counts-child",
+      "status": "pass",
+      "detail": "badge=+1"
+    },
+    {
+      "id": "p6.container.collapse-hides-child",
+      "status": "pass",
+      "detail": "0 table nodes visible"
+    },
+    {
+      "id": "p6.container.expand-restores-child",
+      "status": "pass",
+      "detail": "1 table nodes visible"
+    },
+    {
+      "id": "p6.container.collapse-one-undo",
+      "status": "pass",
+      "detail": "1 table nodes after undo"
+    },
+    {
+      "id": "p6.no-page-errors",
+      "status": "pass",
+      "detail": "none"
+    }
+  ]
+}

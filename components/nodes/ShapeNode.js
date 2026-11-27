@@ -2,6 +2,7 @@
 
 import { getShapePath } from '../../lib/utils/shapes.js';
 import { getShapeDefaultFill, getShapeGlyphPath } from '../../lib/utils/shapeRegistry.js';
+import { normalizeTableData } from '../../lib/utils/tableData.js';
 import {
 	NODE_COLOR_STYLE_MAP,
 	resolveNodeStyle,
@@ -93,6 +94,44 @@ export default function ShapeNode({ node }) {
 					{node.label}
 				</div>
 			</foreignObject>
+		);
+	}
+
+	if (node.type === 'wireframe-table') {
+		// SVG cells (not HTML) survive PNG/SVG/PDF export and keep the inspector
+		// as the single editor for content. Legacy tables without data stay 2x2.
+		const table = normalizeTableData(node);
+		const headerHeight = Math.min(24, Math.max(16, h * 0.2));
+		const gridY = headerHeight;
+		const cellWidth = w / table.columns;
+		const cellHeight = (h - headerHeight) / table.rows;
+		return (
+			<g className="group" style={{ opacity }} data-testid="editor-table-grid">
+				<rect x={0} y={0} width={w} height={h} rx={Math.min(6, h * 0.1)} className="editor-node-outline transition-colors" fill={fill} stroke={stroke} strokeWidth={strokeWidth} strokeDasharray={strokeDasharray} />
+				{node.label ? (
+					<text x={w / 2} y={headerHeight / 2} fill={textColor} fontSize={Math.max(10, Math.min(fontSize, 13))} fontWeight={fontWeight} textAnchor="middle" dominantBaseline="middle" style={{ pointerEvents: 'none' }}>
+						{node.label}
+					</text>
+				) : null}
+				<line x1={0} y1={headerHeight} x2={w} y2={headerHeight} stroke={stroke} strokeWidth={1} style={{ pointerEvents: 'none' }} />
+				{table.cells.map((row, rowIndex) => row.map((cell, columnIndex) => (
+					<g key={`${rowIndex}-${columnIndex}`} style={{ pointerEvents: 'none' }}>
+						<rect x={columnIndex * cellWidth} y={gridY + rowIndex * cellHeight} width={cellWidth} height={cellHeight} fill="none" stroke={stroke} strokeWidth={1} />
+						{cell ? (
+							<text
+								x={columnIndex * cellWidth + cellWidth / 2}
+								y={gridY + rowIndex * cellHeight + cellHeight / 2}
+								fill={textColor}
+								fontSize={Math.max(9, Math.min(fontSize - 2, 12))}
+								textAnchor="middle"
+								dominantBaseline="middle"
+							>
+								{cell.length > Math.max(6, Math.floor(cellWidth / 6)) ? `${cell.slice(0, Math.max(5, Math.floor(cellWidth / 6) - 1))}…` : cell}
+							</text>
+						) : null}
+					</g>
+				)))}
+			</g>
 		);
 	}
 

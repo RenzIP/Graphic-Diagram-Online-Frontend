@@ -2,13 +2,25 @@
 
 import { useEffect, useRef } from 'react';
 import { MIXED } from '../../../lib/utils/nodeStyle.js';
-import { displayShared, MiniLabel, SectionTitle, SharedText } from './sharedControls.js';
+import { isContainerNode } from '../../../lib/utils/containers.js';
+import { normalizeTableData, resizeTableData, setTableCell } from '../../../lib/utils/tableData.js';
+import { displayShared, MiniLabel, SectionTitle, SharedNumber, SharedSelect, SharedText, SharedToggle } from './sharedControls.js';
 import CollapsibleSection from './CollapsibleSection.js';
 
-export default function ObjectSection({ nodes, singleNode, sharedTop, sharedData, sharedGroup, applyNodePatch, updateCustomProps, handleGroup, handleUngroup, handleSelectGroup, focusRequest, sections = {}, onToggleSection }) {
+export default function ObjectSection({ nodes, singleNode, allNodes = [], sharedTop, sharedData, sharedGroup, applyNodePatch, updateCustomProps, handleGroup, handleUngroup, handleSelectGroup, focusRequest, sections = {}, onToggleSection }) {
 	const linkRef = useRef(null);
 	const tooltipRef = useRef(null);
 	const propertiesRef = useRef(null);
+	// SharedSelect ignores an empty value, so the "no parent" choice uses a
+	// sentinel that is mapped back to '' before it reaches node.data.
+	const NO_PARENT = '__tanpa_induk__';
+	const containerOptions = [
+		{ value: NO_PARENT, label: 'Tanpa induk' },
+		...(Array.isArray(allNodes) ? allNodes : [])
+			.filter((node) => isContainerNode(node) && node.id !== singleNode?.id)
+			.map((node) => ({ value: node.id, label: node.label || node.id }))
+	];
+	const table = singleNode?.type === 'wireframe-table' ? normalizeTableData(singleNode) : null;
 
 	useEffect(() => {
 		if (!focusRequest) return;
@@ -48,6 +60,61 @@ export default function ObjectSection({ nodes, singleNode, sharedTop, sharedData
 					<button type="button" className="editor-secondary-action" disabled={!sharedGroup || sharedGroup === MIXED} onClick={handleSelectGroup} aria-label="Pilih semua anggota grup">Pilih anggota</button>
 				</div>
 			</div>
+			{singleNode ? (
+				<div className="editor-property-group">
+					<SectionTitle>Kontainer</SectionTitle>
+					<SharedToggle
+						label="Jadikan kontainer"
+						checked={isContainerNode(singleNode)}
+						onChange={(checked) => applyNodePatch({ data: { container: checked, ...(checked ? {} : { collapsed: false, parentId: '' }) } })}
+					/>
+					{isContainerNode(singleNode) ? (
+						<>
+							<SharedToggle
+								label="Lipat isi"
+								checked={singleNode.data?.collapsed === true}
+								onChange={(checked) => applyNodePatch({ data: { collapsed: checked } })}
+							/>
+							<SharedSelect
+								label="Induk kontainer"
+								value={singleNode.data?.parentId || NO_PARENT}
+								options={containerOptions}
+								onChange={(value) => applyNodePatch({ data: { parentId: value === NO_PARENT ? '' : value } })}
+							/>
+						</>
+					) : (
+						<SharedSelect
+							label="Induk kontainer"
+							value={singleNode.data?.parentId || NO_PARENT}
+							options={containerOptions}
+							onChange={(value) => applyNodePatch({ data: { parentId: value === NO_PARENT ? '' : value } })}
+						/>
+					)}
+					<p className="editor-mini-label">Anggota kontainer disembunyikan saat lipat aktif; perubahan ini dapat di-undo.</p>
+				</div>
+			) : null}
+			{table ? (
+				<div className="editor-property-group">
+					<SectionTitle>Tabel</SectionTitle>
+					<div className="editor-field-grid">
+						<SharedNumber label="Baris" value={table.rows} min={1} max={12} onChange={(rows) => applyNodePatch({ data: { table: resizeTableData(singleNode, rows, table.columns) } })} ariaLabel="Jumlah baris tabel" />
+						<SharedNumber label="Kolom" value={table.columns} min={1} max={8} onChange={(columns) => applyNodePatch({ data: { table: resizeTableData(singleNode, table.rows, columns) } })} ariaLabel="Jumlah kolom tabel" />
+					</div>
+					{table.cells.map((row, rowIndex) => (
+						<div key={rowIndex} className="editor-field-grid">
+							{row.map((cell, columnIndex) => (
+								<SharedText
+									key={columnIndex}
+									label={`B${rowIndex + 1} K${columnIndex + 1}`}
+									value={cell}
+									ariaLabel={`Sel baris ${rowIndex + 1} kolom ${columnIndex + 1}`}
+									onChange={(value) => applyNodePatch({ data: { table: setTableCell(singleNode, rowIndex, columnIndex, value) } })}
+								/>
+							))}
+						</div>
+					))}
+				</div>
+			) : null}
 			<CollapsibleSection id="inspector-fold-properties" title="Properti kustom" open={sections.properties !== false} onToggle={() => onToggleSection?.('properties')}>
 				{singleNode ? (
 					<>

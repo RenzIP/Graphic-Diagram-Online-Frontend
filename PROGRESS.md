@@ -532,7 +532,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## P6/a — Auto-layout hierarki berbasis dagre, cakupan seleksi, dan undo satu langkah (selesai)
 
-- **Commit:** P6/a (hash dicatat setelah commit).
+- **Commit:** P6/a `2555041`.
 - **File diubah:** `package.json`, `package-lock.json`, `lib/utils/autoLayout.js`, `lib/editor/editorActions.js`, `test/test-p6-layout.mjs` (baru), `e2e/p6-layout.mjs` (baru), `e2e/p6-results.json` (baru), `PROGRESS.md`.
 - **Akar masalah:** auto-layout F5 memakai pembagian level buatan sendiri sehingga tata letak hierarki tidak memakai mesin graph yang disetujui dan tidak bisa dibuktikan bebas tabrakan; selain itu `applyAutoLayout` selalu menyusun seluruh dokumen walaupun user sudah memilih beberapa node.
 - **Perbaikan:** `dagre@0.8.5` (MIT, versi eksak) dipakai untuk mode `hierarchical-tb`, `hierarchical-lr`, dan `tree`; radial/sirkular/tidy tetap tanpa dependency. Dagre memberi peringkat dan urutan deterministik, dikonversi dari pusat ke `position` kiri-atas dan digeser ke origin dokumen lama. `applyAutoLayout` kini memakai seleksi multi-node bila ada dan hanya mempertimbangkan edge yang kedua ujungnya ikut terpilih; satu/no seleksi tetap mempertahankan perilaku lama. Tidak ada field dokumen baru yang ditulis.
@@ -544,3 +544,20 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   4. Ubah mode ke `Pohon` dan jalankan lagi: kedalaman pohon tampil sebagai baris berbeda, data node tidak hilang.
   5. Simpan, refresh, dan buka DSL: posisi baru bertahan dan DSL tetap sinkron.
 - **Langkah berikutnya:** P6/b — container/swimlane dengan collapse/expand dan tabel sederhana; gerbang penuh diulang sebelum commit berikutnya.
+
+---
+
+## P6/b — Kontainer/swimlane lipat dan tabel sederhana yang bisa diedit (selesai)
+
+- **Commit:** P6/b (hash dicatat setelah commit).
+- **File diubah:** `lib/utils/containers.js` (baru), `lib/utils/tableData.js` (baru), `components/nodes/NodeRenderer.js`, `components/nodes/ShapeNode.js`, `components/nodes/NodeItem.js`, `components/canvas/Minimap.js`, `lib/utils/edgeLabelLayout.js`, `components/editor/inspector/ObjectSection.js`, `components/editor/PropertyPanel.js`, `test/test-p6-structure.mjs` (baru), `e2e/p6-structure.mjs` (baru), `e2e/p6-structure-results.json` (baru), `PROGRESS.md`.
+- **Akar masalah:** bentuk `container`/swimlane hanya gambar, tidak bisa melipat isi; tidak ada tabel yang benar-benar bisa diisi, sehingga wireframe `wireframe-table` hanya berupa grid statis 2×2.
+- **Perbaikan:** `data.container`, `data.collapsed`, dan `data.parentId` bersifat opt-in pada `node.data`, sehingga diagram lama dengan bentuk bernama `container` tetap render identik. `getVisibleNodes` menyatukan filter `isNodeHidden` lama dengan keturunan kontainer yang dilipat (termasuk bersarang dan siklus), dan dipakai konsisten oleh kanvas, minimap, serta layout label edge. Toggle lipat pada node memakai `data-gradiol-ui="true"` dan menampilkan jumlah anggota; inspector menyediakan `Jadikan kontainer`, `Lipat isi`, dan `Induk kontainer`. Tabel `wireframe-table` kini merender sel SVG (tahan ekspor PNG/SVG/PDF) dengan default 2×2 untuk node lama; inspector mengatur baris (1–12), kolom (1–8), dan isi tiap sel. Semua perubahan lewat `documentStore` sehingga satu undo per aksi dan DSL apply/save mempertahankan field baru.
+- **Gerbang:** `node --test test/test-p6-structure.mjs` → **16/0**; `node --test test/*.mjs` → **43 file lulus, 0 gagal**; `npm run lint` → 0 error, 1 warning lama `postcss.config.mjs`; `npm run build` → sukses; `E2E_STRICT=1 node e2e/run-all.mjs` → seluruh browser test lulus termasuk P6-layout **9/0** dan P6-structure **15/0**; `E2E_BACKEND=1 node e2e/run-all.mjs` → semua lulus + `backend-real` 12/0; `go test ./...` → lulus. Tidak ada perubahan backend atau skema, jadi `pg_dump` belum diperlukan.
+- **Cara uji manual 3-5 langkah:**
+  1. Cari `tabel` di library bentuk, klik bentuk **Tabel**, lalu pilih node itu: tab **Properti** menampilkan jumlah baris/kolom dan input sel.
+  2. Ubah baris menjadi 3 dan isi sel B1K1; grid SVG bertambah dan teks tampil di node; `Ctrl+Z` mengembalikan satu perubahan.
+  3. Pilih node lain, centang **Jadikan kontainer**, lalu pada node tabel pilih kontainer itu sebagai **Induk kontainer**.
+  4. Klik toggle `−` di sudut kontainer: node tabel hilang dari kanvas/minimap dan badge berubah menjadi `+1`; klik lagi untuk membuka.
+  5. Simpan, refresh, dan terapkan DSL: status kontainer, lipatan, dan isi tabel tetap ada.
+- **Langkah berikutnya:** P6/c — perluas galeri template dan kunci tema; gerbang penuh diulang sebelum commit berikutnya.

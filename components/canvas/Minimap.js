@@ -5,12 +5,12 @@ import { useStore } from '../../hooks/useStore.js';
 import { canvasStore } from '../../lib/stores/canvas.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { getEdgeGeometry } from '../../lib/utils/geometry.js';
-import { isNodeHidden } from '../../lib/utils/nodeStyle.js';
+import { getVisibleNodes } from '../../lib/utils/containers.js';
 
 export default function Minimap() {
 	const canvas = useStore(canvasStore);
 	const document = useStore(documentStore);
-	const visibleNodes = useMemo(() => document.nodes.filter((node) => !isNodeHidden(node)), [document.nodes]);
+	const visibleNodes = useMemo(() => getVisibleNodes(document), [document]);
 
 	const bounds = useMemo(() => {
 		if (!visibleNodes.length) return { minX: 0, minY: 0, width: 1000, height: 700 };
