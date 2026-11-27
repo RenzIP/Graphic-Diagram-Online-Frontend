@@ -273,3 +273,20 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   4. Ketik `process` di kolom cari: hanya bentuk relevan yang tersisa; hapus teks: semua bentuk kembali.
   5. Drag sebuah bentuk dari sidebar ke tengah kanvas: node baru muncul di posisi drop.
 - **Langkah berikutnya:** P1/K2 — perbaiki dropdown menu ter-clip dan `user-select` pada chrome editor; sertakan uji hit-test browser nyata.
+
+---
+
+## P1/K2 — Dropdown menu terpotong dan pemilihan teks pada chrome (selesai)
+
+- **Commit:** K2 (hash dicatat pada commit dokumentasi lanjutan).
+- **File diubah:** `app/globals.css`, `components/editor/MenuBar.js`, `e2e/k2-menu.mjs` (baru), `e2e/k2-results.json` (baru), `PROGRESS.md`.
+- **Akar masalah:** `.editor-menu-bar` memakai `overflow-x: auto`; ini menjadikan bar sebagai scroll container sehingga `.editor-menu-dropdown` ter-clip pada tinggi bar. Uji `elementFromPoint` menunjukkan klik pada item menu jatuh ke `.editor-control-group` di baris alat bawah. Chrome editor juga tidak memiliki `user-select: none`, jadi teks tombol bisa terseleksi saat mengklik cepat.
+- **Perbaikan:** menu bar memakai `overflow: visible` (aturan scrollbar lama dihapus); `.editor-toolbar-shell` dan turunannya `user-select: none`, sementara `input`/`textarea` di dalamnya tetap `user-select: text`. Menu bar, trigger, dan item mendapat `data-testid` stabil sesuai `CONTROLS.md`; tidak ada label, shortcut, atau handler yang diubah.
+- **Gerbang:** `npm run lint` → 0 error, 1 warning lama; `npm run build` → sukses; `npm run test:unit` → 24/24 file lulus; `node e2e/k2-menu.mjs` pada Edge → **27 lolos, 0 gagal** (6 menu: buka, hit-test item, Escape, hover pindah grup, klik-luar, navigasi keyboard, viewport 900×700, tanpa page error); `node e2e/control-tour.mjs` → **31 lolos, 5 gagal, 2 dilewati** — perbaikan K2 menghilangkan 6 gagal menu + `chrome.user-select`, tanpa regresi. Lima gagal tersisa: hydration/overlay (K6), zoom `%` (K3), status simpan demo, warna mentah (K4). Backend tidak disentuh.
+- **Cara uji manual 3-5 langkah:**
+  1. Klik keenam label menu; dropdown harus tampil seluruhnya di atas toolbar dan item pertama benar-benar bisa diklik.
+  2. Arahkan mouse dari `Berkas` ke `Sunting` saat menu terbuka: dropdown berganti ke `Sunting` tanpa perlu klik.
+  3. Tekan `Escape` untuk menutup, lalu buka lagi dan klik kanvas: dropdown harus tertutup.
+  4. Fokus trigger menu, tekan `ArrowDown`, `ArrowDown`, `Enter`: item menu menerima fokus dan aksinya berjalan.
+  5. Klik berulang pada label menu dan pastikan teks tidak tersorot; klik kolom zoom lalu pilih teks dengan drag masih berfungsi.
+- **Langkah berikutnya:** P1/K3 — kembalikan tombol persen zoom lama (klik = 100%) dan pastikan Preset+F2 alignment masih berfungsi.

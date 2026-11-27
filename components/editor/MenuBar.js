@@ -94,7 +94,7 @@ export default function MenuBar({ context }) {
 	}
 
 	return (
-		<nav className="editor-menu-bar" ref={rootRef} aria-label="Bilah menu editor">
+		<nav className="editor-menu-bar" ref={rootRef} aria-label="Bilah menu editor" data-testid="editor-menu-bar">
 			{groups.map((group, index) => {
 				const isOpen = openGroup === group.id;
 				return (
@@ -103,6 +103,7 @@ export default function MenuBar({ context }) {
 							ref={(element) => { groupRefs.current[index] = element; }}
 							type="button"
 							className={`editor-menu-trigger ${isOpen ? 'is-open' : ''}`}
+							data-testid={`editor-menu-trigger-${group.id}`}
 							aria-haspopup={group.items.length ? 'menu' : undefined}
 							aria-expanded={group.items.length ? isOpen : undefined}
 							aria-disabled={group.items.length === 0 || undefined}
@@ -132,6 +133,7 @@ export default function MenuBar({ context }) {
 										role="menuitem"
 										aria-label={command.ariaLabel}
 										className="editor-menu-item"
+										data-testid={`editor-menu-item-${command.id}`}
 										onClick={() => {
 											command.run(context);
 											setOpenGroup(null);

@@ -1981,6 +1981,12 @@
 	border-color: var(--border);
 	background: var(--surface);
 	box-shadow: none;
+	user-select: none;
+}
+
+.editor-toolbar-shell input,
+.editor-toolbar-shell textarea {
+	user-select: text;
 }
 
 .editor-header-row {
@@ -2013,12 +2019,8 @@
 	flex: 0 1 auto;
 	align-items: center;
 	gap: 0.125rem;
-	overflow-x: auto;
-	scrollbar-width: none;
-}
-
-.editor-menu-bar::-webkit-scrollbar {
-	display: none;
+	/* The dropdown is a descendant: any scroll container here would clip it. */
+	overflow: visible;
 }
 
 .editor-menu-root {
