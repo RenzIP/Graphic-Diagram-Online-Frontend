@@ -1,0 +1,87 @@
+{
+  "total": 16,
+  "passed": 16,
+  "failed": 0,
+  "checks": [
+    {
+      "id": "b3.login",
+      "status": "pass",
+      "detail": "status=200"
+    },
+    {
+      "id": "b3.load-document",
+      "status": "pass",
+      "detail": "version=54"
+    },
+    {
+      "id": "b3.target-node",
+      "status": "pass",
+      "detail": "nodeId=user"
+    },
+    {
+      "id": "b3.tab-b-drag",
+      "status": "pass",
+      "detail": "{\"x\":348,\"y\":350}"
+    },
+    {
+      "id": "b3.tab-b-saved",
+      "status": "pass",
+      "detail": "54 -> 55"
+    },
+    {
+      "id": "b3.tab-b-position-on-server",
+      "status": "pass",
+      "detail": "server={\"x\":348,\"y\":350} canvas={\"x\":348,\"y\":350}"
+    },
+    {
+      "id": "b3.tab-a-local-edit",
+      "status": "pass",
+      "detail": "{\"x\":436,\"y\":380}"
+    },
+    {
+      "id": "b3.conflict-dialog-visible",
+      "status": "pass",
+      "detail": "dialog opened on HTTP 409"
+    },
+    {
+      "id": "b3.conflict-shows-both-revisions",
+      "status": "pass",
+      "detail": "Dokumen berubah di tempat lain Perubahan Anda belum disimpan. Revisi lokal 54, sedangkan server sekarang 55. Pilih Muat ulang untuk memakai versi server (salinan lokal tetap disimpan di browser), atau"
+    },
+    {
+      "id": "b3.rejected-edit-still-on-canvas",
+      "status": "pass",
+      "detail": "{\"x\":436,\"y\":380}"
+    },
+    {
+      "id": "b3.no-silent-overwrite",
+      "status": "pass",
+      "detail": "version=55"
+    },
+    {
+      "id": "b3.overwrite-wins",
+      "status": "pass",
+      "detail": "version=56 position={\"x\":436,\"y\":380}"
+    },
+    {
+      "id": "b3.remote-edit-applied",
+      "status": "pass",
+      "detail": "user moved on observer"
+    },
+    {
+      "id": "b3.remote-edit-no-autosave-echo",
+      "status": "pass",
+      "detail": "observer PUTs=0"
+    },
+    {
+      "id": "b3.remote-edit-no-conflict-dialog",
+      "status": "pass",
+      "detail": "observer stayed clean"
+    },
+    {
+      "id": "b3.no-page-errors",
+      "status": "pass",
+      "detail": "none"
+    }
+  ]
+}

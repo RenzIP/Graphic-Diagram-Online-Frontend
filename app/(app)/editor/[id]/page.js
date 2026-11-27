@@ -37,6 +37,7 @@ import {
 } from '../../../../lib/editor/editorActions.js';
 import { DEFAULT_UI_PREFERENCES, readUIPreferences, writeUIPreferences } from '../../../../lib/editor/uiPreferences.js';
 import { arrowStep, FOCUSABLE_BUTTON_SELECTOR, nextArrowIndex } from '../../../../lib/editor/keyboardNav.js';
+import { backupConflictDraft, conflictDetails, isConflictError } from '../../../../lib/utils/concurrency.js';
 
 function isNarrow(maxWidth) {
 	if (typeof window === 'undefined') return false;
@@ -53,6 +54,7 @@ function EditorPageContent() {
 	const [svgRef, setSvgRef] = useState(null);
 	const [isDirty, setIsDirty] = useState(false);
 	const [isSaving, setIsSaving] = useState(false);
+	const [conflict, setConflict] = useState(null);
 	const [lastSavedAt, setLastSavedAt] = useState(null);
 	const [isApiDocument, setIsApiDocument] = useState(false);
 	const [showVersionHistory, setShowVersionHistory] = useState(false);
@@ -64,6 +66,8 @@ function EditorPageContent() {
 	const [retryKey, setRetryKey] = useState(0);
 	const initializedRef = useRef(false);
 	const autosaveTimer = useRef(null);
+	const savingRef = useRef(false);
+	const conflictRef = useRef(null);
 
 	const saveContext = useRef({ diagramTitle, isApiDocument, isSaving });
 	useEffect(() => {
@@ -122,34 +126,62 @@ function EditorPageContent() {
 		return () => window.removeEventListener('resize', closeDrawersOnWideScreen);
 	}, []);
 
-	const performSave = useCallback(async (docId) => {
+	const performSave = useCallback(async (docId, options = {}) => {
 		const ctx = saveContext.current;
-		if (ctx.isSaving) return;
+		if (savingRef.current && !options.resolveConflict) return { ok: false, skipped: true };
 		if (!ctx.isApiDocument) {
 			setIsDirty(false);
-			return;
+			return { ok: false, skipped: true };
 		}
+		savingRef.current = true;
 		setIsSaving(true);
 		try {
-			await documentStore.save(docId, ctx.diagramTitle);
+			const expectedVersion = options.expectedVersion ?? documentStore.getRevision();
+			const response = await documentStore.save(docId, ctx.diagramTitle, expectedVersion);
+			// Only a successful conditional write clears the dialog. A stale
+			// rejection must leave the local canvas and its edits untouched.
+			conflictRef.current = null;
+			setConflict(null);
 			setIsDirty(false);
 			setLastSavedAt(new Date().toLocaleTimeString());
+			return { ok: true, version: response?.version };
 		} catch (err) {
 			console.error('[Editor] Autosave failed:', err);
+			if (isConflictError(err)) {
+				const details = conflictDetails(err);
+				const info = {
+					expected: details.expected ?? documentStore.getRevision(),
+					current: details.current,
+					message: details.message,
+					source: options.source || 'save'
+				};
+				conflictRef.current = info;
+				setConflict(info);
+				if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
+				return { ok: false, conflict: true, info };
+			}
+			return { ok: false, error: err };
 		} finally {
+			savingRef.current = false;
 			setIsSaving(false);
 		}
 	}, []);
 
 	const handleManualSave = useCallback(() => {
-		performSave(id).then(() => window.__gradiol_toast?.('Document saved', 'success')).catch(() => window.__gradiol_toast?.('Failed to save', 'error'));
+		performSave(id, { source: 'manual' }).then((result) => {
+			if (result?.ok) window.__gradiol_toast?.('Document saved', 'success');
+			else if (!result?.conflict && !result?.skipped) window.__gradiol_toast?.('Failed to save', 'error');
+		});
 	}, [id, performSave]);
 
 	const scheduleAutosave = useCallback((docId) => {
 		// Respect the user's Auto Save preference. Manual save (Ctrl+S) is unaffected.
 		if (!getPreferences().autoSave) return;
+		// While a conflict is open, another autosave would overwrite the very
+		// choice the user has not made yet.
+		if (conflictRef.current) return;
 		if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
-		autosaveTimer.current = setTimeout(() => performSave(docId), 3000);
+		autosaveTimer.current = setTimeout(() => performSave(docId, { source: 'autosave' }), 3000);
 	}, [performSave]);
 
 	useEffect(() => {
@@ -157,12 +189,15 @@ function EditorPageContent() {
 		setDiagramType(type);
 		if (!id) return undefined;
 		initializedRef.current = false;
+		conflictRef.current = null;
+		setConflict(null);
 		setLoading(true);
 		setLoadError(null);
 		setLoadRetryable(false);
 
 		const initLocalDocument = () => {
 			const localKey = `diagram-${id}`;
+			documentStore.setRevision(null);
 			const localData = localStorage.getItem(localKey);
 			if (localData) {
 				try {
@@ -209,9 +244,12 @@ function EditorPageContent() {
 
 	useEffect(() => {
 		if (!id) return undefined;
-		return documentStore.subscribe((state) => {
+		return documentStore.subscribe((state, meta) => {
 			if (!initializedRef.current) return;
 			localStorage.setItem(`diagram-${id}`, JSON.stringify(state));
+			// Socket edits and API resyncs are already saved by their sender;
+			// marking them dirty here would make this tab echo an autosave.
+			if (meta?.remote) return;
 			setIsDirty(true);
 			scheduleAutosave(id);
 		});
@@ -352,6 +390,40 @@ function EditorPageContent() {
 		if (id) scheduleAutosave(id);
 	}
 
+	const handleConflictReload = useCallback(async () => {
+		const info = conflictRef.current;
+		if (!info) return;
+		// Keep the rejected local canvas before replacing it with server state.
+		backupConflictDraft(id, documentStore.get(), info);
+		const doc = await documentStore.load(id);
+		if (!doc) {
+			window.__gradiol_toast?.('Gagal memuat dokumen terbaru; salinan lokal tetap tersimpan', 'error');
+			return;
+		}
+		if (doc.title) setDiagramTitle(doc.title);
+		if (doc.diagram_type) setDiagramType(doc.diagram_type);
+		conflictRef.current = null;
+		setConflict(null);
+		setIsDirty(false);
+		setLastSavedAt(null);
+		window.__gradiol_toast?.('Dokumen terbaru dimuat; salinan lokal disimpan di browser', 'success');
+	}, [id]);
+
+	const handleConflictOverwrite = useCallback(async () => {
+		const info = conflictRef.current;
+		if (!info) return;
+		// Re-check against the version that caused the conflict: still atomic,
+		// still honest if a third writer won in the meantime.
+		const expected = info.current ?? documentStore.getRevision();
+		const result = await performSave(id, {
+			expectedVersion: expected,
+			source: 'conflict-overwrite',
+			resolveConflict: true
+		});
+		if (result?.ok) window.__gradiol_toast?.('Perubahan Anda ditimpa ke server', 'success');
+		else if (!result?.conflict) window.__gradiol_toast?.('Gagal menimpa perubahan', 'error');
+	}, [id, performSave]);
+
 	return (
 		<div className={`editor-root relative flex h-screen w-screen flex-col overflow-hidden ${presentation ? 'is-presentation' : ''}`} data-mobile-drawer={mobileDrawer || undefined}>
 			<Toolbar
@@ -412,6 +484,23 @@ function EditorPageContent() {
 				{(uiPrefs.formatPanel || mobileDrawer === 'format') ? <PropertyPanel onKeyDown={handlePanelArrowKeys} /> : null}
 				{mobileDrawer ? <button type="button" className="editor-mobile-scrim" aria-label="Tutup panel" onClick={() => setMobileDrawer(null)} /> : null}
 			</div>
+			{conflict ? (
+				<div className="editor-conflict-backdrop" data-gradiol-ui="true">
+					<div className="editor-conflict-dialog" role="dialog" aria-modal="true" aria-labelledby="editor-conflict-title" data-testid="editor-conflict-dialog">
+						<h3 id="editor-conflict-title">Dokumen berubah di tempat lain</h3>
+						<p>
+							Perubahan Anda belum disimpan. Revisi lokal <strong>{conflict.expected ?? '?'}</strong>, sedangkan server sekarang <strong>{conflict.current ?? '?'}</strong>. Pilih <strong>Muat ulang</strong> untuk memakai versi server (salinan lokal tetap disimpan di browser), atau <strong>Timpa</strong> untuk menyimpan perubahan Anda.
+						</p>
+						{conflict.message ? <p className="editor-conflict-detail">{conflict.message}</p> : null}
+						<div className="editor-conflict-actions">
+							<button type="button" className="editor-conflict-reload" onClick={handleConflictReload}>Muat ulang</button>
+							<button type="button" className="editor-conflict-overwrite" disabled={isSaving} onClick={handleConflictOverwrite}>
+								{isSaving ? 'Menyimpan...' : 'Timpa perubahan saya'}
+							</button>
+						</div>
+					</div>
+				</div>
+			) : null}
 			{presentation ? (
 				<button type="button" className="editor-presentation-exit" aria-label="Keluar mode presentasi" data-testid="editor-presentation-exit" onClick={() => setPresentation(false)}>
 					Esc · Keluar presentasi

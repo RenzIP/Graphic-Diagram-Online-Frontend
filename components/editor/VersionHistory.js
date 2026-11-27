@@ -54,7 +54,7 @@ export default function VersionHistory({ visible, onClose }) {
 				// routing — not just the node list. replaceDocument also sends the
 				// view along with the replace_document broadcast.
 				const next = fromApiDocument(restoredDoc.content, restoredDoc.view ?? {});
-				documentStore.replaceDocument(next, restoredDoc.view);
+				documentStore.replaceDocument(next, restoredDoc.view, restoredDoc.version);
 				window.__gradiol_toast?.(`Restored to version ${versionNum}`, 'success');
 				onClose();
 			} else {

@@ -27,4 +27,5 @@ if (process.env.E2E_BACKEND === '1') {
 	run(process.execPath, ['e2e/backend-real.mjs']);
 	run(process.execPath, ['e2e/b1-contract.mjs']);
 	run(process.execPath, ['e2e/b2-restore.mjs']);
+	run(process.execPath, ['e2e/b3-conflict.mjs']);
 }
