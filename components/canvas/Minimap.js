@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../../hooks/useStore.js';
 import { canvasStore } from '../../lib/stores/canvas.js';
 import { documentStore } from '../../lib/stores/document.js';
@@ -42,9 +42,21 @@ export default function Minimap() {
 	}, [visibleNodes]);
 
 	// Viewport outline is derived from the existing pan/zoom state; it is a
-	// read-only presentation of data already used by the canvas.
-	const viewportWidth = typeof window === 'undefined' ? 1200 : Math.max(360, window.innerWidth - 540);
-	const viewportHeight = typeof window === 'undefined' ? 700 : Math.max(260, window.innerHeight - 160);
+	// read-only presentation of data already used by the canvas. The first
+	// client render must match SSR exactly, so real window dimensions are read
+	// only after mount (and kept in sync on resize).
+	const [viewportSize, setViewportSize] = useState({ width: 1200, height: 700 });
+	useEffect(() => {
+		const measure = () => setViewportSize({
+			width: Math.max(360, window.innerWidth - 540),
+			height: Math.max(260, window.innerHeight - 160)
+		});
+		measure();
+		window.addEventListener('resize', measure);
+		return () => window.removeEventListener('resize', measure);
+	}, []);
+	const viewportWidth = viewportSize.width;
+	const viewportHeight = viewportSize.height;
 	const viewport = {
 		x: -canvas.x / canvas.k,
 		y: -canvas.y / canvas.k,

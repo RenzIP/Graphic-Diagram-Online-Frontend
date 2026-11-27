@@ -341,3 +341,20 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   4. Ubah `Ukuran font label` salah satu edge di Inspector → jarak antarlabel ikut menyesuaikan karena layout dan render memakai ukuran yang sama.
   5. Simpan dan refresh: posisi label tetap hasil perhitungan visual; tidak ada field dokumen baru yang ditulis.
 - **Langkah berikutnya:** P1/K6 — hilangkan hydration mismatch Minimap dan Next.js dev overlay `1 Issue` tanpa mengubah ukuran kanvas yang tersimpan.
+
+---
+
+## P1/K6 — Hydration mismatch Minimap / overlay Next.js (selesai)
+
+- **Commit:** K6 (hash dicatat pada commit dokumentasi lanjutan).
+- **File diubah:** `components/canvas/Minimap.js`, `test/test-k6-minimap.mjs` (baru), `e2e/k6-hydration.mjs` (baru), `e2e/k6-results.json` (baru), `e2e/run-all.mjs` (jalankan seluruh test unit + browser), `PROGRESS.md`.
+- **Akar masalah:** `Minimap.js` memilih `viewportWidth`/`viewportHeight` dari `typeof window` saat render. Server menghasilkan `1200×700`, client pertama menghasilkan ukuran jendela nyata `900×740`, sehingga React menandai atribut `rect` tidak cocok, memunculkan console error dan badge `1 Issue` di dev overlay.
+- **Perbaikan:** render awal memakai konstanta deterministik yang sama di server dan client. Ukuran jendela nyata dibaca di `useEffect` setelah mount dan diperbarui pada event `resize`; listener dibersihkan saat unmount. Tidak ada field dokumen atau preferensi baru.
+- **Gerbang:** `npm run lint` → 0 error, 1 warning lama; `npm run build` → sukses; `npm run test:unit` → 27/27 file lulus (7 assertion baru); `node e2e/k6-hydration.mjs` pada Edge → **6 lolos, 0 gagal** (tanpa issue overlay, tanpa console/page error, ukuran minimap sesuai jendela setelah mount); `node e2e/control-tour.mjs` → **36 lolos, 0 gagal, 2 dilewati** — `overlay.no-issue` dan `console.no-error` kini lulus. Regresi K1 30/30, K2 27/27, K3 23/23 + 1 skip, K4 10/10, K5 4/4. Backend `go test ./...` lulus tanpa perubahan backend.
+- **Cara uji manual 3-5 langkah:**
+  1. Buka `/editor/demo` di Edge dan pastikan tidak ada badge `1 Issue` di pojok kanan bawah overlay Next.js.
+  2. Buka DevTools → Console: tidak ada pesan hydration mismatch maupun atribut server/client yang berbeda.
+  3. Lihat minimap di kiri bawah kanvas: kotak viewport mengikuti ukuran jendela setelah halaman termuat.
+  4. Ubah ukuran jendela browser: kotak viewport minimap menyesuaikan tanpa error.
+  5. Simpan/refresh: tidak ada preferensi atau field dokumen baru yang muncul hanya karena perbaikan ini.
+- **Langkah berikutnya:** P2 — verifikasi kerangka UI lengkap (header dua baris, toolbar, menu, status bar, dock DSL, panel bentuk/format, context menu, palette) dan tutup tabel pemetaan kontrol lama di `CONTROLS.md`.
