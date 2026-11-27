@@ -517,7 +517,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## P5/c — Penutup status F3/F4a (selesai)
 
-- **Commit:** P5/c (hash dicatat setelah commit).
+- **Commit:** P5/c `b2f1e13`.
 - **File diubah:** `CONTROLS.md`, `PROGRESS.md`.
 - **Hasil:** hash P5/a `2fa42e2` dan P5/b `78e6a3d` dicatat permanen. `CONTROLS.md` kini menandai baris inspector edge, kanvas edge, dan menu konteks edge sebagai **berfungsi** (P5), dengan rincian bukti 28/0 + 18/0 + 19/0 + 12/0. Ringkasan status menambahkan gerbang penuh P5 (lint 0 error / 1 warning lama, build sukses, 41 file unit, seluruh browser test `E2E_STRICT=1` dan `E2E_BACKEND=1`, `go test ./...`). P11 tetap tercatat sebagai langkah penutup matrix; tidak ada klaim baru untuk fitur yang belum diuji.
 - **Gerbang:** dokumentasi saja; seluruh gerbang kode P5 sudah dijalankan pada P5/b dan tetap hijau: lint 0 error / 1 warning lama `postcss.config.mjs`, build sukses, 41/41 file unit, `E2E_STRICT=1 node e2e/run-all.mjs` lulus (termasuk `control-tour` 36/0/2, K1–K6, P2–P4, P5 12/0), `E2E_BACKEND=1 node e2e/run-all.mjs` lulus + `backend-real` 12/0, `go test ./...` lulus. Tidak ada migrasi/skema baru, sehingga perintah `pg_dump` dan `"backup selesai"` tidak diperlukan.
@@ -527,3 +527,20 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   3. Pastikan `editor-export-format-pdf` masih **belum ada** (P7) dan interaksi minimap masih **belum ada** (P6): tidak ada status yang dinaikkan tanpa bukti.
   4. Jalankan `node e2e/p5-edges.mjs` dan verifikasi 12/0 dengan `E2E_STRICT=1`.
 - **Langkah berikutnya:** P6 — interaksi minimap, panel lapisan, dan status bar; gerbang penuh wajib diulang, satu commit per sub-tugas, `PROGRESS.md` diperbarui tiap commit.
+
+---
+
+## P6/a — Auto-layout hierarki berbasis dagre, cakupan seleksi, dan undo satu langkah (selesai)
+
+- **Commit:** P6/a (hash dicatat setelah commit).
+- **File diubah:** `package.json`, `package-lock.json`, `lib/utils/autoLayout.js`, `lib/editor/editorActions.js`, `test/test-p6-layout.mjs` (baru), `e2e/p6-layout.mjs` (baru), `e2e/p6-results.json` (baru), `PROGRESS.md`.
+- **Akar masalah:** auto-layout F5 memakai pembagian level buatan sendiri sehingga tata letak hierarki tidak memakai mesin graph yang disetujui dan tidak bisa dibuktikan bebas tabrakan; selain itu `applyAutoLayout` selalu menyusun seluruh dokumen walaupun user sudah memilih beberapa node.
+- **Perbaikan:** `dagre@0.8.5` (MIT, versi eksak) dipakai untuk mode `hierarchical-tb`, `hierarchical-lr`, dan `tree`; radial/sirkular/tidy tetap tanpa dependency. Dagre memberi peringkat dan urutan deterministik, dikonversi dari pusat ke `position` kiri-atas dan digeser ke origin dokumen lama. `applyAutoLayout` kini memakai seleksi multi-node bila ada dan hanya mempertimbangkan edge yang kedua ujungnya ikut terpilih; satu/no seleksi tetap mempertahankan perilaku lama. Tidak ada field dokumen baru yang ditulis.
+- **Gerbang:** `node --test test/test-p6-layout.mjs` → **22/0** (termasuk 300 node dalam 134 ms); `node --test test/*.mjs` → **42 file lulus, 0 gagal**; `npm run lint` → 0 error, 1 warning lama `postcss.config.mjs`; `npm run build` → sukses; `E2E_STRICT=1 node e2e/run-all.mjs` → seluruh browser test lulus termasuk P6 **9/0**; `E2E_BACKEND=1 node e2e/run-all.mjs` → semua lulus + `backend-real` 12/0; `go test ./...` → lulus. Tidak ada perubahan backend atau skema, jadi `pg_dump` belum diperlukan.
+- **Cara uji manual 3-5 langkah:**
+  1. Klik kanvas kosong, tekan `Ctrl+A`, pilih `Hierarki kiri ke kanan` pada dropdown tata letak, lalu klik tombol auto-layout: node tersusun mengikuti arah edge tanpa tumpang tindih.
+  2. Tekan `Ctrl+Z`: semua posisi kembali dalam satu langkah.
+  3. Pilih dua node dengan klik + `Shift`-klik, pilih `Radial`, lalu jalankan auto-layout: hanya kedua node itu yang bergeser.
+  4. Ubah mode ke `Pohon` dan jalankan lagi: kedalaman pohon tampil sebagai baris berbeda, data node tidak hilang.
+  5. Simpan, refresh, dan buka DSL: posisi baru bertahan dan DSL tetap sinkron.
+- **Langkah berikutnya:** P6/b — container/swimlane dengan collapse/expand dan tabel sederhana; gerbang penuh diulang sebelum commit berikutnya.

@@ -1,0 +1,52 @@
+{
+  "total": 9,
+  "passed": 9,
+  "failed": 0,
+  "checks": [
+    {
+      "id": "p6.demo.has-nodes",
+      "status": "pass",
+      "detail": "7 nodes"
+    },
+    {
+      "id": "p6.demo.has-origins",
+      "status": "pass",
+      "detail": "all node transforms readable"
+    },
+    {
+      "id": "p6.layout.all-selection-moves",
+      "status": "pass",
+      "detail": "7/7 nodes moved"
+    },
+    {
+      "id": "p6.layout.lr-applied",
+      "status": "pass",
+      "detail": "{\"before\":{\"x\":400,\"y\":50},\"after\":{\"x\":400,\"y\":133}}"
+    },
+    {
+      "id": "p6.layout.one-undo",
+      "status": "pass",
+      "detail": "0 nodes differ after undo"
+    },
+    {
+      "id": "p6.layout.selection-scope-ready",
+      "status": "pass",
+      "detail": "2 selected"
+    },
+    {
+      "id": "p6.layout.selected-nodes-move",
+      "status": "pass",
+      "detail": "2/2 moved"
+    },
+    {
+      "id": "p6.layout.unselected-nodes-stable",
+      "status": "pass",
+      "detail": "0 unselected nodes moved"
+    },
+    {
+      "id": "p6.no-page-errors",
+      "status": "pass",
+      "detail": "none"
+    }
+  ]
+}
