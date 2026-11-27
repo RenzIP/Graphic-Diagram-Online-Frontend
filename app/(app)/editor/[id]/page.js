@@ -56,6 +56,7 @@ function EditorPageContent() {
 	const [isApiDocument, setIsApiDocument] = useState(false);
 	const [showVersionHistory, setShowVersionHistory] = useState(false);
 	const [mobileDrawer, setMobileDrawer] = useState(null);
+	const [presentation, setPresentation] = useState(false);
 	const initializedRef = useRef(false);
 	const autosaveTimer = useRef(null);
 
@@ -205,6 +206,12 @@ function EditorPageContent() {
 	}, []);
 
 	useEffect(() => {
+		const toggle = () => setPresentation((current) => !current);
+		window.addEventListener('gradiol:presentation-toggle', toggle);
+		return () => window.removeEventListener('gradiol:presentation-toggle', toggle);
+	}, []);
+
+	useEffect(() => {
 		function handleBeforeUnload(e) {
 			if (isDirty) e.preventDefault();
 		}
@@ -238,8 +245,15 @@ function EditorPageContent() {
 				e.preventDefault();
 				window.dispatchEvent(new CustomEvent('gradiol:command-palette'));
 			}
+			if (isCtrl && key === 'f') {
+				e.preventDefault();
+				window.dispatchEvent(new CustomEvent('gradiol:find'));
+			}
 			if (editable) {
-				if (key === 'escape') window.dispatchEvent(new CustomEvent('gradiol:cancel-interaction'));
+				if (key === 'escape') {
+					window.dispatchEvent(new CustomEvent('gradiol:cancel-interaction'));
+					setPresentation(false);
+				}
 				return;
 			}
 			if (key === '?' && !e.altKey) {
@@ -275,6 +289,7 @@ function EditorPageContent() {
 				window.dispatchEvent(new CustomEvent('gradiol:cancel-interaction'));
 				selectionStore.clear();
 				setMobileDrawer(null);
+				setPresentation(false);
 			}
 			if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
 				e.preventDefault();
@@ -313,7 +328,7 @@ function EditorPageContent() {
 	}
 
 	return (
-		<div className="editor-root relative flex h-screen w-screen flex-col overflow-hidden" data-mobile-drawer={mobileDrawer || undefined}>
+		<div className={`editor-root relative flex h-screen w-screen flex-col overflow-hidden ${presentation ? 'is-presentation' : ''}`} data-mobile-drawer={mobileDrawer || undefined}>
 			<Toolbar
 				title={diagramTitle}
 				diagramType={diagramType}
@@ -367,6 +382,11 @@ function EditorPageContent() {
 				{(uiPrefs.formatPanel || mobileDrawer === 'format') ? <PropertyPanel onKeyDown={handlePanelArrowKeys} /> : null}
 				{mobileDrawer ? <button type="button" className="editor-mobile-scrim" aria-label="Tutup panel" onClick={() => setMobileDrawer(null)} /> : null}
 			</div>
+			{presentation ? (
+				<button type="button" className="editor-presentation-exit" aria-label="Keluar mode presentasi" onClick={() => setPresentation(false)}>
+					Esc · Keluar presentasi
+				</button>
+			) : null}
 		</div>
 	);
 }

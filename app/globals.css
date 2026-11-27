@@ -1779,6 +1779,104 @@
 	display: none;
 }
 
+/* F6 find bar: a small, temporary search surface above the canvas. */
+.editor-find-bar {
+	position: absolute;
+	top: 0.75rem;
+	right: 0.75rem;
+	z-index: 35;
+	display: flex;
+	align-items: center;
+	gap: 0.375rem;
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-md);
+	background: var(--surface-elevated);
+	padding: 0.375rem;
+	box-shadow: var(--shadow-elevated);
+}
+
+.editor-find-input {
+	width: 14rem;
+	font-size: 0.75rem;
+}
+
+.editor-find-count {
+	min-width: 2.5rem;
+	text-align: center;
+	font-size: 0.6875rem;
+	color: var(--text-muted);
+}
+
+/* F6 presentation hides editor chrome without changing any preference. */
+.editor-root.is-presentation .editor-toolbar-shell,
+.editor-root.is-presentation .editor-shape-sidebar,
+.editor-root.is-presentation .editor-property-panel,
+.editor-root.is-presentation .editor-dsl-dock,
+.editor-root.is-presentation .editor-dsl-panel,
+.editor-root.is-presentation .editor-minimap,
+.editor-root.is-presentation .editor-floating-toolbar,
+.editor-root.is-presentation .editor-status-bar,
+.editor-root.is-presentation .editor-mobile-scrim,
+.editor-root.is-presentation .editor-find-bar {
+	display: none;
+}
+
+.editor-presentation-exit {
+	position: absolute;
+	right: 1rem;
+	bottom: 1rem;
+	z-index: 45;
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-md);
+	background: var(--surface-elevated);
+	padding: 0.5rem 0.75rem;
+	font-size: 0.75rem;
+	color: var(--text-muted);
+}
+
+.editor-foreign-import-text {
+	width: 100%;
+	font-family: var(--font-mono);
+	font-size: 0.75rem;
+}
+
+/* Print / Save as PDF uses the browser print pipeline; no PDF dependency. */
+@page {
+	size: landscape;
+	margin: 12mm;
+}
+
+@media print {
+	.editor-root * {
+		visibility: hidden;
+	}
+
+	.editor-root .editor-canvas-surface,
+	.editor-root .editor-canvas-surface * {
+		visibility: visible;
+	}
+
+	.editor-root .editor-canvas-surface [data-gradiol-ui='true'] {
+		display: none;
+	}
+
+	.editor-root .editor-canvas-surface,
+	.editor-root .editor-canvas-main,
+	.editor-root .editor-main,
+	.editor-root .editor-root {
+		position: static;
+		width: 100% !important;
+		height: auto !important;
+		overflow: visible !important;
+		background: #fff !important;
+	}
+
+	.editor-root .editor-canvas-surface svg {
+		width: 100%;
+		height: 100%;
+	}
+}
+
 /* The functional SVG dot-grid recedes behind the diagram. */
 .editor-canvas-surface {
 	background: var(--canvas);
@@ -2419,6 +2517,15 @@
 }
 
 /* Export dialog */
+.editor-export-toggle {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 1rem 1.5rem 0;
+	font-size: 0.75rem;
+	color: var(--text-muted);
+}
+
 .editor-export-grid {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));

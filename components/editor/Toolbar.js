@@ -7,6 +7,8 @@ import Modal from '../ui/Modal.js';
 import AsciiImportModal from './AsciiImportModal.js';
 import ImportModal from './ImportModal.js';
 import TemplateGalleryModal from './TemplateGalleryModal.js';
+import ForeignImportModal from './ForeignImportModal.js';
+import FindBar from './FindBar.js';
 import ContextMenu from './ContextMenu.js';
 import PresenceBar from '../collaboration/PresenceBar.js';
 import ConnectionStatus from '../collaboration/ConnectionStatus.js';
@@ -55,6 +57,7 @@ import { serializeToText } from '../../lib/dsl/serializer.js';
 import { EDGE_TYPES, MAX_ZOOM, NODE_PALETTE } from '../../lib/utils/constants.js';
 import { AUTO_LAYOUT_TYPES } from '../../lib/utils/autoLayout.js';
 import { getUIPreference, normalizeLayoutType, writeUIPreferences } from '../../lib/editor/uiPreferences.js';
+import { selectionExportState } from '../../lib/utils/exportSelection.js';
 
 function Icon({ path, className = 'h-4 w-4' }) {
 	return (
@@ -121,6 +124,9 @@ export default function Toolbar({
 	const [showImportModal, setShowImportModal] = useState(false);
 	const [showAsciiModal, setShowAsciiModal] = useState(false);
 	const [showTemplateModal, setShowTemplateModal] = useState(false);
+	const [showForeignImportModal, setShowForeignImportModal] = useState(false);
+	const [showFind, setShowFind] = useState(false);
+	const [exportSelectionOnly, setExportSelectionOnly] = useState(false);
 	const [showCommandPalette, setShowCommandPalette] = useState(false);
 	const [showShortcutSheet, setShowShortcutSheet] = useState(false);
 	const [isFullscreen, setIsFullscreen] = useState(false);
@@ -154,11 +160,17 @@ export default function Toolbar({
 	useEffect(() => {
 		const openPalette = () => setShowCommandPalette(true);
 		const openSheet = () => setShowShortcutSheet(true);
+		const openFind = () => setShowFind(true);
+		const togglePresentation = () => window.dispatchEvent(new CustomEvent('gradiol:presentation-toggle'));
 		window.addEventListener('gradiol:command-palette', openPalette);
 		window.addEventListener('gradiol:shortcut-sheet', openSheet);
+		window.addEventListener('gradiol:find', openFind);
+		window.addEventListener('gradiol:presentation-command', togglePresentation);
 		return () => {
 			window.removeEventListener('gradiol:command-palette', openPalette);
 			window.removeEventListener('gradiol:shortcut-sheet', openSheet);
+			window.removeEventListener('gradiol:find', openFind);
+			window.removeEventListener('gradiol:presentation-command', togglePresentation);
 		};
 	}, []);
 
@@ -188,12 +200,16 @@ export default function Toolbar({
 	}
 
 	function handleExport(format) {
-		const state = documentStore.get();
-		const fileTitle = titleInput || title;
-		if (format === 'png' && svgRef) exportPNG(svgRef, state, `${fileTitle}.png`);
-		if (format === 'jpg' && svgRef) exportJPG(svgRef, state, `${fileTitle}.jpg`);
-		if (format === 'webp' && svgRef) exportWebP(svgRef, state, `${fileTitle}.webp`);
-		if (format === 'svg' && svgRef) exportSVG(svgRef, state, `${fileTitle}.svg`);
+		const full = documentStore.get();
+		const subset = exportSelectionOnly ? selectionExportState(full, selection) : null;
+		const state = subset ? subset.state : full;
+		const filter = subset ? subset.selection : null;
+		const suffix = subset ? '-seleksi' : '';
+		const fileTitle = `${titleInput || title}${suffix}`;
+		if (format === 'png' && svgRef) exportPNG(svgRef, state, `${fileTitle}.png`, filter);
+		if (format === 'jpg' && svgRef) exportJPG(svgRef, state, `${fileTitle}.jpg`, filter);
+		if (format === 'webp' && svgRef) exportWebP(svgRef, state, `${fileTitle}.webp`, filter);
+		if (format === 'svg' && svgRef) exportSVG(svgRef, state, `${fileTitle}.svg`, filter);
 		if (format === 'json') exportJSON(state, `${fileTitle}.json`);
 		if (format === 'dsl') exportDSL(serializeToText(state, diagramType, fileTitle), `${fileTitle}.dsl`);
 		setShowExportModal(false);
@@ -257,10 +273,15 @@ export default function Toolbar({
 		openVersionHistory: () => onToggleVersionHistory?.(),
 		openImport: () => setShowImportModal(true),
 		openAsciiImport: () => setShowAsciiModal(true),
-		openExport: () => setShowExportModal(true),
+		openForeignImport: () => setShowForeignImportModal(true),
+		openExport: () => { setExportSelectionOnly(false); setShowExportModal(true); },
+		openExportSelection: () => { setExportSelectionOnly(true); setShowExportModal(true); },
+		printDiagram: () => window.print(),
+		openFind: () => setShowFind(true),
 		openTemplates: () => setShowTemplateModal(true),
 		openCommandPalette: () => setShowCommandPalette(true),
 		openShortcuts: () => setShowShortcutSheet(true),
+		togglePresentation: () => window.dispatchEvent(new CustomEvent('gradiol:presentation-command')),
 		goDashboard: () => { window.location.href = backHref; },
 		undo,
 		redo,
@@ -616,6 +637,15 @@ export default function Toolbar({
 			<ContextMenu menu={contextMenu} context={context} onClose={() => setContextMenu(null)} />
 
 			<Modal open={showExportModal} title="Ekspor Diagram" onClose={() => setShowExportModal(false)} size="md">
+				<label className="editor-export-toggle">
+					<input
+						type="checkbox"
+						checked={exportSelectionOnly}
+						onChange={(event) => setExportSelectionOnly(event.target.checked)}
+						disabled={selection.nodes.length === 0 && selection.edges.length === 0}
+					/>
+					Hanya objek terpilih ({selection.nodes.length + selection.edges.length})
+				</label>
 				<div className="editor-export-grid">
 					{['png', 'jpg', 'webp', 'svg', 'json', 'dsl'].map((format) => (
 						<button key={format} className="editor-export-card" onClick={() => handleExport(format)}>
@@ -629,6 +659,8 @@ export default function Toolbar({
 			<ImportModal open={showImportModal} onClose={() => setShowImportModal(false)} />
 			<AsciiImportModal open={showAsciiModal} onClose={() => setShowAsciiModal(false)} />
 			<TemplateGalleryModal open={showTemplateModal} onClose={() => setShowTemplateModal(false)} />
+			<ForeignImportModal open={showForeignImportModal} onClose={() => setShowForeignImportModal(false)} />
+			<FindBar open={showFind} onClose={() => setShowFind(false)} />
 			<CommandPalette open={showCommandPalette} context={context} onClose={() => setShowCommandPalette(false)} />
 			<ShortcutSheet open={showShortcutSheet} onClose={() => setShowShortcutSheet(false)} />
 		</div>
