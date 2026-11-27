@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../../hooks/useStore.js';
-import { getUIPreference, writeUIPreferences } from '../../lib/editor/uiPreferences.js';
+import { DEFAULT_UI_PREFERENCES, getUIPreference, writeUIPreferences } from '../../lib/editor/uiPreferences.js';
 import { buildDefaultStyle, buildPresetUpdates, normalizeDefaultStyle } from '../../lib/editor/stylePresets.js';
 import {
 	alignSelected,
@@ -48,9 +48,13 @@ export default function PropertyPanel({ onKeyDown }) {
 	const [activeTab, setActiveTab] = useState('style');
 	const [recentColors, setRecentColors] = useState([]);
 	const [canPick, setCanPick] = useState(false);
-	const [sections, setSections] = useState(() => ({ isi: true, garis: true, efek: true, properties: false, ...getUIPreference('inspectorSections', {}) }));
+	const [sections, setSections] = useState(() => ({ ...DEFAULT_UI_PREFERENCES.inspectorSections }));
 	const [presetPage, setPresetPage] = useState(0);
-	const [defaultStyle, setDefaultStyle] = useState(() => normalizeDefaultStyle(getUIPreference('defaultNodeStyle', null)));
+	const [defaultStyle, setDefaultStyle] = useState(() => normalizeDefaultStyle(DEFAULT_UI_PREFERENCES.defaultNodeStyle));
+	useEffect(() => {
+		setSections({ isi: true, garis: true, efek: true, properties: false, ...getUIPreference('inspectorSections', {}) });
+		setDefaultStyle(normalizeDefaultStyle(getUIPreference('defaultNodeStyle', null)));
+	}, []);
 	const [focusRequest, setFocusRequest] = useState(null);
 	const [editNote, setEditNote] = useState('');
 	const focusNonce = useRef(0);

@@ -30,13 +30,15 @@ function parseEnvFile(file) {
 	return values;
 }
 
-export function loadE2EEnv() {
-	const fromFile = parseEnvFile(new URL('.env.e2e', import.meta.url));
+export function loadE2EEnv(envFile = new URL('../.env.e2e', import.meta.url)) {
+	const fromFile = parseEnvFile(envFile);
 	const get = (key, fallback = '') => (process.env[key] ?? fromFile[key] ?? fallback);
 	return {
 		baseUrl: get('E2E_BASE_URL', 'http://localhost:3000/editor/demo'),
 		email: get('E2E_EMAIL'),
 		password: get('E2E_PASSWORD'),
+		apiUrl: get('E2E_API_URL', ''),
+		wsUrl: get('E2E_WS_URL', ''),
 		browserPath: get('E2E_BROWSER_PATH', DEFAULT_EDGE),
 		documentId: get('E2E_DOCUMENT_ID', 'demo')
 	};

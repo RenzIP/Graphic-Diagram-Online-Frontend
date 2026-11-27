@@ -56,7 +56,7 @@ import { exportDSL, exportJPG, exportJSON, exportPNG, exportSVG, exportWebP } fr
 import { serializeToText } from '../../lib/dsl/serializer.js';
 import { EDGE_TYPES, MAX_ZOOM, NODE_PALETTE } from '../../lib/utils/constants.js';
 import { AUTO_LAYOUT_TYPES } from '../../lib/utils/autoLayout.js';
-import { getUIPreference, normalizeLayoutType, writeUIPreferences } from '../../lib/editor/uiPreferences.js';
+import { DEFAULT_UI_PREFERENCES, getUIPreference, normalizeLayoutType, writeUIPreferences } from '../../lib/editor/uiPreferences.js';
 import { selectionExportState } from '../../lib/utils/exportSelection.js';
 
 function Icon({ path, className = 'h-4 w-4' }) {
@@ -135,7 +135,8 @@ export default function Toolbar({
 	const [openPopover, setOpenPopover] = useState(null);
 	const [contextMenu, setContextMenu] = useState(null);
 	const [clipboardTick, setClipboardTick] = useState(0);
-	const [layoutType, setLayoutType] = useState(() => normalizeLayoutType(getUIPreference('layoutType')));
+	// Deterministic first render; the local preference is applied after mount.
+	const [layoutType, setLayoutType] = useState(() => normalizeLayoutType(DEFAULT_UI_PREFERENCES.layoutType));
 	const canAlign = selection.nodes.length >= 2;
 	const canDistribute = selection.nodes.length >= 3;
 	const canStyleNodes = selection.nodes.length > 0;
@@ -146,6 +147,10 @@ export default function Toolbar({
 	useEffect(() => {
 		setZoomInput(String(Math.round(canvas.k * 100)));
 	}, [canvas.k]);
+
+	useEffect(() => {
+		setLayoutType(normalizeLayoutType(getUIPreference('layoutType')));
+	}, []);
 
 	useEffect(() => {
 		const refresh = () => setClipboardTick((tick) => tick + 1);

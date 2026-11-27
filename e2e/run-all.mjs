@@ -20,3 +20,7 @@ const browserTests = readdirSync(new URL('./', import.meta.url))
 	.sort()
 	.map((name) => `e2e/${name}`);
 for (const test of browserTests) run(process.execPath, [test]);
+
+// Opt-in because it needs the separate development backend/frontend on
+// 8081/3001. See RUNBOOK.md and e2e/backend-real.mjs.
+if (process.env.E2E_BACKEND === '1') run(process.execPath, ['e2e/backend-real.mjs']);

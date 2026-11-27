@@ -1,0 +1,67 @@
+{
+  "total": 12,
+  "passed": 12,
+  "failed": 0,
+  "checks": [
+    {
+      "id": "backend.login",
+      "status": "pass",
+      "detail": "status=200"
+    },
+    {
+      "id": "backend.load-document",
+      "status": "pass",
+      "detail": "status=200"
+    },
+    {
+      "id": "backend.first.live",
+      "status": "pass",
+      "detail": "status bar shows Live"
+    },
+    {
+      "id": "backend.second.live",
+      "status": "pass",
+      "detail": "status bar shows Live"
+    },
+    {
+      "id": "backend.first.presence",
+      "status": "pass",
+      "detail": "1 daring, 1 avatar(s)"
+    },
+    {
+      "id": "backend.second.presence",
+      "status": "pass",
+      "detail": "1 daring, 1 avatar(s)"
+    },
+    {
+      "id": "control-tour.header.presence",
+      "status": "pass",
+      "detail": "proven with two live tabs instead of skipped"
+    },
+    {
+      "id": "control-tour.labels.no-overlap",
+      "status": "pass",
+      "detail": "overlap=0px2"
+    },
+    {
+      "id": "backend.remote-node-add",
+      "status": "pass",
+      "detail": "first 3 -> 4, second 3 -> 4"
+    },
+    {
+      "id": "backend.save-persists",
+      "status": "pass",
+      "detail": "api nodes=4"
+    },
+    {
+      "id": "backend.save-refresh",
+      "status": "pass",
+      "detail": "after reload=4"
+    },
+    {
+      "id": "backend.no-pageerror",
+      "status": "pass",
+      "detail": "none"
+    }
+  ]
+}

@@ -8,7 +8,7 @@ import { selectionStore } from '../../lib/stores/selection.js';
 import { canvasStore } from '../../lib/stores/canvas.js';
 import { createNodeFromShape, getDefaultNodeSize } from '../../lib/utils/nodes.js';
 import { EXTRA_ICON_PATHS, EXTRA_LABELS, SHAPE_ALIASES } from '../../lib/utils/shapeRegistry.js';
-import { getUIPreference, writeUIPreferences } from '../../lib/editor/uiPreferences.js';
+import { DEFAULT_UI_PREFERENCES, getUIPreference, writeUIPreferences } from '../../lib/editor/uiPreferences.js';
 import { applyDefaultNodeStyle } from '../../lib/editor/stylePresets.js';
 import {
 	buildScratchpadEntry,
@@ -214,12 +214,22 @@ export default function EditorSidebar({ diagramType = 'flowchart', onKeyDown }) 
 	const doc = useStore(documentStore);
 	const searchInputRef = useRef(null);
 	const [searchQuery, setSearchQuery] = useState('');
-	const [expanded, setExpanded] = useState(() => ({ tools: false, diagram: true, general: true, [diagramType]: true, ...getUIPreference('expandedCategories', {}) }));
-	const [activeLibraries, setActiveLibraries] = useState(() => getUIPreference('activeLibraries', null));
-	const [scratchpad, setScratchpad] = useState(() => normalizeScratchpad(getUIPreference('scratchpad', [])));
-	const [recent, setRecent] = useState(() => normalizeShapeTypes(getUIPreference('recentShapes', []), VALID_SHAPE_TYPES));
-	const [favorites, setFavorites] = useState(() => normalizeShapeTypes(getUIPreference('favoriteShapes', []), VALID_SHAPE_TYPES, 24));
+	// SSR and the first client pass must render the same tree. Local chrome
+	// preferences are applied after mount, never during the initial render.
+	const [expanded, setExpanded] = useState(() => ({ tools: false, diagram: true, general: true, [diagramType]: true, ...DEFAULT_UI_PREFERENCES.expandedCategories }));
+	const [activeLibraries, setActiveLibraries] = useState(DEFAULT_UI_PREFERENCES.activeLibraries);
+	const [scratchpad, setScratchpad] = useState(() => normalizeScratchpad(DEFAULT_UI_PREFERENCES.scratchpad));
+	const [recent, setRecent] = useState(() => normalizeShapeTypes(DEFAULT_UI_PREFERENCES.recentShapes, VALID_SHAPE_TYPES));
+	const [favorites, setFavorites] = useState(() => normalizeShapeTypes(DEFAULT_UI_PREFERENCES.favoriteShapes, VALID_SHAPE_TYPES, 24));
 	const [showLibraryModal, setShowLibraryModal] = useState(false);
+
+	useEffect(() => {
+		setExpanded({ tools: false, diagram: true, general: true, [diagramType]: true, ...getUIPreference('expandedCategories', {}) });
+		setActiveLibraries(getUIPreference('activeLibraries', null));
+		setScratchpad(normalizeScratchpad(getUIPreference('scratchpad', [])));
+		setRecent(normalizeShapeTypes(getUIPreference('recentShapes', []), VALID_SHAPE_TYPES));
+		setFavorites(normalizeShapeTypes(getUIPreference('favoriteShapes', []), VALID_SHAPE_TYPES, 24));
+	}, [diagramType]);
 
 	const categoryKeys = useMemo(() => SHAPE_CATEGORY_ORDER.filter((key) => Array.isArray(ALL_SHAPE_REGISTRIES[key])), []);
 	const matchesShape = (shape, needle) => matchesShapeQuery(shape, needle, SHAPE_ALIASES, (item) => item.label, (item) => displayLabel(item.label));

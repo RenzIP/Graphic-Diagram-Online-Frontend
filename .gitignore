@@ -7,6 +7,7 @@ node_modules
 .wrangler
 /build
 /.next
+/.next-e2e
 next-env.d.ts
 dev-server.log
 
@@ -20,6 +21,7 @@ Thumbs.db
 !.env.example
 !.env.test
 !.env.e2e.example
+!.env.e2e.backend.example
 
 .vercel
 .env*.local
