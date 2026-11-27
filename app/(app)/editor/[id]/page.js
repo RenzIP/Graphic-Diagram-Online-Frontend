@@ -258,6 +258,17 @@ function EditorPageContent() {
 		});
 	}, [id, scheduleAutosave]);
 
+	// B5: edits kept across a reconnect were replayed to peers but may still
+	// be unsaved locally. Re-arm autosave instead of losing them to a resync.
+	useEffect(() => {
+		if (!id) return undefined;
+		const onReconnect = (event) => {
+			if (event.detail?.preserveLocal && isDirty) scheduleAutosave(id);
+		};
+		window.addEventListener('gradiol:ws-reconnected', onReconnect);
+		return () => window.removeEventListener('gradiol:ws-reconnected', onReconnect);
+	}, [id, isDirty, scheduleAutosave]);
+
 	useEffect(() => () => {
 		if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
 		wsClient.disconnect();

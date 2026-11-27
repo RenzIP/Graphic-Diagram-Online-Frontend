@@ -1,0 +1,122 @@
+{
+  "total": 23,
+  "passed": 23,
+  "failed": 0,
+  "checks": [
+    {
+      "id": "b5.login",
+      "status": "pass",
+      "detail": "status=200"
+    },
+    {
+      "id": "b5.identity-available",
+      "status": "pass",
+      "detail": "status=200"
+    },
+    {
+      "id": "b5.load-document",
+      "status": "pass",
+      "detail": "version=98"
+    },
+    {
+      "id": "b5.two-tabs-live",
+      "status": "pass",
+      "detail": "both tabs show Live"
+    },
+    {
+      "id": "b5.room-state-identity",
+      "status": "pass",
+      "detail": "user_id matched=true, client_id present=true"
+    },
+    {
+      "id": "b5.join-room-not-an-error",
+      "status": "pass",
+      "detail": "no server error frame for join_room"
+    },
+    {
+      "id": "b5.two-connections-presence",
+      "status": "pass",
+      "detail": "each tab sees the other connection"
+    },
+    {
+      "id": "b5.local-layer-order",
+      "status": "pass",
+      "detail": "before=user,email,google after=user,google,email"
+    },
+    {
+      "id": "b5.remote-layer-order",
+      "status": "pass",
+      "detail": "second tab follows the reordered nodes"
+    },
+    {
+      "id": "b5.order-wire-relay",
+      "status": "pass",
+      "detail": "3 ids relayed"
+    },
+    {
+      "id": "b5.offline-status",
+      "status": "pass",
+      "detail": "offline tab reports reconnecting"
+    },
+    {
+      "id": "b5.offline-local-edit",
+      "status": "pass",
+      "detail": "local edit applies while offline"
+    },
+    {
+      "id": "b5.offline-no-peer-frame",
+      "status": "pass",
+      "detail": "peer does not see the queued frame yet"
+    },
+    {
+      "id": "b5.queued-replay",
+      "status": "pass",
+      "detail": "peer 3 -> 4 after reconnect"
+    },
+    {
+      "id": "b5.replay-keeps-local",
+      "status": "pass",
+      "detail": "resync did not discard replayed local edit"
+    },
+    {
+      "id": "b5.queue-was-sent",
+      "status": "pass",
+      "detail": "1 add_node frame(s) sent"
+    },
+    {
+      "id": "b5.replayed-edit-saved",
+      "status": "pass",
+      "detail": "replayed local edit persists through manual save"
+    },
+    {
+      "id": "b5.second-offline-status",
+      "status": "pass",
+      "detail": "offline tab reports reconnecting again"
+    },
+    {
+      "id": "b5.api-only-change",
+      "status": "pass",
+      "detail": "api nodes=5, status=200"
+    },
+    {
+      "id": "b5.reconnect-resync",
+      "status": "pass",
+      "detail": "offline tab 4 -> 5 nodes"
+    },
+    {
+      "id": "b5.resync-was-get",
+      "status": "pass",
+      "detail": "reconnect performed a document GET"
+    },
+    {
+      "id": "b5.no-autosave-echo",
+      "status": "pass",
+      "detail": "remote resync did not trigger an autosave echo"
+    },
+    {
+      "id": "b5.no-page-errors",
+      "status": "pass",
+      "detail": "none"
+    }
+  ]
+}

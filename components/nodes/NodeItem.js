@@ -55,11 +55,13 @@ export default function NodeItem({ node, children, isSelected, containerChildCou
 	const gridSize = Number(preferences.gridSize) > 0 ? Number(preferences.gridSize) : 20;
 
 	const lockUserId = collab.locks[node.id];
-	
-	// A better check for isLockedByOther: we need to know OUR user ID. But we don't have it explicitly stored easily accessible.
-	// Actually, the server rejects our lock if someone else has it. The UI can just check if lockUserId exists. 
-	// If we locked it, we would have received a `node_locked` event with `by: our_id`.
-	// For simplicity, let's just assume if it's locked and we aren't dragging it, it's locked by someone else.
+
+	// B5: room_state now carries our real identity. Locks still use connection
+	// ids, so match either value before treating a lock as somebody else's.
+	// Older servers (without identity) keep the previous gesture heuristic.
+	const identity = collab.identity || {};
+	const hasIdentity = Boolean(identity.clientId || identity.userId);
+	const isOwnLock = Boolean(lockUserId) && (lockUserId === identity.clientId || lockUserId === identity.userId);
 	const [drag, setDrag] = useState(null);
 	const [resize, setResize] = useState(null);
 	const [rotate, setRotate] = useState(null);
@@ -70,8 +72,8 @@ export default function NodeItem({ node, children, isSelected, containerChildCou
 	// frame; the history batch still records a single gesture.
 	const scheduler = useMemo(() => createFrameScheduler(), []);
 
-	const isLocked = lockUserId && !drag && !resize && !rotate && !isEditing;
-	const lockerUser = isLocked ? collab.users.find(u => u.id === lockUserId) : null;
+	const isLocked = Boolean(lockUserId) && (hasIdentity ? !isOwnLock : !drag && !resize && !rotate && !isEditing);
+	const lockerUser = isLocked && !isOwnLock ? collab.users.find(u => u.id === lockUserId) : null;
 
 	const createAdjacent = useCallback((direction) => {
 		const id = nodeRef.current.id;
