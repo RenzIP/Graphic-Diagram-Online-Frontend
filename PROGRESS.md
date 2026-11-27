@@ -290,3 +290,20 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   4. Fokus trigger menu, tekan `ArrowDown`, `ArrowDown`, `Enter`: item menu menerima fokus dan aksinya berjalan.
   5. Klik berulang pada label menu dan pastikan teks tidak tersorot; klik kolom zoom lalu pilih teks dengan drag masih berfungsi.
 - **Langkah berikutnya:** P1/K3 — kembalikan tombol persen zoom lama (klik = 100%) dan pastikan Preset+F2 alignment masih berfungsi.
+
+---
+
+## P1/K3 — Kontrol lama header dan toolbar (selesai)
+
+- **Commit:** K3 (hash dicatat pada commit dokumentasi lanjutan).
+- **File diubah:** `components/editor/Toolbar.js`, `app/globals.css`, `e2e/k3-legacy.mjs` (baru), `e2e/k3-results.json` (baru), `e2e/control-tour.mjs` (perbaikan pengambilan status simpan dari elemen nyata), `PROGRESS.md`.
+- **Kontrol dipulihkan:** tombol `%` di samping input zoom kini benar-benar mengatur zoom ke 100% (`view.zoomReset`) dengan `aria-label="Atur zoom ke 100%"`; tombol tema terang/gelap ditambahkan ke toolbar (`view.theme`, sebelumnya hanya ada di menu); tombol langsung `Bawa ke depan`/`Kirim ke belakang` tersedia dengan disabled konteks. `Undo`, `Redo`, 6 tombol rata, impor, ekspor, dan status simpan sudah ada dan diverifikasi ulang. Presence sengaja tidak dipalsikan: tanpa koneksi kolaborasi, avatar tidak ditampilkan dan dinyatakan `skip` di uji.
+- **Perbaikan uji:** `header.save-status` sebelumnya mengambil teks dari seluruh toolbar setelah tur kategori sehingga bisa kehilangan status; kini diambil dari `.editor-save-state` pada snapshot awal. Ini bukan pelonggaran: teks harus benar-benar `Belum disimpan`/`Tersimpan`/`Menyimpan...`.
+- **Gerbang:** `npm run lint` → 0 error, 1 warning lama; `npm run build` → sukses; `npm run test:unit` → 24/24 file lulus; `node e2e/k3-legacy.mjs` pada Edge → **23 lolos, 0 gagal, 1 dilewati** (presence tanpa kolaborasi); regresi `k1-sidebar.mjs` 30/30 dan `k2-menu.mjs` 27/27; `node e2e/control-tour.mjs` → **33 lolos, 3 gagal, 2 dilewati** — `legacy.zoomPercent` dan `header.save-status` kini lulus. Tiga gagal tersisa: K4 warna latar mentah, K6 hydration/overlay. Backend tidak disentuh.
+- **Cara uji manual 3-5 langkah:**
+  1. Ubah zoom ke 150% lewat kolom angka, lalu klik tanda `%`: tampilan kembali 100%.
+  2. Klik `Zoom Out`/`Zoom In`: angka berubah sesuai arah, preset 50/75/100/125/150/200 masih berfungsi.
+  3. Klik tombol tema di toolbar kanan: tema aplikasi berubah; klik lagi kembali.
+  4. Tambah dua node, tekan `Ctrl+A`: tombol rata kiri/tengah/kanan, depan, dan belakang aktif; klik masing-masing tanpa error.
+  5. Klik `Import Diagram`: modal unggah muncul, `Escape` menutupnya; status `Belum disimpan` terlihat di header dan tidak mengklaim `Tersimpan`.
+- **Langkah berikutnya:** P1/K4 — resolve token warna kanvas menjadi warna tampilan tanpa mengubah nilai tersimpan, dan uji tombol "Kembalikan ke bawaan".

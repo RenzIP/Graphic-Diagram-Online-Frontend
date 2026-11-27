@@ -49,6 +49,10 @@ try {
 			titles: [...document.querySelectorAll('button')]
 				.map((button) => button.getAttribute('title') || button.getAttribute('aria-label') || textOfLocal(button))
 				.filter(Boolean),
+			saveStatus: (() => {
+				const node = document.querySelector('.editor-save-state');
+				return node ? (node.textContent || '').replace(/\s+/g, ' ').trim() : '';
+			})(),
 			colorVariables: [...document.querySelectorAll('input')]
 				.map((input) => `${input.getAttribute('aria-label') || ''}:${input.value}`)
 				.filter((value) => value.includes('var(--')),
@@ -101,9 +105,7 @@ try {
 	const presence = await page.locator('[aria-label*="daring"], [class*="presence"]').count();
 	if (presence > 0) check('header.presence', true, `${presence} presence element(s)`);
 	else skip('header.presence', 'no active collaboration in this document; showing avatars would be fake');
-	const saveText = await page.evaluate(() => (document.querySelector('.editor-toolbar-shell')?.textContent || '')
-		.replace(/\s+/g, ' ').trim().match(/(Belum disimpan|Tersimpan|Menyimpan\.\.\.)/)?.[1] || '');
-	check('header.save-status', /Belum disimpan|Tersimpan|Menyimpan/.test(saveText), saveText || 'no status text');
+	check('header.save-status', /Belum disimpan|Tersimpan|Menyimpan/.test(snapshot.saveStatus), snapshot.saveStatus || 'no status text');
 
 	check('inspector.no-raw-token', snapshot.colorVariables.length === 0, snapshot.colorVariables.join(', ') || 'no raw CSS token');
 

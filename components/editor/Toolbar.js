@@ -67,7 +67,7 @@ function Icon({ path, className = 'h-4 w-4' }) {
 	);
 }
 
-function IconButton({ title, onClick, disabled = false, children, className = '' }) {
+function IconButton({ title, onClick, disabled = false, children, className = '', testId }) {
 	return (
 		<button
 			className={`editor-icon-button ${className}`}
@@ -76,6 +76,7 @@ function IconButton({ title, onClick, disabled = false, children, className = ''
 			aria-disabled={disabled}
 			title={title}
 			aria-label={title}
+			data-testid={testId}
 		>
 			{children}
 		</button>
@@ -554,6 +555,8 @@ export default function Toolbar({
 								</div>
 							) : null}
 						</div>
+						<IconButton title="Bawa ke depan" testId="editor-toolbar-front" onClick={() => fire('arrange.front')} disabled={!canStyleNodes}><Icon path="M4 4h9v9H4zM11 11h9v9h-9z" /></IconButton>
+						<IconButton title="Kirim ke belakang" testId="editor-toolbar-back" onClick={() => fire('arrange.back')} disabled={!canStyleNodes}><Icon path="M9 9h9v9H9zM4 4h9v9H4z" /></IconButton>
 					</div>
 
 					<span className="editor-tool-divider" aria-hidden="true"></span>
@@ -588,16 +591,27 @@ export default function Toolbar({
 					<span className="editor-tool-divider" aria-hidden="true"></span>
 
 					<div className="editor-control-group">
-						<IconButton title="Zoom Out" onClick={() => fire('view.zoomOut')}><Icon path="M6 12h12" /></IconButton>
+						<IconButton title="Zoom Out" testId="editor-toolbar-zoom-out" onClick={() => fire('view.zoomOut')}><Icon path="M6 12h12" /></IconButton>
 						<div className="editor-popover-anchor">
-							<input
-								className="editor-zoom-input tabular-nums"
-								aria-label="Tingkat zoom"
-								value={zoomInput}
-								onChange={(event) => setZoomInput(event.target.value)}
-								onBlur={applyZoomInput}
-								onKeyDown={(event) => { if (event.key === 'Enter') { applyZoomInput(); event.currentTarget.blur(); } }}
-							/>
+							<div className="editor-zoom-field">
+								<input
+									className="editor-zoom-input tabular-nums"
+									aria-label="Tingkat zoom"
+									data-testid="editor-toolbar-zoom-input"
+									value={zoomInput}
+									onChange={(event) => setZoomInput(event.target.value)}
+									onBlur={applyZoomInput}
+									onKeyDown={(event) => { if (event.key === 'Enter') { applyZoomInput(); event.currentTarget.blur(); } }}
+								/>
+								<button
+									type="button"
+									className="editor-zoom-percent"
+									data-testid="editor-zoom-percent-reset"
+									title="Atur zoom ke 100%"
+									aria-label="Atur zoom ke 100%"
+									onClick={() => fire('view.zoomReset')}
+								>%</button>
+							</div>
 							{openPopover === 'zoom' ? (
 								<div className="editor-control-popover" role="group" aria-label="Preset zoom">
 									<span className="editor-mini-label">Preset zoom</span>
@@ -612,8 +626,8 @@ export default function Toolbar({
 							) : null}
 						</div>
 						<IconButton title="Preset zoom" onClick={() => togglePopover('zoom')}><Icon path="m6 9 6 6 6-6" /></IconButton>
-						<IconButton title="Zoom In" onClick={() => fire('view.zoomIn')}><Icon path="M12 6v12M6 12h12" /></IconButton>
-						<IconButton title="Fit ke konten" onClick={() => fire('view.zoomFit')}><Icon path="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></IconButton>
+						<IconButton title="Zoom In" testId="editor-toolbar-zoom-in" onClick={() => fire('view.zoomIn')}><Icon path="M12 6v12M6 12h12" /></IconButton>
+						<IconButton title="Fit ke konten" testId="editor-toolbar-zoom-fit" onClick={() => fire('view.zoomFit')}><Icon path="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></IconButton>
 					</div>
 				</div>
 
@@ -627,7 +641,8 @@ export default function Toolbar({
 						{onToggleLayers ? (
 							<IconButton title="Panel Lapisan" onClick={() => fire('view.layers')}><Icon path="M4 6h16M4 12h16M4 18h16" /></IconButton>
 						) : null}
-						<IconButton title="Layar penuh" onClick={() => fire('view.fullscreen')}><Icon path="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></IconButton>
+						<IconButton title="Layar penuh" testId="editor-toolbar-fullscreen" onClick={() => fire('view.fullscreen')}><Icon path="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></IconButton>
+						<IconButton title="Tema terang / gelap" testId="editor-toolbar-theme" onClick={() => fire('view.theme')}><Icon path="M12 3a9 9 0 1 0 9 9h-9V3Z" /></IconButton>
 						<IconButton title={toolbarCollapsed ? 'Tampilkan bilah alat' : 'Sembunyikan bilah alat'} onClick={() => fire('view.toggleToolbar')}><Icon path="M4 6h16M4 12h16M4 18h16" /></IconButton>
 					</div>
 				</div>

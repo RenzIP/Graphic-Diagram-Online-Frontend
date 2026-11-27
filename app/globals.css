@@ -2519,16 +2519,37 @@
 	color: var(--text-muted);
 }
 
+.editor-zoom-field {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+}
+
 .editor-zoom-input {
 	width: 3.75rem;
 	height: 2rem;
 	border: 1px solid transparent;
 	border-radius: var(--radius-sm);
-	padding: 0 0.25rem;
+	padding: 0 1.1rem 0 0.25rem;
 	text-align: center;
 	font-size: 0.75rem;
 	font-variant-numeric: tabular-nums;
 	color: var(--text-muted);
+}
+
+.editor-zoom-percent {
+	position: absolute;
+	right: 0.25rem;
+	padding: 0 0.125rem;
+	font-size: 0.6875rem;
+	font-variant-numeric: tabular-nums;
+	color: var(--text-faint);
+	cursor: pointer;
+}
+
+.editor-zoom-percent:hover,
+.editor-zoom-percent:focus-visible {
+	color: var(--accent);
 }
 
 .editor-zoom-input:hover,

@@ -1,0 +1,128 @@
+{
+  "total": 24,
+  "passed": 23,
+  "failed": 0,
+  "skipped": 1,
+  "checks": [
+    {
+      "id": "k3.undo",
+      "status": "pass",
+      "detail": "expected=Undo (Ctrl+Z)"
+    },
+    {
+      "id": "k3.redo",
+      "status": "pass",
+      "detail": "expected=Redo (Ctrl+Shift+Z)"
+    },
+    {
+      "id": "k3.alignLeft",
+      "status": "pass",
+      "detail": "expected=Rata kiri"
+    },
+    {
+      "id": "k3.alignCenter",
+      "status": "pass",
+      "detail": "expected=Rata tengah"
+    },
+    {
+      "id": "k3.alignRight",
+      "status": "pass",
+      "detail": "expected=Rata kanan"
+    },
+    {
+      "id": "k3.zoomOut",
+      "status": "pass",
+      "detail": "expected=Zoom Out"
+    },
+    {
+      "id": "k3.zoomIn",
+      "status": "pass",
+      "detail": "expected=Zoom In"
+    },
+    {
+      "id": "k3.import",
+      "status": "pass",
+      "detail": "expected=Import Diagram"
+    },
+    {
+      "id": "k3.save-status-real",
+      "status": "pass",
+      "detail": "status=Belum disimpan"
+    },
+    {
+      "id": "k3.zoom-input-applies",
+      "status": "pass",
+      "detail": "zoom=150"
+    },
+    {
+      "id": "k3.zoom-percent-resets",
+      "status": "pass",
+      "detail": "zoom=100"
+    },
+    {
+      "id": "k3.zoom-out-works",
+      "status": "pass",
+      "detail": "zoom=75"
+    },
+    {
+      "id": "k3.zoom-in-works",
+      "status": "pass",
+      "detail": "zoom=100"
+    },
+    {
+      "id": "k3.theme-toggles",
+      "status": "pass",
+      "detail": "null -> light"
+    },
+    {
+      "id": "k3.undo-enabled-after-edit",
+      "status": "pass",
+      "detail": "true -> false"
+    },
+    {
+      "id": "k3.redo-enabled-after-undo",
+      "status": "pass",
+      "detail": "disabled=false"
+    },
+    {
+      "id": "k3.Rata kiri.enabled",
+      "status": "pass",
+      "detail": "count=1"
+    },
+    {
+      "id": "k3.Rata tengah.enabled",
+      "status": "pass",
+      "detail": "count=1"
+    },
+    {
+      "id": "k3.Rata kanan.enabled",
+      "status": "pass",
+      "detail": "count=1"
+    },
+    {
+      "id": "k3.Bawa ke depan.enabled",
+      "status": "pass",
+      "detail": "count=1"
+    },
+    {
+      "id": "k3.Kirim ke belakang.enabled",
+      "status": "pass",
+      "detail": "count=1"
+    },
+    {
+      "id": "k3.import-opens-modal",
+      "status": "pass",
+      "detail": "file input"
+    },
+    {
+      "id": "k3.presence-real",
+      "status": "skip",
+      "detail": "no collaboration connection in demo; avatars must not be faked"
+    },
+    {
+      "id": "k3.no-pageerror",
+      "status": "pass",
+      "detail": "none"
+    }
+  ]
+}
