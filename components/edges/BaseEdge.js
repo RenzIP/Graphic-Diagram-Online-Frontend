@@ -5,6 +5,7 @@ import { getEdgeGeometry } from '../../lib/utils/geometry.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { selectionStore } from '../../lib/stores/selection.js';
 import { canvasStore } from '../../lib/stores/canvas.js';
+import { preferencesStore } from '../../lib/stores/preferences.js';
 import { EDGE_MARKER_SHAPES, getEdgeMarkerDefinition } from '../../lib/utils/constants.js';
 import { useStore } from '../../hooks/useStore.js';
 
@@ -13,6 +14,7 @@ const MARKER_VIEWBOX = '0 0 10 7';
 
 export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { index: 0, total: 1 }, allNodes = [], geometry: suppliedGeometry = null, labelPosition: suppliedLabelPosition = null }) {
 	const selection = useStore(selectionStore);
+	const { waypointMode } = useStore(preferencesStore);
 	const [isEditing, setIsEditing] = useState(false);
 
 	const geometry = suppliedGeometry ?? getEdgeGeometry(sourceNode, targetNode, edge, bundle, allNodes);
@@ -42,6 +44,17 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 
 	function handleClick(e) {
 		e.stopPropagation();
+		if (waypointMode) {
+			const rect = e.currentTarget.ownerSVGElement?.getBoundingClientRect?.();
+			if (rect) {
+				const transform = canvasStore.get();
+				const point = {
+					x: Math.round((e.clientX - rect.left - transform.x) / transform.k),
+					y: Math.round((e.clientY - rect.top - transform.y) / transform.k)
+				};
+				documentStore.updateEdges([{ id: edge.id, data: { waypoints: [...(edge.waypoints ?? []), point] } }]);
+			}
+		}
 		selectionStore.selectEdge(edge.id, e.shiftKey);
 	}
 
@@ -85,6 +98,14 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 				data-gradiol-edge="true"
 				className={`editor-edge-line transition-colors ${edge.animated ? 'animate-[dash_1s_linear_infinite]' : ''}`}
 			/>
+
+			{waypointMode && (edge.waypoints ?? []).length ? (
+				<g data-gradiol-ui="true" className="pointer-events-none">
+					{edge.waypoints.map((point, index) => (
+						<circle key={index} cx={point.x} cy={point.y} r={3} fill="var(--surface-elevated)" stroke="var(--accent)" strokeWidth="1" />
+					))}
+				</g>
+			) : null}
 
 			{/* Selection endpoints for reconnect */}
 			{isSelected ? (

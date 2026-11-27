@@ -2062,6 +2062,120 @@
 	color: var(--text);
 }
 
+/* U2 contextual toolbar controls */
+.editor-popover-anchor {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+}
+
+.editor-control-popover {
+	position: absolute;
+	top: calc(100% + 0.5rem);
+	left: 0;
+	z-index: 60;
+	min-width: 12rem;
+	max-width: min(20rem, 80vw);
+	border: 1px solid var(--border);
+	border-radius: 10px;
+	background: var(--surface-elevated);
+	padding: 0.625rem;
+	box-shadow: var(--shadow-soft);
+}
+
+.editor-mini-label {
+	display: block;
+	font-size: 0.6875rem;
+	color: var(--text-faint);
+}
+
+.editor-swatch-group {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.375rem;
+}
+
+.editor-swatch {
+	width: 1.25rem;
+	height: 1.25rem;
+	border: 1px solid var(--border-strong);
+	border-radius: 999px;
+}
+
+.editor-swatch:hover {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+.editor-quick-shapes,
+.editor-zoom-presets {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.375rem;
+}
+
+.editor-quick-shape,
+.editor-popover-action {
+	border: 1px solid var(--border);
+	border-radius: var(--radius-sm);
+	background: var(--surface);
+	padding: 0.25rem 0.5rem;
+	font-size: 0.75rem;
+	color: var(--text);
+}
+
+.editor-quick-shape:hover,
+.editor-popover-action:hover:not(:disabled) {
+	border-color: var(--border-strong);
+	background: var(--surface-hover);
+}
+
+.editor-popover-action:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+.editor-compact-select {
+	max-width: 10rem;
+	height: 2rem;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-sm);
+	background: var(--surface);
+	padding: 0 0.375rem;
+	font-size: 0.75rem;
+	color: var(--text-muted);
+}
+
+.editor-zoom-input {
+	width: 3.75rem;
+	height: 2rem;
+	border: 1px solid transparent;
+	border-radius: var(--radius-sm);
+	padding: 0 0.25rem;
+	text-align: center;
+	font-size: 0.75rem;
+	font-variant-numeric: tabular-nums;
+	color: var(--text-muted);
+}
+
+.editor-zoom-input:hover,
+.editor-zoom-input:focus-visible {
+	border-color: var(--border);
+	background: var(--surface-hover);
+	color: var(--text);
+}
+
+@media (max-width: 767px) {
+	.editor-control-popover {
+		left: auto;
+		right: 0;
+	}
+
+	.editor-compact-select {
+		max-width: 7rem;
+	}
+}
+
 .editor-export-button svg {
 	width: 1rem;
 	height: 1rem;

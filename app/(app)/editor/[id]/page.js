@@ -203,10 +203,12 @@ function EditorPageContent() {
 				onToggleFormatPanel={() => toggleUI('formatPanel')}
 				onToggleDslPanel={() => toggleUI('dslPanel')}
 				onToggleMinimap={() => toggleUI('minimap')}
+				onToggleToolbar={() => toggleUI('toolbarCollapsed')}
 				shapePanelOpen={uiPrefs.shapePanel}
 				formatPanelOpen={uiPrefs.formatPanel}
 				dslPanelOpen={uiPrefs.dslPanel}
 				minimapOpen={uiPrefs.minimap}
+				toolbarCollapsed={uiPrefs.toolbarCollapsed}
 			/>
 			<div className="editor-main relative flex flex-1 overflow-hidden">
 				{uiPrefs.shapePanel ? <EditorSidebar diagramType={diagramType} /> : null}

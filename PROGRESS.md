@@ -32,7 +32,16 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 - **Verifikasi:** lint 0 error (1 warning lama `postcss.config.mjs`), build sukses 1 worker, semua test lulus (geometry 17, ascii 2 skenario, f3 55, f4a 56, color 25, duplicate 12, f4b 45, f5 36, U1 commands 17, U1 prefs 10). Regresi DSL/save-load tercakup test f3/f4a. Tidak ada verifikasi visual.
 - **Berikutnya:** U2 — toolbar satu baris kontekstual (warna, gaya sambungan, waypoint, sisip, presets kontrol).
 
-## U2 — (belum)
+## U2 — Toolbar kontekstual + waypoint + zoom (selesai)
+
+- **Commit:** U2 (hash final: `git log -1 --format=%h` setelah commit U2).
+- **File baru:** `lib/editor/styleUpdates.js`, `test/test-u2-toolbar.mjs`.
+- **File diubah:** `components/editor/Toolbar.js`, `components/edges/BaseEdge.js`, `lib/editor/editorActions.js`, `lib/editor/commands.js`, `lib/stores/document.js`, `lib/stores/preferences.js`, `app/(app)/editor/[id]/page.js`, `app/globals.css`.
+- **Hasil:** sisip bentuk cepat, duplikat, warna isi/garis node, bayangan, warna/jenis sambungan, Reset rute, mode waypoint (klik edge → `edge.waypoints`, handle `data-gradiol-ui="true"`), tata letak dengan pilihan jenis, zoom input + preset + fit seleksi, collapse toolbar. Semua lewat `commands.js` → `editorActions.js` → store/history/broadcast yang sama.
+- **Perbaikan data:** helper multi-update sekarang menulis `node.data.visual` / `node.data.groupId` secara bersarang (sebelumnya salah menjadi field top-level); style tetap top-level `style`. `moveNodeOrder` kini broadcast `replace_document` memakai pola `stepNodeOrder`; tombol inspector tidak diubah.
+- **Catatan:** `preferences.waypointMode` hanya preferensi lokal, bukan field dokumen. Satu impor `./base` diselaraskan jadi `./base.js` agar modul dapat diimpor Node ESM untuk test.
+- **Verifikasi:** lint 0 error (1 warning lama), build sukses 1 worker, semua test lulus (geometry 17, ascii 2 skenario, f3 55, f4a 56, color 25, duplicate 12, f4b 45, f5 36, U1 17+10, U2 19). Regresi DSL/save-load tercakup f3/f4a/f4b/f5. Tidak ada verifikasi visual.
+- **Berikutnya:** U3 — panel Bentuk: cari `/`, Papan coret, \"Dalam diagram ini\", accordion tersimpan, hapus UI palsu tombol Koneksi.
 
 ## U3 — (belum)
 

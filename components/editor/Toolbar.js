@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useStore } from '../../hooks/useStore.js';
 import Button from '../ui/Button.js';
 import Modal from '../ui/Modal.js';
@@ -18,24 +18,30 @@ import { selectionStore } from '../../lib/stores/selection.js';
 import {
 	alignSelected,
 	applyAutoLayout,
+	applyEdgeStyle,
+	applyNodeStyle,
 	deleteSelection,
 	distributeSelected,
 	duplicateSelection,
 	flipSelected,
 	groupSelected,
 	hideSelected,
+	insertShape,
 	lockSelected,
 	moveSelected,
 	redo,
 	rotateSelected,
+	setEdgeType,
 	stepSelected,
+	toggleNodeShadow,
 	ungroupSelected,
 	undo
 } from '../../lib/editor/editorActions.js';
 import { runCommand } from '../../lib/editor/commands.js';
 import { exportDSL, exportJPG, exportJSON, exportPNG, exportSVG, exportWebP } from '../../lib/utils/export.js';
 import { serializeToText } from '../../lib/dsl/serializer.js';
-import { MAX_ZOOM } from '../../lib/utils/constants.js';
+import { EDGE_TYPES, MAX_ZOOM, NODE_PALETTE } from '../../lib/utils/constants.js';
+import { AUTO_LAYOUT_TYPES } from '../../lib/utils/autoLayout.js';
 
 function Icon({ path, className = 'h-4 w-4' }) {
 	return (
@@ -51,6 +57,7 @@ function IconButton({ title, onClick, disabled = false, children, className = ''
 			className={`editor-icon-button ${className}`}
 			onClick={onClick}
 			disabled={disabled}
+			aria-disabled={disabled}
 			title={title}
 			aria-label={title}
 		>
@@ -58,6 +65,13 @@ function IconButton({ title, onClick, disabled = false, children, className = ''
 		</button>
 	);
 }
+
+const QUICK_SHAPES = [
+	{ type: 'process', label: 'Persegi' },
+	{ type: 'ellipse', label: 'Elips' },
+	{ type: 'diamond', label: 'Belah ketupat' },
+	{ type: 'text', label: 'Teks' }
+];
 
 export default function Toolbar({
 	title = 'Untitled',
@@ -77,7 +91,9 @@ export default function Toolbar({
 	shapePanelOpen = true,
 	formatPanelOpen = true,
 	dslPanelOpen = false,
-	minimapOpen = true
+	minimapOpen = true,
+	toolbarCollapsed = false,
+	onToggleToolbar
 }) {
 	const canvas = useStore(canvasStore);
 	const doc = useStore(documentStore);
@@ -91,8 +107,17 @@ export default function Toolbar({
 	const [showAsciiModal, setShowAsciiModal] = useState(false);
 	const [showTemplateModal, setShowTemplateModal] = useState(false);
 	const [isFullscreen, setIsFullscreen] = useState(false);
+	const [zoomInput, setZoomInput] = useState(String(Math.round(canvas.k * 100)));
+	const [openPopover, setOpenPopover] = useState(null);
+	const [layoutType, setLayoutType] = useState('hierarchical-tb');
 	const canAlign = selection.nodes.length >= 2;
 	const canDistribute = selection.nodes.length >= 3;
+	const canStyleNodes = selection.nodes.length > 0;
+	const canStyleEdges = selection.edges.length > 0;
+
+	useEffect(() => {
+		setZoomInput(String(Math.round(canvas.k * 100)));
+	}, [canvas.k]);
 
 	function handleSave() {
 		if (typeof onSave === 'function') {
@@ -100,6 +125,18 @@ export default function Toolbar({
 			return;
 		}
 		window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true }));
+	}
+
+	function applyZoomInput() {
+		const value = Number(zoomInput);
+		if (Number.isFinite(value) && value > 0) canvasStore.setZoom(value / 100);
+		else setZoomInput(String(Math.round(canvas.k * 100)));
+	}
+
+	function handleZoomPreset(value) {
+		if (value === 'fit') fitNodes(documentStore.get().nodes);
+		else if (value === 'fit-selection') fitNodes(documentStore.get().nodes.filter((node) => selection.nodes.includes(node.id)));
+		else canvasStore.setZoom(Number(value));
 	}
 
 	function handleTitleSave() {
@@ -119,8 +156,7 @@ export default function Toolbar({
 		setShowExportModal(false);
 	}
 
-	function handleZoomFit() {
-		const nodes = documentStore.get().nodes;
+	function fitNodes(nodes) {
 		if (nodes.length === 0) {
 			canvasStore.reset();
 			return;
@@ -163,6 +199,16 @@ export default function Toolbar({
 		preferencesStore.save({ theme: preferences.theme === 'light' ? 'dark' : 'light' });
 	}
 
+	function togglePopover(id) {
+		setOpenPopover((current) => (current === id ? null : id));
+	}
+
+	function resetRoute() {
+		if (selection.edges.length === 0) return false;
+		documentStore.clearEdgeFields(selection.edges, ['waypoints', 'waypoint']);
+		return true;
+	}
+
 	const actions = {
 		save: handleSave,
 		openVersionHistory: () => onToggleVersionHistory?.(),
@@ -188,7 +234,8 @@ export default function Toolbar({
 		ungroup: ungroupSelected,
 		hide: hideSelected,
 		lock: lockSelected,
-		autoLayout: () => applyAutoLayout('hierarchical-tb'),
+		autoLayout: () => applyAutoLayout(layoutType),
+		toggleToolbar: onToggleToolbar,
 		toggleShapePanel: onToggleShapePanel,
 		toggleFormatPanel: onToggleFormatPanel,
 		toggleDslPanel: onToggleDslPanel,
@@ -200,7 +247,16 @@ export default function Toolbar({
 		zoomIn: () => canvasStore.setZoom(Math.min(canvas.k + 0.25, MAX_ZOOM)),
 		zoomOut: () => canvasStore.setZoom(Math.max(canvas.k - 0.25, 0.1)),
 		zoomReset: () => canvasStore.setZoom(1),
-		zoomFit: handleZoomFit
+		zoomFit: () => fitNodes(documentStore.get().nodes),
+		zoomFitSelection: () => fitNodes(documentStore.get().nodes.filter((node) => selection.nodes.includes(node.id))),
+		toggleWaypointMode: () => preferencesStore.save({ waypointMode: preferences.waypointMode !== true }),
+		applyNodeFill: (value) => { applyNodeStyle({ fill: value }); setOpenPopover(null); },
+		applyNodeStroke: (value) => { applyNodeStyle({ stroke: value }); setOpenPopover(null); },
+		applyEdgeStroke: (value) => { applyEdgeStyle({ stroke: value }); setOpenPopover(null); },
+		toggleShadow: (value) => { toggleNodeShadow(value); setOpenPopover(null); },
+		insertShape,
+		setEdgeType,
+		resetRoute
 	};
 
 	const context = {
@@ -216,6 +272,8 @@ export default function Toolbar({
 			dslPanelOpen,
 			minimapOpen,
 			gridVisible: preferences.gridVisible !== false,
+			waypointMode: preferences.waypointMode === true,
+			toolbarCollapsed,
 			fullscreen: isFullscreen,
 			theme: preferences.theme,
 			autoSave: preferences.autoSave !== false
@@ -272,13 +330,77 @@ export default function Toolbar({
 				</div>
 			</div>
 
+			{toolbarCollapsed ? null : (
 			<div className="editor-tool-row flex items-center justify-between gap-3 border-t">
 				<div className="editor-toolbar-center flex items-center gap-2">
 					<div className="editor-control-group">
+						<div className="editor-popover-anchor">
+							<IconButton title="Sisip bentuk" onClick={() => togglePopover('insert')}><Icon path="M12 5v14M5 12h14" /></IconButton>
+							{openPopover === 'insert' ? (
+								<div className="editor-control-popover" role="group" aria-label="Sisip bentuk">
+									<span className="editor-mini-label">Sisip bentuk</span>
+									<div className="editor-quick-shapes mt-2">
+										{QUICK_SHAPES.map((shape) => (
+											<button key={shape.type} type="button" className="editor-quick-shape" onClick={() => { actions.insertShape(shape.type, shape.label); setOpenPopover(null); }}>
+												{shape.label}
+											</button>
+										))}
+									</div>
+								</div>
+							) : null}
+						</div>
 						<IconButton title="Panel Bentuk" onClick={() => fire('view.shapePanel')}><Icon path="M4 5h16v14H4zM9 5v14" /></IconButton>
 						<IconButton title="Undo (Ctrl+Z)" onClick={() => fire('edit.undo')} disabled={!history.canUndo}><Icon path="M9 10H5m0 0 3-3m-3 3 3 3m1 7a8 8 0 1 0 0-16h-1" /></IconButton>
 						<IconButton title="Redo (Ctrl+Shift+Z)" onClick={() => fire('edit.redo')} disabled={!history.canRedo}><Icon path="M15 10h4m0 0-3-3m3 3-3 3m-1 7a8 8 0 1 1 0-16h1" /></IconButton>
+						<IconButton title="Duplikat (Ctrl+D)" onClick={() => fire('edit.duplicate')} disabled={!context.state.hasSelection}><Icon path="M8 8h11v11H8zM5 16V5h11" /></IconButton>
 						<IconButton title="Hapus (Delete)" onClick={() => fire('edit.delete')} disabled={!context.state.hasSelection}><Icon path="M19 7l-.867 12.142A2 2 0 0 1 16.138 21H7.862a2 2 0 0 1-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v3M4 7h16" /></IconButton>
+					</div>
+
+					<span className="editor-tool-divider" aria-hidden="true"></span>
+
+					<div className="editor-control-group">
+						<div className="editor-popover-anchor">
+							<IconButton title="Warna isi & garis" onClick={() => togglePopover('nodeStyle')} disabled={!canStyleNodes}><Icon path="M12 3a9 9 0 1 0 0 18h1.5a2.5 2.5 0 0 0 0-5H12a3 3 0 0 1 0-6h5a4 4 0 0 0 4-4A3 3 0 0 0 18 3h-6z" /></IconButton>
+							{openPopover === 'nodeStyle' && canStyleNodes ? (
+								<div className="editor-control-popover" role="group" aria-label="Warna isi & garis">
+									<span className="editor-mini-label">Isi</span>
+									<div className="editor-swatch-group mt-1">
+										{NODE_PALETTE.map((color) => (
+											<button key={`fill-${color.id}`} type="button" className={`editor-swatch editor-swatch--${color.id}`} style={{ background: color.token }} title={`Isi: ${color.name}`} aria-label={`Isi: ${color.name}`} onClick={() => actions.applyNodeFill(color.token)} />
+										))}
+									</div>
+									<span className="editor-mini-label mt-2">Garis</span>
+									<div className="editor-swatch-group mt-1">
+										{NODE_PALETTE.map((color) => (
+											<button key={`stroke-${color.id}`} type="button" className={`editor-swatch editor-swatch--${color.id}`} style={{ borderColor: color.token }} title={`Garis: ${color.name}`} aria-label={`Garis: ${color.name}`} onClick={() => actions.applyNodeStroke(color.token)} />
+										))}
+									</div>
+									<button type="button" className="editor-popover-action mt-2" onClick={() => actions.toggleShadow(!selection.nodes.some((id) => Boolean(doc.nodes.find((node) => node.id === id)?.style?.shadow)))}>Bayangan</button>
+								</div>
+							) : null}
+						</div>
+						<div className="editor-popover-anchor">
+							<IconButton title="Gaya sambungan" onClick={() => togglePopover('edgeStyle')} disabled={!canStyleEdges}><Icon path="M4 18 20 6M4 18l5-1M4 18l1-5" /></IconButton>
+							{openPopover === 'edgeStyle' && canStyleEdges ? (
+								<div className="editor-control-popover" role="group" aria-label="Gaya sambungan">
+									<span className="editor-mini-label">Warna garis</span>
+									<div className="editor-swatch-group mt-1">
+										{NODE_PALETTE.map((color) => (
+											<button key={`edge-${color.id}`} type="button" className={`editor-swatch editor-swatch--${color.id}`} style={{ borderColor: color.token }} title={`Garis: ${color.name}`} aria-label={`Garis: ${color.name}`} onClick={() => actions.applyEdgeStroke(color.token)} />
+										))}
+									</div>
+									<span className="editor-mini-label mt-2">Jenis sambungan</span>
+									<select className="editor-compact-select mt-1" aria-label="Jenis sambungan" onChange={(event) => { actions.setEdgeType(event.target.value); setOpenPopover(null); }} defaultValue="">
+										<option value="" disabled>Pilih jenis</option>
+										{EDGE_TYPES.filter((type) => !type.aliasOf).map((type) => (
+											<option key={type.id} value={type.id}>{type.name}</option>
+										))}
+									</select>
+									<button type="button" className="editor-popover-action mt-2" onClick={() => { actions.resetRoute(); setOpenPopover(null); }}>Reset rute</button>
+								</div>
+							) : null}
+						</div>
+						<IconButton title={context.state.waypointMode ? 'Nonaktifkan waypoint' : 'Klik edge untuk menambah waypoint'} onClick={() => fire('view.waypoints')}><Icon path="M6 6h.01M12 12h.01M18 18h.01M6 6l12 12" /></IconButton>
 					</div>
 
 					<span className="editor-tool-divider" aria-hidden="true"></span>
@@ -303,13 +425,40 @@ export default function Toolbar({
 
 					<div className="editor-control-group">
 						<IconButton title="Terapkan tata letak otomatis" onClick={() => fire('arrange.autoLayout')} disabled={doc.nodes.length < 2}><Icon path="M4 6h16M4 12h10M4 18h13" /></IconButton>
+						<select className="editor-compact-select" aria-label="Jenis tata letak otomatis" value={layoutType} onChange={(event) => setLayoutType(event.target.value)}>
+							{AUTO_LAYOUT_TYPES.map((type) => (
+								<option key={type.value} value={type.value}>{type.label}</option>
+							))}
+						</select>
 					</div>
 
 					<span className="editor-tool-divider" aria-hidden="true"></span>
 
 					<div className="editor-control-group">
 						<IconButton title="Zoom Out" onClick={() => fire('view.zoomOut')}><Icon path="M6 12h12" /></IconButton>
-						<button className="editor-zoom-button" onClick={() => fire('view.zoomReset')}>{Math.round(canvas.k * 100)}%</button>
+						<div className="editor-popover-anchor">
+							<input
+								className="editor-zoom-input tabular-nums"
+								aria-label="Tingkat zoom"
+								value={zoomInput}
+								onChange={(event) => setZoomInput(event.target.value)}
+								onBlur={applyZoomInput}
+								onKeyDown={(event) => { if (event.key === 'Enter') { applyZoomInput(); event.currentTarget.blur(); } }}
+							/>
+							{openPopover === 'zoom' ? (
+								<div className="editor-control-popover" role="group" aria-label="Preset zoom">
+									<span className="editor-mini-label">Preset zoom</span>
+									<div className="editor-zoom-presets mt-2">
+										{[0.5, 0.75, 1, 1.25, 1.5, 2].map((value) => (
+											<button key={value} type="button" className="editor-popover-action" onClick={() => { handleZoomPreset(String(value)); setOpenPopover(null); }}>{Math.round(value * 100)}%</button>
+										))}
+										<button type="button" className="editor-popover-action" onClick={() => { handleZoomPreset('fit'); setOpenPopover(null); }}>Fit konten</button>
+										<button type="button" className="editor-popover-action" disabled={!canStyleNodes} onClick={() => { handleZoomPreset('fit-selection'); setOpenPopover(null); }}>Fit seleksi</button>
+									</div>
+								</div>
+							) : null}
+						</div>
+						<IconButton title="Preset zoom" onClick={() => togglePopover('zoom')}><Icon path="m6 9 6 6 6-6" /></IconButton>
 						<IconButton title="Zoom In" onClick={() => fire('view.zoomIn')}><Icon path="M12 6v12M6 12h12" /></IconButton>
 						<IconButton title="Fit ke konten" onClick={() => fire('view.zoomFit')}><Icon path="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></IconButton>
 					</div>
@@ -323,9 +472,11 @@ export default function Toolbar({
 						<IconButton title="Version History" onClick={() => fire('file.versionHistory')}><Icon path="M12 8v5l3 2m6-3a9 9 0 1 1-9-9" /></IconButton>
 						<IconButton title="Panel Format" onClick={() => fire('view.formatPanel')}><Icon path="M4 5h16v14H4zM14 5v14" /></IconButton>
 						<IconButton title="Layar penuh" onClick={() => fire('view.fullscreen')}><Icon path="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></IconButton>
+						<IconButton title={toolbarCollapsed ? 'Tampilkan bilah alat' : 'Sembunyikan bilah alat'} onClick={() => fire('view.toggleToolbar')}><Icon path="M4 6h16M4 12h16M4 18h16" /></IconButton>
 					</div>
 				</div>
 			</div>
+			)}
 
 			<Modal open={showExportModal} title="Ekspor Diagram" onClose={() => setShowExportModal(false)} size="md">
 				<div className="editor-export-grid">
