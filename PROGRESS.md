@@ -427,3 +427,20 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   4. Seret `Lifeline` ke kanvas: bayangan berbentuk tiga garis 60×140 mengikuti kursor sebelum dilepas, bukan kotak generik.
   5. Zoom/menggeser kanvas lalu klik lagi: node tetap muncul di tengah viewport yang terlihat, bukan di koordinat tetap 200,150.
 - **Langkah berikutnya:** P4 - interaksi inti F1/F4b (multi-seleksi, marquee, snap, smart guides, clipboard, rotasi nyata, undo per gesture) dengan gerbang penuh sebelum P5. Tidak ada migrasi/skema baru, sehingga perintah `pg_dump` dan `"backup selesai"` belum diperlukan.
+
+---
+
+## P4/a - Geometri rotasi/flip dan affordance mengikuti bentuk (selesai)
+
+- **Commit:** P4/a (hash dicatat setelah commit; placeholder `P4A_HASH` diganti di komit dokumentasi).
+- **File diubah:** `lib/utils/geometry.js`, `lib/utils/bounds.js`, `lib/utils/affordance.js`, `components/nodes/NodeItem.js`, `components/edges/BaseEdge.js`, `test/test-p4-rotation-geometry.mjs` (baru), `PROGRESS.md`.
+- **Akar masalah:** rotasi/flip hanya mengubah `transform` visual. Titik sambung edge, handle koneksi, hit-test handle terdekat, perimeter, marquee bounds, knob rotasi, dan panah hover masih memakai kotak axis-aligned, sehingga interaksi tidak mengikuti bentuk yang terlihat. U5 juga memakai helper lama yang kontraknya tidak boleh berubah.
+- **Perbaikan:** helper `getVisualTransform`/`toShapeFrame`/`fromShapeFrame`/`hasVisualTransform` ditambahkan; `getShapeConnectionPoint`, `getHandlePoint`, `getNearestHandle`, `getBorderPoint`, dan `getShapePerimeterPoint` membungkus fungsi lama dan memetakan ke frame bentuk lalu kembali. Branch nol-transform eksak dipertahankan agar angka dokumen lama identik. `getNodeBounds` memakai bounding box silhouette yang diputar. `computeSnapGuides` kini juga punya guide equal-spacing visual-only. Helper U5 lama (`arrowHandle`, `buildAdjacentNode`, `buildAdjacentEdge`, `rotationHandlePoint`) sengaja tetap axis-aligned; varian `visual*` baru dipakai `NodeItem`. Arrow tip, selection border, resize handle, connector dot, rotation knob, dan editor teks mengikuti rotasi/flip. `BaseEdge` menutup editor label dengan `Esc` tanpa menimpa event global.
+- **Gerbang:** `node --test test/test-p4-rotation-geometry.mjs` → **5 lolos, 0 gagal** (nol-transform eksak, rotasi 90°, flip horizontal, endpoint edge, dan affordance visual). `node --test test/test-u5-affordance.mjs` → **28 lolos, 0 gagal** (kontrak U5 lama tidak berubah). Gerbang lint/build/unit/browser/backend penuh dijalankan setelah seluruh kode P4 selesai dan dicatat di bagian P4/b.
+- **Cara uji manual 3-5 langkah:**
+  1. Buka `/editor/demo`, pilih node, seret knob putar: garis batas seleksi, empat titik resize, dan empat titik koneksi ikut berputar.
+  2. Sambungkan sisi kanan node yang sudah diputar: edge mulai dari sisi yang terlihat, bukan dari sisi kotak lama.
+  3. Aktifkan flip horizontal lalu arahkan koneksi ke sisi kanan visual: handle tersimpan tetap `left`, tetapi titiknya berada di sisi kiri pandangan.
+  4. Seret node di antara dua node lain: dua garis panduan jarak sama muncul bersama snap biasa.
+  5. Klik label edge, ketik, lalu tekan `Esc`: editor label tertutup dan nilai lama kembali tanpa error.
+- **Langkah berikutnya:** P4/b - command registry salin/tempel gaya, nudge saat snap, Tab/fokus panel, zoom preset berjangkar, grup/drag satu riwayat, inspector typing satu undo, dan pembuktian browser nyata.

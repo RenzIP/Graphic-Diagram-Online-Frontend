@@ -8,20 +8,42 @@ import { preferencesStore } from '../../lib/stores/preferences.js';
 import { collaborationStore } from '../../lib/stores/collaboration.js';
 import { wsClient } from '../../lib/ws/client.js';
 import { selectionStore as mySelectionStore } from '../../lib/stores/selection.js';
-import { getNearestHandle } from '../../lib/utils/geometry.js';
-import { getNodeTransform, resolveNodeTransform } from '../../lib/utils/nodeStyle.js';
+import { getHandlePoint, getNearestHandle } from '../../lib/utils/geometry.js';
+import { getNodeGroupId, getNodeTransform, resolveNodeTransform } from '../../lib/utils/nodeStyle.js';
 import { getNodeBounds, computeSnapGuides } from '../../lib/utils/bounds.js';
 import { snapDrag, snapSize } from '../../lib/utils/snap.js';
 import { createFrameScheduler } from '../../lib/utils/raf.js';
 import {
 	ARROW_DIRECTIONS,
-	arrowHandle,
-	buildAdjacentNode,
-	buildAdjacentEdge,
+	arrowHandle as visualArrowHandle,
+	buildAdjacentNode as visualBuildAdjacentNode,
+	buildAdjacentEdge as visualBuildAdjacentEdge,
 	pointerAngle,
-	rotationFromDrag
+	rotationFromDrag,
+	rotationHandlePoint as visualRotationHandlePoint,
+	visualHandle
 } from '../../lib/utils/affordance.js';
 import { buildVisualUpdates } from '../../lib/editor/styleUpdates.js';
+
+/** Arrow tip follows the node's visual rotation instead of staying horizontal. */
+function arrowTipPath(direction, point, rotation) {
+	const base = direction === 'top'
+		? [{ x: -4, y: 5 }, { x: 0, y: -4 }, { x: 4, y: 5 }]
+		: direction === 'bottom'
+			? [{ x: -4, y: -5 }, { x: 0, y: 4 }, { x: 4, y: -5 }]
+			: direction === 'left'
+				? [{ x: 5, y: -4 }, { x: -4, y: 0 }, { x: 5, y: 4 }]
+				: [{ x: -5, y: -4 }, { x: 4, y: 0 }, { x: -5, y: 4 }];
+	if (!rotation) return `M${point.x + base[0].x} ${point.y + base[0].y} L${point.x + base[1].x} ${point.y + base[1].y} L${point.x + base[2].x} ${point.y + base[2].y} Z`;
+	const radians = (rotation * Math.PI) / 180;
+	const cos = Math.cos(radians);
+	const sin = Math.sin(radians);
+	const rotated = base.map((offset) => ({
+		x: point.x + offset.x * cos - offset.y * sin,
+		y: point.y + offset.x * sin + offset.y * cos
+	}));
+	return `M${rotated[0].x} ${rotated[0].y} L${rotated[1].x} ${rotated[1].y} L${rotated[2].x} ${rotated[2].y} Z`;
+}
 
 export default function NodeItem({ node, children, isSelected }) {
 	const canvas = useStore(canvasStore);
@@ -53,8 +75,8 @@ export default function NodeItem({ node, children, isSelected }) {
 	const createAdjacent = useCallback((direction) => {
 		const id = nodeRef.current.id;
 		const source = documentStore.get().nodes.find((candidate) => candidate.id === id) ?? nodeRef.current;
-		const newNode = buildAdjacentNode(source, direction);
-		const edge = buildAdjacentEdge(source, newNode, direction);
+		const newNode = visualBuildAdjacentNode(source, direction);
+		const edge = visualBuildAdjacentEdge(source, newNode, direction);
 		documentStore.beginBatch();
 		try {
 			documentStore.addNode(newNode);
@@ -93,18 +115,28 @@ export default function NodeItem({ node, children, isSelected }) {
 			if (resize) {
 				const dx = (event.clientX - resize.start.x) / canvas.k;
 				const dy = (event.clientY - resize.start.y) / canvas.k;
+				const transform = resolveNodeTransform(nodeRef.current);
+				const radians = (-transform.rotation * Math.PI) / 180;
+				const cos = Math.cos(radians);
+				const sin = Math.sin(radians);
+				// Work in the shape's own frame so a rotated/flipped resize handle
+				// still changes the width/height on the side the user dragged.
+				let localDx = dx * cos - dy * sin;
+				let localDy = dx * sin + dy * cos;
+				if (transform.flipH) localDx = -localDx;
+				if (transform.flipV) localDy = -localDy;
 				let newX = resize.nodePos.x;
 				let newY = resize.nodePos.y;
 				let newWidth = resize.size.width;
 				let newHeight = resize.size.height;
-				if (resize.handle.includes('e')) newWidth = Math.max(50, resize.size.width + dx);
+				if (resize.handle.includes('e')) newWidth = Math.max(50, resize.size.width + localDx);
 				if (resize.handle.includes('w')) {
-					newWidth = Math.max(50, resize.size.width - dx);
+					newWidth = Math.max(50, resize.size.width - localDx);
 					newX = resize.nodePos.x + (resize.size.width - newWidth);
 				}
-				if (resize.handle.includes('s')) newHeight = Math.max(30, resize.size.height + dy);
+				if (resize.handle.includes('s')) newHeight = Math.max(30, resize.size.height + localDy);
 				if (resize.handle.includes('n')) {
-					newHeight = Math.max(30, resize.size.height - dy);
+					newHeight = Math.max(30, resize.size.height - localDy);
 					newY = resize.nodePos.y + (resize.size.height - newHeight);
 				}
 				if (snapEnabled) {
@@ -192,7 +224,7 @@ export default function NodeItem({ node, children, isSelected }) {
 			publishGuides([]);
 		}
 		function onEditText() {
-			if (isSelected) setIsEditing(true);
+			if (isSelected && nodeRef.current.locked !== true) setIsEditing(true);
 		}
 		window.addEventListener('mousemove', onMove);
 		window.addEventListener('mouseup', onUp);
@@ -211,12 +243,19 @@ export default function NodeItem({ node, children, isSelected }) {
 		event.stopPropagation();
 		if (isLocked) return; // Prevent local interaction if locked by other
 		const additive = event.shiftKey || event.ctrlKey || event.metaKey;
-		if (additive) mySelectionStore.selectNode(node.id, true);
+		const state = documentStore.get();
+		const groupId = getNodeGroupId(node);
+		const groupIds = groupId
+			? state.nodes.filter((item) => getNodeGroupId(item) === groupId).map((item) => item.id)
+			: [];
+		if (groupIds.length > 1) {
+			if (additive) groupIds.forEach((id) => mySelectionStore.selectNode(id, true));
+			else mySelectionStore.selectMany(groupIds, []);
+		} else if (additive) mySelectionStore.selectNode(node.id, true);
 		else if (!isSelected) mySelectionStore.selectNode(node.id, false);
 
 		if (event.button !== 0 || additive || node.locked) return;
-		const ids = isSelected && selection.nodes.length > 0 ? selection.nodes : [node.id];
-		const state = documentStore.get();
+		const ids = groupIds.length > 1 ? groupIds : (isSelected && selection.nodes.length > 0 ? selection.nodes : [node.id]);
 		const draggable = ids.filter((id) => {
 			const item = state.nodes.find((candidate) => candidate.id === id);
 			return item && item.locked !== true;
@@ -240,7 +279,7 @@ export default function NodeItem({ node, children, isSelected }) {
 		event.stopPropagation();
 		event.preventDefault();
 		if (isLocked || node.locked) return;
-		const local = arrowHandle(node, direction);
+		const local = visualArrowHandle(node, direction);
 		const handlePoint = { x: node.position.x + local.x, y: node.position.y + local.y };
 		arrowGesture.current = { direction, start: { x: event.clientX, y: event.clientY }, moved: false };
 		canvasStore.startConnection(node.id, local.handle, handlePoint);
@@ -271,15 +310,9 @@ export default function NodeItem({ node, children, isSelected }) {
 	function handleConnectorMouseDown(event, handle) {
 		event.stopPropagation();
 		event.preventDefault();
-		const w = node.width || 120;
-		const h = node.height || 60;
-		// Use node-local geometry (stable under zoom/pan) instead of DOM rect math
-		const handlePoint = {
-			top: { x: node.position.x + w / 2, y: node.position.y },
-			right: { x: node.position.x + w, y: node.position.y + h / 2 },
-			bottom: { x: node.position.x + w / 2, y: node.position.y + h },
-			left: { x: node.position.x, y: node.position.y + h / 2 }
-		}[handle] || { x: node.position.x + w / 2, y: node.position.y + h / 2 };
+		// Shared geometry follows visual rotation/flip, so the connection starts
+		// at the same point where edge rendering and hit-testing place the edge.
+		const handlePoint = getHandlePoint(node, handle);
 		canvasStore.startConnection(node.id, handle, handlePoint);
 	}
 
@@ -293,16 +326,21 @@ export default function NodeItem({ node, children, isSelected }) {
 	}
 
 	const selectedOrTarget = isSelected || canvas.connecting?.candidateNodeId === node.id;
-	// Rotation/flip are visual-only: handles, connectors and the text editor stay
-	// axis-aligned so drag, resize and edge creation keep working unchanged.
 	const shapeTransform = getNodeTransform(node, node.width || 120, node.height || 60);
+	const localHandle = (handle) => {
+		const point = getHandlePoint(node, handle);
+		return { x: point.x - node.position.x, y: point.y - node.position.y };
+	};
+	const rotationKnob = visualRotationHandlePoint(node);
+	const rotationStemStart = localHandle(visualHandle(node, 'top'));
+	const handleDots = ['top', 'right', 'bottom', 'left'].map((handle) => ({ handle, point: localHandle(handle) }));
 
 	return (
 		<g
 			transform={`translate(${node.position.x} ${node.position.y})`}
 			data-gradiol-node-id={node.id}
 			onMouseDown={handleMouseDown}
-			onDoubleClick={(e) => { e.stopPropagation(); if (!isLocked) setIsEditing(true); }}
+			onDoubleClick={(e) => { e.stopPropagation(); if (!isLocked && node.locked !== true) setIsEditing(true); }}
 			onMouseEnter={() => {
 				if (canvas.connecting && canvas.connecting.sourceNodeId !== node.id) canvasStore.updateConnection(canvas.connecting.mousePos, node.id);
 			}}
@@ -339,32 +377,26 @@ export default function NodeItem({ node, children, isSelected }) {
 			aria-label="Node"
 		>
 			{isLocked && lockerUser ? (
-				<g className="pointer-events-none" data-gradiol-ui="true">
+				<g className="pointer-events-none" data-gradiol-ui="true" transform={shapeTransform}>
 					<rect x={-4} y={-4} width={(node.width || 120) + 8} height={(node.height || 60) + 8} rx="8" className="fill-transparent stroke-2" style={{ stroke: lockerUser.color }} />
 					<rect x={-4} y={-24} width={(lockerUser.name || lockerUser.id).length * 6 + 16} height="20" rx="4" fill={lockerUser.color} />
 					<text x={2} y={-10} fontSize="10" fill="white" fontWeight="bold">{(lockerUser.name || lockerUser.id)}</text>
 				</g>
 			) : selectedOrTarget ? (
-				<>
+				<g transform={shapeTransform}>
 					<rect x={-4} y={-4} width={(node.width || 120) + 8} height={(node.height || 60) + 8} rx="8" className="editor-node-selection fill-transparent stroke-[var(--accent)] transition-all duration-150" data-gradiol-ui="true" />
 					{isSelected ? ['nw', 'ne', 'sw', 'se'].map((handle) => {
 						const x = handle.includes('w') ? -8 : node.width || 120;
 						const y = handle.includes('n') ? -8 : node.height || 60;
 						return <rect key={handle} x={x} y={y} width={7} height={7} className={`editor-node-handle pointer-events-auto cursor-${handle}-resize fill-[var(--canvas)] stroke-[var(--accent)]`} data-gradiol-ui="true" onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); documentStore.beginBatch(); setResize({ handle, start: { x: e.clientX, y: e.clientY }, nodePos: { ...node.position }, size: { width: node.width || 120, height: node.height || 60 }, moved: false }); wsClient.send({ type: 'lock_node', node_id: node.id }); }} />;
 					}) : null}
-				</>
+				</g>
 			) : null}
 			{!isLocked && node.locked !== true ? (
 				<g className="editor-quick-arrows" data-gradiol-ui="true">
 					{ARROW_DIRECTIONS.map((direction) => {
-						const point = arrowHandle(node, direction);
-						const arrowPath = direction === 'top'
-							? `M${point.x - 4} ${point.y + 5} L${point.x} ${point.y - 4} L${point.x + 4} ${point.y + 5} Z`
-							: direction === 'bottom'
-								? `M${point.x - 4} ${point.y - 5} L${point.x} ${point.y + 4} L${point.x + 4} ${point.y - 5} Z`
-								: direction === 'left'
-									? `M${point.x + 5} ${point.y - 4} L${point.x - 4} ${point.y} L${point.x + 5} ${point.y + 4} Z`
-									: `M${point.x - 5} ${point.y - 4} L${point.x + 4} ${point.y} L${point.x - 5} ${point.y + 4} Z`;
+						const point = visualArrowHandle(node, direction);
+						const arrowPath = arrowTipPath(direction, point, resolveNodeTransform(node).rotation);
 						return (
 							<g
 								key={direction}
@@ -390,30 +422,27 @@ export default function NodeItem({ node, children, isSelected }) {
 					tabIndex={0}
 					aria-label="Putar bentuk"
 				>
-					<line x1={(node.width || 120) / 2} y1={-4} x2={(node.width || 120) / 2} y2={-22} className="editor-rotate-stem" />
-					<circle cx={(node.width || 120) / 2} cy={-27} r={7} className="editor-rotate-knob" />
-					<circle cx={(node.width || 120) / 2} cy={-27} r={2.5} className="editor-rotate-mark" />
+					<line x1={rotationStemStart.x} y1={rotationStemStart.y} x2={rotationKnob.x} y2={rotationKnob.y} className="editor-rotate-stem" />
+					<circle cx={rotationKnob.x} cy={rotationKnob.y} r={7} className="editor-rotate-knob" />
+					<circle cx={rotationKnob.x} cy={rotationKnob.y} r={2.5} className="editor-rotate-mark" />
 				</g>
 			) : null}
 			{shapeTransform ? <g transform={shapeTransform}>{children}</g> : children}
 			{isEditing ? (
-				<foreignObject x={0} y={0} width={node.width || 120} height={node.height || 60} data-gradiol-ui="true">
-					<textarea autoFocus value={node.label || ''} onChange={(e) => {
-						const data = { label: e.target.value };
-						documentStore.updateNode(node.id, data);
-					}} onBlur={() => setIsEditing(false)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); setIsEditing(false); } }} className="h-full w-full resize-none rounded border border-[var(--accent)] bg-[var(--surface-elevated)] p-2 text-center text-sm text-[var(--text)] focus:outline-none" />
-				</foreignObject>
+				<g transform={shapeTransform}>
+					<foreignObject x={0} y={0} width={node.width || 120} height={node.height || 60} data-gradiol-ui="true">
+						<textarea autoFocus value={node.label || ''} onChange={(e) => {
+							const data = { label: e.target.value };
+							documentStore.updateNode(node.id, data);
+						}} onBlur={() => setIsEditing(false)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); setIsEditing(false); } }} className="h-full w-full resize-none rounded border border-[var(--accent)] bg-[var(--surface-elevated)] p-2 text-center text-sm text-[var(--text)] focus:outline-none" />
+					</foreignObject>
+				</g>
 			) : null}
 			{!isLocked && (
 				<foreignObject x={-6} y={-6} width={(node.width || 120) + 12} height={(node.height || 60) + 12} className="pointer-events-none overflow-visible" data-gradiol-ui="true">
 					<div className={`relative h-full w-full opacity-0 transition-opacity group-hover:opacity-100 ${isSelected ? 'opacity-100' : ''}`}>
-						{[
-							['top', '-top-1 left-1/2 -translate-x-1/2'],
-							['right', 'top-1/2 -right-1 -translate-y-1/2'],
-							['bottom', '-bottom-1 left-1/2 -translate-x-1/2'],
-							['left', 'top-1/2 -left-1 -translate-y-1/2']
-						].map(([handle, pos]) => (
-							<div key={handle} className={`editor-connection-dot pointer-events-auto absolute h-[7px] w-[7px] cursor-crosshair rounded-full border border-[var(--accent)] bg-[var(--canvas)] transition-transform hover:scale-125 ${pos}`} onMouseDown={(e) => handleConnectorMouseDown(e, handle)} role="button" tabIndex={0} aria-label={`Connect ${handle}`} />
+						{handleDots.map(({ handle, point }) => (
+							<div key={handle} className="editor-connection-dot pointer-events-auto absolute h-[7px] w-[7px] -translate-x-1/2 -translate-y-1/2 cursor-crosshair rounded-full border border-[var(--accent)] bg-[var(--canvas)] transition-transform hover:scale-125" style={{ left: point.x + 6, top: point.y + 6 }} onMouseDown={(e) => handleConnectorMouseDown(e, handle)} role="button" tabIndex={0} aria-label={`Connect ${handle}`} />
 						))}
 					</div>
 				</foreignObject>

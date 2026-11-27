@@ -27,8 +27,15 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 		function onEditText() {
 			if (isSelected) setIsEditing(true);
 		}
+		function onCancel() {
+			setIsEditing(false);
+		}
 		window.addEventListener('gradiol:edit-text', onEditText);
-		return () => window.removeEventListener('gradiol:edit-text', onEditText);
+		window.addEventListener('gradiol:cancel-interaction', onCancel);
+		return () => {
+			window.removeEventListener('gradiol:edit-text', onEditText);
+			window.removeEventListener('gradiol:cancel-interaction', onCancel);
+		};
 	}, [isSelected]);
 
 	const strokeColor = isSelected ? 'var(--accent)' : edge.style?.stroke || 'var(--text-muted)';
@@ -146,7 +153,10 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 						onChange={(e) => documentStore.updateEdge(edge.id, { label: e.target.value })}
 						onBlur={() => setIsEditing(false)}
 						onKeyDown={(e) => {
-							if (e.key === 'Enter') setIsEditing(false);
+							if (e.key === 'Enter' || e.key === 'Escape') {
+								e.preventDefault();
+								setIsEditing(false);
+							}
 						}}
 						className="editor-edge-label-input h-full w-full rounded border border-[var(--accent)] bg-[var(--surface-elevated)] text-center text-xs text-[var(--text)] focus:outline-none"
 					/>
