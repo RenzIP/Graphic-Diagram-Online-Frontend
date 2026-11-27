@@ -113,7 +113,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## U5 — affordance kanvas (selesai)
 
-- **Commit:** `40b396b`.
+- **Commit:** `ba6f71c`.
 - **File baru:** `lib/utils/affordance.js`, `components/editor/StatusBar.js`, `test/test-u5-affordance.mjs`.
 - **File diubah:** `components/nodes/NodeItem.js`, `components/canvas/Canvas.js`, `app/(app)/editor/[id]/page.js`, `app/globals.css`.
 - **Panah hover:** empat panah aksen muncul saat kursor di atas shape (`data-gradiol-ui="true"`); klik membuat node bertipe sama di arah itu plus edge lewat `addNode`/`addEdge` dalam satu `beginBatch`/`endBatch`; seret panah memakai `canvasStore.startConnection` sehingga edge dibuat alur koneksi yang sudah ada ke shape tujuan. Node terkunci tidak menampilkan affordance.
