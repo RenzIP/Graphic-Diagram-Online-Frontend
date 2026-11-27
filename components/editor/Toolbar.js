@@ -15,7 +15,7 @@ import ConnectionStatus from '../collaboration/ConnectionStatus.js';
 import MenuBar from './MenuBar.js';
 import CommandPalette from './CommandPalette.js';
 import ShortcutSheet from './ShortcutSheet.js';
-import { canvasStore } from '../../lib/stores/canvas.js';
+import { canvasStore, getLastPointer } from '../../lib/stores/canvas.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { historyStore } from '../../lib/stores/history.js';
 import { preferencesStore } from '../../lib/stores/preferences.js';
@@ -26,6 +26,7 @@ import {
 	applyEdgeStyle,
 	applyNodeStyle,
 	copySelection,
+	copyStyleSelection,
 	cutSelection,
 	cycleSelection,
 	deleteSelection,
@@ -39,6 +40,7 @@ import {
 	moveSelected,
 	nudgeSelection,
 	pasteClipboard,
+	pasteStyleSelection,
 	redo,
 	rotateSelected,
 	selectAllObjects,
@@ -54,10 +56,11 @@ import { arrowStep, FOCUSABLE_BUTTON_SELECTOR, nextArrowIndex } from '../../lib/
 import { CLIPBOARD_KEY, readClipboard } from '../../lib/utils/clipboard.js';
 import { exportDSL, exportJPG, exportJSON, exportPNG, exportSVG, exportWebP } from '../../lib/utils/export.js';
 import { serializeToText } from '../../lib/dsl/serializer.js';
-import { EDGE_TYPES, MAX_ZOOM, NODE_PALETTE } from '../../lib/utils/constants.js';
+import { EDGE_TYPES, MAX_ZOOM, MIN_ZOOM, NODE_PALETTE } from '../../lib/utils/constants.js';
 import { AUTO_LAYOUT_TYPES } from '../../lib/utils/autoLayout.js';
 import { DEFAULT_UI_PREFERENCES, getUIPreference, normalizeLayoutType, writeUIPreferences } from '../../lib/editor/uiPreferences.js';
 import { selectionExportState } from '../../lib/utils/exportSelection.js';
+import { getNodeBounds } from '../../lib/utils/bounds.js';
 
 function Icon({ path, className = 'h-4 w-4' }) {
 	return (
@@ -188,16 +191,35 @@ export default function Toolbar({
 		window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true }));
 	}
 
+	function zoomAnchor() {
+		const pointer = getLastPointer();
+		if (pointer) return pointer;
+		const rect = svgRef?.getBoundingClientRect?.();
+		const transform = canvasStore.get();
+		return {
+			x: ((rect?.width || window.innerWidth) / 2 - transform.x) / transform.k,
+			y: ((rect?.height || window.innerHeight) / 2 - transform.y) / transform.k
+		};
+	}
+
+	function zoomTo(value) {
+		canvasStore.zoomTo(value, zoomAnchor());
+	}
+
 	function applyZoomInput() {
 		const value = Number(zoomInput);
-		if (Number.isFinite(value) && value > 0) canvasStore.setZoom(value / 100);
+		if (Number.isFinite(value) && value > 0) zoomTo(value / 100);
 		else setZoomInput(String(Math.round(canvas.k * 100)));
 	}
 
 	function handleZoomPreset(value) {
-		if (value === 'fit') fitNodes(documentStore.get().nodes);
-		else if (value === 'fit-selection') fitNodes(documentStore.get().nodes.filter((node) => selection.nodes.includes(node.id)));
-		else canvasStore.setZoom(Number(value));
+		const state = documentStore.get();
+		if (value === 'fit') fitNodes(state.nodes, state.edges);
+		else if (value === 'fit-selection') fitNodes(
+			state.nodes.filter((node) => selection.nodes.includes(node.id)),
+			state.edges.filter((edge) => selection.edges.includes(edge.id))
+		);
+		else zoomTo(Number(value));
 	}
 
 	function handleTitleSave() {
@@ -221,16 +243,26 @@ export default function Toolbar({
 		setShowExportModal(false);
 	}
 
-	function fitNodes(nodes) {
-		if (nodes.length === 0) {
+	function fitNodes(nodes, edges = []) {
+		const state = documentStore.get();
+		const boxes = nodes.map((node) => getNodeBounds(node));
+		// Edge-only selections still have a meaningful fit target: their endpoints.
+		(edges ?? []).forEach((edge) => {
+			const source = state.nodes.find((node) => node.id === edge.source);
+			const target = state.nodes.find((node) => node.id === edge.target);
+			if (source) boxes.push(getNodeBounds(source));
+			if (target) boxes.push(getNodeBounds(target));
+			(edge.waypoints ?? []).forEach((point) => boxes.push({ x: point.x, y: point.y, right: point.x, bottom: point.y }));
+		});
+		if (boxes.length === 0) {
 			canvasStore.reset();
 			return;
 		}
-		const bounds = nodes.reduce((acc, node) => ({
-			minX: Math.min(acc.minX, node.position?.x ?? 0),
-			minY: Math.min(acc.minY, node.position?.y ?? 0),
-			maxX: Math.max(acc.maxX, (node.position?.x ?? 0) + (node.width ?? 120)),
-			maxY: Math.max(acc.maxY, (node.position?.y ?? 0) + (node.height ?? 60))
+		const bounds = boxes.reduce((acc, box) => ({
+			minX: Math.min(acc.minX, box.x),
+			minY: Math.min(acc.minY, box.y),
+			maxX: Math.max(acc.maxX, box.right),
+			maxY: Math.max(acc.maxY, box.bottom)
 		}), { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity });
 		const rect = svgRef?.getBoundingClientRect?.();
 		const width = rect?.width || window.innerWidth;
@@ -295,7 +327,9 @@ export default function Toolbar({
 		duplicateSelection,
 		cut: cutSelection,
 		copy: copySelection,
+		copyStyle: copyStyleSelection,
 		paste: pasteClipboard,
+		pasteStyle: pasteStyleSelection,
 		selectAll: selectAllObjects,
 		selectSameType,
 		nudge: nudgeSelection,
@@ -327,11 +361,14 @@ export default function Toolbar({
 		toggleFullscreen: handleFullscreen,
 		toggleTheme: handleTheme,
 		toggleAutoSave: () => preferencesStore.save({ autoSave: preferences.autoSave === false }),
-		zoomIn: () => canvasStore.setZoom(Math.min(canvas.k + 0.25, MAX_ZOOM)),
-		zoomOut: () => canvasStore.setZoom(Math.max(canvas.k - 0.25, 0.1)),
-		zoomReset: () => canvasStore.setZoom(1),
-		zoomFit: () => fitNodes(documentStore.get().nodes),
-		zoomFitSelection: () => fitNodes(documentStore.get().nodes.filter((node) => selection.nodes.includes(node.id))),
+		zoomIn: () => zoomTo(Math.min(canvas.k + 0.25, MAX_ZOOM)),
+		zoomOut: () => zoomTo(Math.max(canvas.k - 0.25, MIN_ZOOM)),
+		zoomReset: () => zoomTo(1),
+		zoomFit: () => fitNodes(documentStore.get().nodes, documentStore.get().edges),
+		zoomFitSelection: () => fitNodes(
+			documentStore.get().nodes.filter((node) => selection.nodes.includes(node.id)),
+			documentStore.get().edges.filter((edge) => selection.edges.includes(edge.id))
+		),
 		toggleWaypointMode: () => preferencesStore.save({ waypointMode: preferences.waypointMode !== true }),
 		applyNodeFill: (value) => { applyNodeStyle({ fill: value }); setOpenPopover(null); },
 		applyNodeStroke: (value) => { applyNodeStyle({ stroke: value }); setOpenPopover(null); },

@@ -432,7 +432,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## P4/a - Geometri rotasi/flip dan affordance mengikuti bentuk (selesai)
 
-- **Commit:** P4/a (hash dicatat setelah commit; placeholder `P4A_HASH` diganti di komit dokumentasi).
+- **Commit:** `3291965`.
 - **File diubah:** `lib/utils/geometry.js`, `lib/utils/bounds.js`, `lib/utils/affordance.js`, `components/nodes/NodeItem.js`, `components/edges/BaseEdge.js`, `test/test-p4-rotation-geometry.mjs` (baru), `PROGRESS.md`.
 - **Akar masalah:** rotasi/flip hanya mengubah `transform` visual. Titik sambung edge, handle koneksi, hit-test handle terdekat, perimeter, marquee bounds, knob rotasi, dan panah hover masih memakai kotak axis-aligned, sehingga interaksi tidak mengikuti bentuk yang terlihat. U5 juga memakai helper lama yang kontraknya tidak boleh berubah.
 - **Perbaikan:** helper `getVisualTransform`/`toShapeFrame`/`fromShapeFrame`/`hasVisualTransform` ditambahkan; `getShapeConnectionPoint`, `getHandlePoint`, `getNearestHandle`, `getBorderPoint`, dan `getShapePerimeterPoint` membungkus fungsi lama dan memetakan ke frame bentuk lalu kembali. Branch nol-transform eksak dipertahankan agar angka dokumen lama identik. `getNodeBounds` memakai bounding box silhouette yang diputar. `computeSnapGuides` kini juga punya guide equal-spacing visual-only. Helper U5 lama (`arrowHandle`, `buildAdjacentNode`, `buildAdjacentEdge`, `rotationHandlePoint`) sengaja tetap axis-aligned; varian `visual*` baru dipakai `NodeItem`. Arrow tip, selection border, resize handle, connector dot, rotation knob, dan editor teks mengikuti rotasi/flip. `BaseEdge` menutup editor label dengan `Esc` tanpa menimpa event global.
@@ -444,3 +444,21 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   4. Seret node di antara dua node lain: dua garis panduan jarak sama muncul bersama snap biasa.
   5. Klik label edge, ketik, lalu tekan `Esc`: editor label tertutup dan nilai lama kembali tanpa error.
 - **Langkah berikutnya:** P4/b - command registry salin/tempel gaya, nudge saat snap, Tab/fokus panel, zoom preset berjangkar, grup/drag satu riwayat, inspector typing satu undo, dan pembuktian browser nyata.
+
+---
+
+## P4/b - Interaksi inti, riwayat per gesture, dan bukti browser nyata (selesai)
+
+- **Commit:** P4/b (hash dicatat setelah commit; placeholder diganti di komit dokumentasi).
+- **File diubah:** `app/(app)/editor/[id]/page.js`, `components/canvas/Canvas.js`, `components/editor/Toolbar.js`, `components/editor/inspector/sharedControls.js`, `lib/editor/commands.js`, `lib/editor/editorActions.js`, `lib/stores/canvas.js`, `test/test-p4-guides-and-style.mjs` (baru), `e2e/p4-interactions.mjs` (baru), `e2e/p4-results.json` (baru), `e2e/p4-undo-gestures.mjs` (baru), `e2e/p4-undo-results.json` (baru), `PROGRESS.md`.
+- **Akar masalah:** `Salin gaya`/`Tempel gaya` hanya ada sebagai tombol inspector, bukan entri registry/menu; nudge dengan snap aktif bisa no-op karena pembulatan grid; Tab global mencuri fokus dari panel; zoom preset hanya mengubah `k` tanpa jangkar kursor; klik satu anggota grup tidak memilih seluruh grup; mengetik angka inspector menghasilkan satu entri undo per digit. Belum ada bukti browser untuk gestur inti P4.
+- **Perbaikan:** `edit.copyStyle`/`edit.pasteStyle` ditambahkan ke registry dan dihubungkan ke `copyStyleSelection`/`pasteStyleSelection` lewat clipboard gaya lokal yang sama dengan inspector. Nudge jatuh ke satu langkah grid bila snap membuatnya no-op. Shortcut kanvas (Tab/arrow/F2/Enter) kini hanya aktif bila fokus ada di kanvas/body, sehingga navigasi keyboard panel tidak dicuri. `canvasStore.zoomTo` menambahkan preset berjangkar titik SVG terakhir yang dilacak di luar state agar tidak re-render toolbar setiap gerakan mouse. Klik anggota grup memilih seluruh grup dan drag grup menjadi satu batch undo. `SharedNumber`/`SharedSlider` mengelompokkan seluruh episode ketik/drag menjadi satu `documentStore.beginBatch()`/`endBatch()`.
+- **Gerbang:** `npm run lint` → 0 error, 1 warning lama `postcss.config.mjs`; `npm run build` → sukses; `node --test test/*.mjs` → **38/38 file lulus** (termasuk 5 test geometri P4/a dan 4 test P4/b); `node e2e/run-all.mjs` dengan `E2E_STRICT=1` → seluruh browser test lulus: `control-tour` **36/0/2**, K1 30/0, K2 27/0, K3 23/0 + 1 skip, K4 10/0, K5 4/0, K6 6/0, P2 21/0, P3 12/0, **P4 interaksi 15/0**, **P4 undo 14/0**; `$env:E2E_BACKEND='1'; node e2e/run-all.mjs` → sama plus `backend-real` **12/0**; `go test ./...` → lulus tanpa perubahan backend. Regresi diagram lama, DSL dua arah, simpan→refresh, dan kolaborasi dua tab tetap lulus. Tidak ada migrasi/skema baru.
+- **Bukti browser nyata baru:** `e2e/p4-interactions.mjs` 15/0 membuktikan Shift/Ctrl toggle, marquee, `Ctrl+A`, Tab cycle vs fokus panel, nudge, `F2`+`Esc`, knob rotasi + satu `Ctrl+Z`, wheel zoom ke kursor, clipboard antar tab dengan payload tepat satu node, dan nol page error. `e2e/p4-undo-gestures.mjs` 14/0 membuktikan drag, resize, nudge, rotasi, ketik inspector, dan drag grup masing-masing satu undo.
+- **Cara uji manual 3-5 langkah:**
+  1. Buka `/editor/demo`: Shift+Klik dan Ctrl+Klik node; lalu seret pada area kosong untuk marquee; `Ctrl+A` memilih semua.
+  2. Tekan `Tab` pada kanvas untuk berpindah objek; lalu fokus tombol toolbar dan tekan `Tab` lagi: fokus berpindahnya normal, seleksi tidak berubah.
+  3. Putar node lewat knob, lalu `Ctrl+Z` sekali: rotasi hilang. Seret/groupkan dua node, klik salah satu: keduanya terseleksi; seret lalu `Ctrl+Z` sekali: keduanya kembali.
+  4. Di Inspector → Susun, ketik `777` pada `Posisi X` lalu tekan `Tab`; `Ctrl+Z` sekali mengembalikan nilai semula.
+  5. Salin satu node dengan `Ctrl+C` di tab pertama, pindah ke tab kedua, tekan `Ctrl+V`: tepat satu node baru muncul dengan id berbeda; `Ctrl+wheel` menjaga titik di bawah kursor tetap diam.
+- **Langkah berikutnya:** P4/c - tutup status `CONTROLS.md`, finalisasi hash/ringkasan bukti, lalu lanjut P5 (edge dan inspector) hanya setelah gerbang P4 hijau.

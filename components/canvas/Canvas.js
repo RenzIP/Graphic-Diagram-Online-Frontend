@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../hooks/useStore.js';
-import { canvasStore } from '../../lib/stores/canvas.js';
+import { canvasStore, setLastPointer } from '../../lib/stores/canvas.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { selectionStore } from '../../lib/stores/selection.js';
 import { preferencesStore } from '../../lib/stores/preferences.js';
@@ -122,8 +122,10 @@ export default function Canvas({ children, onSvgRef }) {
 
 			scheduler.schedule('pointer', () => {
 				const box = selectionBoxRef.current;
+				const point = screenToSvg(clientX, clientY);
+				setLastPointer(point);
 				if (box.active) {
-					const { x, y } = screenToSvg(clientX, clientY);
+					const { x, y } = point;
 					const next = { ...box, current: { x, y } };
 					selectionBoxRef.current = next;
 					setSelectionBox(next);

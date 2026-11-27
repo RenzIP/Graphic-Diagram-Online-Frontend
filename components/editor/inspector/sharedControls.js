@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { documentStore } from '../../../lib/stores/document.js';
 import { colorToHex } from '../../../lib/utils/colorDisplay.js';
 import { NODE_PALETTE } from '../../../lib/utils/constants.js';
 import { MIXED, normalizeColor } from '../../../lib/utils/nodeStyle.js';
@@ -86,7 +87,30 @@ export function SharedSelect({ label, value, options, mixed, onChange, ariaLabel
 	);
 }
 
+/** One history entry per typing/drag gesture, not one per keystroke/pixel. */
+function useGestureBatch() {
+	const active = useRef(false);
+	const start = useCallback(() => {
+		if (active.current) return;
+		documentStore.beginBatch();
+		active.current = true;
+	}, []);
+	const end = useCallback(() => {
+		if (!active.current) return;
+		active.current = false;
+		documentStore.endBatch();
+	}, []);
+	useEffect(() => () => {
+		if (active.current) {
+			active.current = false;
+			documentStore.endBatch();
+		}
+	}, []);
+	return { start, end };
+}
+
 export function SharedNumber({ label, value, mixed, onChange, min, max, step, ariaLabel }) {
+	const gesture = useGestureBatch();
 	return (
 		<div>
 			{label ? <MiniLabel>{label}</MiniLabel> : null}
@@ -94,7 +118,14 @@ export function SharedNumber({ label, value, mixed, onChange, min, max, step, ar
 				type="number"
 				value={mixed ? '' : (value ?? '')}
 				placeholder={mixed ? 'Campuran' : undefined}
-				onChange={(event) => { if (event.target.value !== '') onChange(Number(event.target.value)); }}
+				onFocus={gesture.start}
+				onBlur={gesture.end}
+				onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }}
+				onChange={(event) => {
+					if (event.target.value === '') return;
+					gesture.start();
+					onChange(Number(event.target.value));
+				}}
 				min={min}
 				max={max}
 				step={step}
@@ -140,6 +171,7 @@ export function SharedToggle({ label, checked, mixed, onChange }) {
 }
 
 export function SharedSlider({ label, value, mixed, min, max, step = 1, format = (v) => v, onChange, ariaLabel }) {
+	const gesture = useGestureBatch();
 	return (
 		<div>
 			<div className="editor-slider-row">
@@ -152,7 +184,15 @@ export function SharedSlider({ label, value, mixed, min, max, step = 1, format =
 				max={max}
 				step={step}
 				value={mixed ? min : (value ?? min)}
-				onChange={(event) => onChange(Number(event.target.value))}
+				onPointerDown={gesture.start}
+				onPointerUp={gesture.end}
+				onKeyDown={gesture.start}
+				onKeyUp={gesture.end}
+				onBlur={gesture.end}
+				onChange={(event) => {
+					gesture.start();
+					onChange(Number(event.target.value));
+				}}
 				className="editor-range mt-2"
 				aria-label={ariaLabel || label}
 			/>

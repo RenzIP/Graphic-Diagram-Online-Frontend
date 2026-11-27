@@ -1,0 +1,77 @@
+{
+  "total": 14,
+  "passed": 14,
+  "failed": 0,
+  "checks": [
+    {
+      "id": "p4.gesture.drag",
+      "status": "pass",
+      "detail": "{\"x\":400,\"y\":50,\"width\":140,\"rotated\":false} -> {\"x\":440,\"y\":70,\"width\":140,\"rotated\":false}"
+    },
+    {
+      "id": "p4.undo.drag",
+      "status": "pass",
+      "detail": "restored {\"x\":400,\"y\":50,\"width\":140,\"rotated\":false}"
+    },
+    {
+      "id": "p4.gesture.resize",
+      "status": "pass",
+      "detail": "width 140 -> 170"
+    },
+    {
+      "id": "p4.undo.resize",
+      "status": "pass",
+      "detail": "restored width 140"
+    },
+    {
+      "id": "p4.gesture.nudge",
+      "status": "pass",
+      "detail": "400 -> 401"
+    },
+    {
+      "id": "p4.undo.nudge",
+      "status": "pass",
+      "detail": "restored 400"
+    },
+    {
+      "id": "p4.gesture.rotate",
+      "status": "pass",
+      "detail": "rotated=true"
+    },
+    {
+      "id": "p4.undo.rotate",
+      "status": "pass",
+      "detail": "rotated=false"
+    },
+    {
+      "id": "p4.inspector.typing",
+      "status": "pass",
+      "detail": "400 -> 777"
+    },
+    {
+      "id": "p4.undo.inspector-typing",
+      "status": "pass",
+      "detail": "restored 400"
+    },
+    {
+      "id": "p4.group.select",
+      "status": "pass",
+      "detail": "1,2 -> 1,2"
+    },
+    {
+      "id": "p4.group.drag",
+      "status": "pass",
+      "detail": "[{\"x\":35,\"y\":25},{\"x\":35,\"y\":25}]"
+    },
+    {
+      "id": "p4.undo.group-drag",
+      "status": "pass",
+      "detail": "[{\"x\":400,\"y\":50},{\"x\":400,\"y\":150}]"
+    },
+    {
+      "id": "p4.undo.no-page-errors",
+      "status": "pass",
+      "detail": "none"
+    }
+  ]
+}

@@ -236,6 +236,13 @@ function EditorPageContent() {
 			return target instanceof HTMLElement
 				&& (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable);
 		}
+		// Canvas-only shortcuts must not swallow Tab/arrows/Enter while focus is
+		// inside a panel, toolbar or menu button (keyboard accessibility).
+		function isCanvasFocusTarget(target) {
+			if (!(target instanceof Element)) return true;
+			if (target === document.body || target === document.documentElement) return true;
+			return Boolean(target.closest('.editor-canvas-surface, [role="application"][aria-label="Diagram Canvas"]'));
+		}
 		function handleKeyDown(e) {
 			const isCtrl = e.ctrlKey || e.metaKey;
 			const key = e.key.toLowerCase();
@@ -308,21 +315,22 @@ function EditorPageContent() {
 				setMobileDrawer(null);
 				setPresentation(false);
 			}
-			if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
+			const canvasFocus = isCanvasFocusTarget(e.target);
+			if (canvasFocus && ['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
 				e.preventDefault();
 				const step = e.shiftKey ? 10 : 1;
 				const dx = key === 'arrowright' ? step : key === 'arrowleft' ? -step : 0;
 				const dy = key === 'arrowdown' ? step : key === 'arrowup' ? -step : 0;
 				nudgeSelection(dx, dy);
 			}
-			if (key === 'f2' || key === 'enter') {
+			if (canvasFocus && (key === 'f2' || key === 'enter')) {
 				const selection = selectionStore.get();
 				if (selection.nodes.length > 0 || selection.edges.length > 0) {
 					e.preventDefault();
 					window.dispatchEvent(new CustomEvent('gradiol:edit-text'));
 				}
 			}
-			if (key === 'tab') {
+			if (canvasFocus && key === 'tab') {
 				const state = documentStore.get();
 				if (state.nodes.length > 0 || state.edges.length > 0) {
 					e.preventDefault();
