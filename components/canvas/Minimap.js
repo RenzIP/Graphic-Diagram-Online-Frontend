@@ -5,18 +5,20 @@ import { useStore } from '../../hooks/useStore.js';
 import { canvasStore } from '../../lib/stores/canvas.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { getEdgeGeometry } from '../../lib/utils/geometry.js';
+import { isNodeHidden } from '../../lib/utils/nodeStyle.js';
 
 export default function Minimap() {
 	const canvas = useStore(canvasStore);
 	const document = useStore(documentStore);
+	const visibleNodes = useMemo(() => document.nodes.filter((node) => !isNodeHidden(node)), [document.nodes]);
 
 	const bounds = useMemo(() => {
-		if (!document.nodes.length) return { minX: 0, minY: 0, width: 1000, height: 700 };
+		if (!visibleNodes.length) return { minX: 0, minY: 0, width: 1000, height: 700 };
 		let minX = Infinity;
 		let minY = Infinity;
 		let maxX = -Infinity;
 		let maxY = -Infinity;
-		for (const node of document.nodes) {
+		for (const node of visibleNodes) {
 			const w = node.width || 120;
 			const h = node.height || 60;
 			minX = Math.min(minX, node.position.x);
@@ -31,13 +33,13 @@ export default function Minimap() {
 			width: Math.max(200, maxX - minX + pad * 2),
 			height: Math.max(150, maxY - minY + pad * 2)
 		};
-	}, [document.nodes]);
+	}, [visibleNodes]);
 
 	const nodeMap = useMemo(() => {
 		const map = new Map();
-		for (const n of document.nodes) map.set(n.id, n);
+		for (const n of visibleNodes) map.set(n.id, n);
 		return map;
-	}, [document.nodes]);
+	}, [visibleNodes]);
 
 	// Viewport outline is derived from the existing pan/zoom state; it is a
 	// read-only presentation of data already used by the canvas.
@@ -65,7 +67,7 @@ export default function Minimap() {
 					const { path } = getEdgeGeometry(source, target, edge);
 					return <path key={edge.id} d={path} fill="none" stroke="var(--border-strong)" strokeWidth="2" opacity="0.7" />;
 				})}
-				{document.nodes.map((node) => (
+				{visibleNodes.map((node) => (
 					<rect
 						key={node.id}
 						x={node.position.x}

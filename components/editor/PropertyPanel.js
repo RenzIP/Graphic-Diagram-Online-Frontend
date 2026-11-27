@@ -12,13 +12,16 @@ import {
 	addRecentColor,
 	applyNodeStyleClipboard,
 	buildNodeStyleClipboard,
+	getNodeGroupId,
 	getNodeVisual,
 	normalizeRecentColors,
+	normalizeRotation,
 	resolveNodeStyle,
 	resolveTextDecoration,
 	sharedValue,
 	supportsNodeCornerRadius
 } from '../../lib/utils/nodeStyle.js';
+import { assignGroup, groupMemberIds } from '../../lib/utils/nodeArrange.js';
 import CanvasSection from './inspector/CanvasSection.js';
 import EdgeSection from './inspector/EdgeSection.js';
 import NodeArrangeSection from './inspector/NodeArrangeSection.js';
@@ -57,6 +60,8 @@ export default function PropertyPanel() {
 	const sharedStyle = (key) => sharedValue(nodes.map((node) => node.style?.[key]));
 	const sharedResolved = (key) => sharedValue(nodes.map((node) => resolveNodeStyle(node)[key]));
 	const sharedData = (key) => sharedValue(nodes.map((node) => node.data?.[key]));
+	const sharedVisual = (key) => sharedValue(nodes.map((node) => getNodeVisual(node)[key]));
+	const sharedGroup = sharedValue(nodes.map((node) => getNodeGroupId(node)));
 	const sharedDecoration = sharedValue(nodes.map((node) => resolveTextDecoration(resolveNodeStyle(node))?.includes('line-through') ?? false));
 	const sharedEdge = (key) => sharedValue(edges.map((edge) => edge[key]));
 	const sharedEdgeMarker = (key, fallback) => sharedValue(edges.map((edge) => normalizeEdgeMarker(edge[key] || fallback)));
@@ -119,6 +124,27 @@ export default function PropertyPanel() {
 	function handleDistribute(type) {
 		const currentNodes = documentStore.get().nodes.filter((node) => selection.nodes.includes(node.id));
 		documentStore.updateNodes(distributeNodes(currentNodes, type).map((node) => ({ id: node.id, data: { position: node.position } })));
+	}
+
+	function handleStepOrder(direction) {
+		if (nodes.length === 0) return;
+		documentStore.stepNodeOrder(nodes[0].id, direction);
+	}
+
+	function handleGroup() {
+		if (nodes.length < 2) return;
+		documentStore.updateNodes(assignGroup(nodes, crypto.randomUUID()));
+	}
+
+	function handleUngroup() {
+		if (!sharedGroup || sharedGroup === MIXED) return;
+		const grouped = nodes.filter((node) => getNodeGroupId(node) === sharedGroup);
+		documentStore.clearNodeDataFields(grouped.map((node) => node.id), ['groupId']);
+	}
+
+	function handleSelectGroup() {
+		if (!sharedGroup || sharedGroup === MIXED) return;
+		selectionStore.selectNodes(groupMemberIds(documentStore.get().nodes, sharedGroup));
 	}
 
 	function updateCustomProps(next) {
@@ -199,17 +225,24 @@ export default function PropertyPanel() {
 							nodes={nodes}
 							selectedNodeId={selection.nodes[0]}
 							sharedTop={sharedTop}
+							sharedVisual={sharedVisual}
 							applyNodePatch={applyNodePatch}
 							handleAlign={handleAlign}
 							handleDistribute={handleDistribute}
+							handleStepOrder={handleStepOrder}
 						/>
 					) : (
 						<ObjectSection
+							nodes={nodes}
 							singleNode={singleNode}
 							sharedTop={sharedTop}
 							sharedData={sharedData}
+							sharedGroup={sharedGroup}
 							applyNodePatch={applyNodePatch}
 							updateCustomProps={updateCustomProps}
+							handleGroup={handleGroup}
+							handleUngroup={handleUngroup}
+							handleSelectGroup={handleSelectGroup}
 						/>
 					)}
 				</div>

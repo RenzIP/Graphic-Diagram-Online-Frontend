@@ -3,7 +3,7 @@
 import { MIXED } from '../../../lib/utils/nodeStyle.js';
 import { displayShared, MiniLabel, SectionTitle, SharedText } from './sharedControls.js';
 
-export default function ObjectSection({ singleNode, sharedTop, sharedData, applyNodePatch, updateCustomProps }) {
+export default function ObjectSection({ nodes, singleNode, sharedTop, sharedData, sharedGroup, applyNodePatch, updateCustomProps, handleGroup, handleUngroup, handleSelectGroup }) {
 	return (
 		<div className="editor-property-stack">
 			<div className="editor-property-group">
@@ -24,6 +24,15 @@ export default function ObjectSection({ singleNode, sharedTop, sharedData, apply
 				<SharedText label="Tautan" value={sharedData('link')} mixed={sharedData('link') === MIXED} onChange={(value) => applyNodePatch({ data: { link: value } })} />
 				<SharedText label="Tooltip" value={sharedData('tooltip')} mixed={sharedData('tooltip') === MIXED} onChange={(value) => applyNodePatch({ data: { tooltip: value } })} />
 				<SharedText label="Catatan" value={sharedData('notes')} mixed={sharedData('notes') === MIXED} textarea onChange={(value) => applyNodePatch({ data: { notes: value } })} />
+			</div>
+			<div className="editor-property-group">
+				<SectionTitle>Grup</SectionTitle>
+				<div className="editor-control-value tabular-nums mt-2" title={displayShared(sharedGroup, 'Tanpa grup')}>{displayShared(sharedGroup, 'Tanpa grup')}</div>
+				<div className="editor-action-grid mt-2">
+					<button type="button" className="editor-secondary-action" disabled={nodes.length < 2} onClick={handleGroup} aria-label="Grupkan node yang dipilih">Grupkan</button>
+					<button type="button" className="editor-secondary-action" disabled={!sharedGroup || sharedGroup === MIXED} onClick={handleUngroup} aria-label="Lepaskan grup">Lepaskan grup</button>
+					<button type="button" className="editor-secondary-action" disabled={!sharedGroup || sharedGroup === MIXED} onClick={handleSelectGroup} aria-label="Pilih semua anggota grup">Pilih anggota</button>
+				</div>
 			</div>
 			<div className="editor-property-group">
 				<SectionTitle>Properti kustom</SectionTitle>

@@ -5,20 +5,22 @@ import { useStore } from '../../hooks/useStore.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { getEdgeBundleIndex, getEdgeGeometry } from '../../lib/utils/geometry.js';
 import { getCachedEdgeLabelLayout } from '../../lib/utils/labelLayout.js';
+import { isNodeHidden } from '../../lib/utils/nodeStyle.js';
 import BaseEdge from './BaseEdge';
 
 export default function EdgeRenderer() {
 	const document = useStore(documentStore);
 
 	const layout = useMemo(() => {
-		const nodeMap = new Map(document.nodes.map((node) => [node.id, node]));
+		const visibleNodes = document.nodes.filter((node) => !isNodeHidden(node));
+		const nodeMap = new Map(visibleNodes.map((node) => [node.id, node]));
 		const prepared = [];
 		for (const edge of document.edges) {
 			const sourceNode = nodeMap.get(edge.source);
 			const targetNode = nodeMap.get(edge.target);
 			if (!sourceNode || !targetNode) continue;
 			const bundle = getEdgeBundleIndex(document.edges, edge);
-			const geometry = getEdgeGeometry(sourceNode, targetNode, edge, bundle, document.nodes);
+			const geometry = getEdgeGeometry(sourceNode, targetNode, edge, bundle, visibleNodes);
 			prepared.push({ edge, sourceNode, targetNode, bundle, geometry });
 		}
 
@@ -34,7 +36,7 @@ export default function EdgeRenderer() {
 					height: 20
 				};
 			});
-		const obstacles = document.nodes.map((node) => ({
+		const obstacles = visibleNodes.map((node) => ({
 			left: node.position.x,
 			top: node.position.y,
 			right: node.position.x + (node.width || 120),

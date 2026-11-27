@@ -8,6 +8,7 @@ import { collaborationStore } from '../../lib/stores/collaboration.js';
 import { wsClient } from '../../lib/ws/client.js';
 import { selectionStore as mySelectionStore } from '../../lib/stores/selection.js';
 import { getNearestHandle } from '../../lib/utils/geometry.js';
+import { getNodeTransform } from '../../lib/utils/nodeStyle.js';
 
 export default function NodeItem({ node, children, isSelected }) {
 	const canvas = useStore(canvasStore);
@@ -108,6 +109,9 @@ export default function NodeItem({ node, children, isSelected }) {
 	}
 
 	const selectedOrTarget = isSelected || canvas.connecting?.candidateNodeId === node.id;
+	// Rotation/flip are visual-only: handles, connectors and the text editor stay
+	// axis-aligned so drag, resize and edge creation keep working unchanged.
+	const shapeTransform = getNodeTransform(node, node.width || 120, node.height || 60);
 
 	return (
 		<g
@@ -165,7 +169,7 @@ export default function NodeItem({ node, children, isSelected }) {
 					}) : null}
 				</>
 			) : null}
-			{children}
+			{shapeTransform ? <g transform={shapeTransform}>{children}</g> : children}
 			{isEditing ? (
 				<foreignObject x={0} y={0} width={node.width || 120} height={node.height || 60} data-gradiol-ui="true">
 					<textarea autoFocus value={node.label || ''} onChange={(e) => {
