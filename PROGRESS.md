@@ -256,3 +256,20 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   4. Buka panel Format → Kanvas; warna latar harus menampilkan warna hasil resolve, bukan `var(--canvas)`.
   5. Tekan `F12` dan lihat Console; tidak boleh ada error hydration dari kode kita.
 - **Langkah berikutnya:** P1/K1 — komit perbaikan K1 yang sudah ada di working tree, lalu lanjut K2–K7 dengan satu commit per sub-tugas; berhenti setelah P2 selesai.
+
+---
+
+## P1/K1 — Sidebar kategori kosong dan tombol bentuk mati (selesai)
+
+- **Commit:** K1 (hash dicatat pada commit dokumentasi lanjutan).
+- **File diubah:** `components/editor/Sidebar.js`, `lib/editor/shapeLibrary.js`, `test/test-t1-sidebar-selection.mjs` (baru pada P0, dikomit di sini), `e2e/k1-sidebar.mjs` (baru), `e2e/k1-results.json` (baru), `PROGRESS.md`.
+- **Akar masalah:** pemfilteran kategori memakai `matchesShapeQuery` yang mengembalikan `false` untuk query kosong, sehingga semua kategori tampil dengan jumlah 0 dan grid kosong. Selain itu `ShapeEntry` memanggil `onAdd(shape)` padahal `addShape(type, label)` menerima dua argumen; klik pada bentuk di kategori Terbaru/Favorit/Dasar menabrak error React `Objects are not valid as a React child` dan seluruh editor ikut mati. Ini ditemukan oleh tur browser K1, bukan hanya inspeksi kode.
+- **Perbaikan:** `selectCategoryShapes` di `shapeLibrary.js` mengembalikan seluruh anggota kategori untuk query kosong/spasi dan tetap memfilter untuk query nyata. Header jumlah dan grid memakai satu sumber list yang sama. `ShapeEntry` kini mengirim `shape.type, shape.label` dan mendapat `data-testid` stabil; pencarian, tombol Kosongkan, kategori, favorit, dan drag payload lama tidak diubah.
+- **Gerbang:** `npm run lint` → 0 error, 1 warning lama; `npm run build` → sukses; `npm run test:unit` → 24/24 file lulus termasuk test T1 yang ditambah assertion `onAdd(shape.type, shape.label)`; `node e2e/k1-sidebar.mjs` pada Edge → **30 lolos, 0 gagal** (13 kategori: jumlah = item tampil, klik tiap kategori menambah node, pencarian menyaring/memulihkan, drag menambah node); `node e2e/control-tour.mjs` → tetap **24 lolos, 12 gagal, 2 dilewati** (tidak ada regresi; 12 gagal adalah K2–K6 + hydration yang belum diperbaiki). Backend tidak diubah pada K1; gerbang backend terakhir tetap lolos dari P0.
+- **Cara uji manual 3-5 langkah:**
+  1. Buka `/editor/demo`, kosongkan kolom `Cari bentuk`: 11+ kategori harus menampilkan jumlah dan tombol bentuk yang sama.
+  2. Klik `Persegi` pada `Dasar`, lalu `Awal / Akhir` pada `Flowchart`: node bertambah, editor tidak error.
+  3. Setelah node dibuat, buka `Terbaru` dan klik item pertamanya: node harus bertambah, bukan crash React.
+  4. Ketik `process` di kolom cari: hanya bentuk relevan yang tersisa; hapus teks: semua bentuk kembali.
+  5. Drag sebuah bentuk dari sidebar ke tengah kanvas: node baru muncul di posisi drop.
+- **Langkah berikutnya:** P1/K2 — perbaiki dropdown menu ter-clip dan `user-select` pada chrome editor; sertakan uji hit-test browser nyata.

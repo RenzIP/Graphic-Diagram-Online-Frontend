@@ -21,6 +21,7 @@ import {
 	normalizeShapeTypes,
 	pushRecentShape,
 	restoreScratchpadNode,
+	selectCategoryShapes,
 	SHAPE_CATEGORY_ORDER,
 	toggleExpanded,
 	toggleFavoriteShape,
@@ -172,15 +173,17 @@ function ShapeIcon({ type }) {
 	);
 }
 
-function ShapeEntry({ shape, favorite, onAdd, onToggleFavorite }) {
+function ShapeEntry({ shape, favorite, onAdd, onToggleFavorite, categoryKey }) {
 	const size = getDefaultNodeSize(shape.type);
 	const label = displayLabel(shape.label);
+	const testId = categoryKey ? `editor-shape-${categoryKey}-${shape.type}` : `editor-shape-${shape.type}`;
 	return (
 		<div className="editor-shape-entry">
 			<button
 				type="button"
 				className="editor-shape-button"
-				onClick={() => onAdd(shape)}
+				data-testid={testId}
+				onClick={() => onAdd(shape.type, shape.label)}
 				title={`${label} — ${size.width} × ${size.height} px`}
 				draggable
 				onDragStart={(event) => event.dataTransfer?.setData('application/gradiol-node', buildShapeDragPayload(shape, size))}
@@ -192,6 +195,7 @@ function ShapeEntry({ shape, favorite, onAdd, onToggleFavorite }) {
 				<button
 					type="button"
 					className={`editor-shape-favorite ${favorite ? 'is-active' : ''}`}
+					data-testid={`editor-shape-favorite-${shape.type}`}
 					onClick={() => onToggleFavorite(shape.type)}
 					aria-pressed={Boolean(favorite)}
 					aria-label={`${favorite ? 'Hapus' : 'Tambah'} ${label} ${favorite ? 'dari' : 'ke'} Favorit`}
@@ -219,6 +223,10 @@ export default function EditorSidebar({ diagramType = 'flowchart', onKeyDown }) 
 
 	const categoryKeys = useMemo(() => SHAPE_CATEGORY_ORDER.filter((key) => Array.isArray(ALL_SHAPE_REGISTRIES[key])), []);
 	const matchesShape = (shape, needle) => matchesShapeQuery(shape, needle, SHAPE_ALIASES, (item) => item.label, (item) => displayLabel(item.label));
+	const categoryShapes = useMemo(() => Object.fromEntries(categoryKeys.map((key) => [
+		key,
+		selectCategoryShapes(ALL_SHAPE_REGISTRIES, key, searchQuery, SHAPE_ALIASES, (item) => item.label, (item) => displayLabel(item.label))
+	])), [categoryKeys, searchQuery]);
 	const visibleKeys = useMemo(() => filterShapeCategories(categoryKeys, ALL_SHAPE_REGISTRIES, searchQuery, matchesShape), [categoryKeys, searchQuery]);
 	// toggleLibrary stores the visible keys: null means all categories are visible.
 	const libraryKeys = activeLibraries == null ? categoryKeys : categoryKeys.filter((key) => activeLibraries.includes(key));
@@ -342,7 +350,7 @@ export default function EditorSidebar({ diagramType = 'flowchart', onKeyDown }) 
 					<svg className="editor-search-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
 						<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="m21 21-4.35-4.35m1.6-5.15a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" />
 					</svg>
-					<input ref={searchInputRef} type="text" placeholder="Cari bentuk  /" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} className="editor-shape-search" aria-label="Cari bentuk" />
+					<input ref={searchInputRef} type="text" placeholder="Cari bentuk  /" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} className="editor-shape-search" aria-label="Cari bentuk" data-testid="editor-shape-search" />
 				</div>
 			</div>
 
@@ -353,7 +361,7 @@ export default function EditorSidebar({ diagramType = 'flowchart', onKeyDown }) 
 					<div className="editor-category">
 						<div className="editor-scratchpad-head">
 							<span>Terbaru</span>
-							<button type="button" className="editor-scratchpad-capture" onClick={clearRecent}>Kosongkan</button>
+							<button type="button" className="editor-scratchpad-capture" data-testid="editor-recent-clear" onClick={clearRecent}>Kosongkan</button>
 						</div>
 						<div className="editor-shape-grid">
 							{recent.map((type) => {
@@ -419,18 +427,19 @@ export default function EditorSidebar({ diagramType = 'flowchart', onKeyDown }) 
 
 				{libraryKeys.map((catKey) => (
 					<div key={catKey} className="editor-category">
-						<button className="editor-category-button" onClick={() => toggleCategory(catKey)} aria-expanded={Boolean(expanded[catKey])}>
-							<span>{CATEGORY_NAMES[catKey] || catKey} <span className="editor-category-count tabular-nums">{ALL_SHAPE_REGISTRIES[catKey].length}</span></span>
+						<button className="editor-category-button" data-testid={`editor-shape-category-${catKey}`} onClick={() => toggleCategory(catKey)} aria-expanded={Boolean(expanded[catKey])}>
+							<span>{CATEGORY_NAMES[catKey] || catKey} <span className="editor-category-count tabular-nums">{categoryShapes[catKey].length}</span></span>
 							<svg className={`editor-chevron ${expanded[catKey] ? 'is-open' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
 								<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="m6 9 6 6 6-6" />
 							</svg>
 						</button>
 						{expanded[catKey] ? (
 							<div className="editor-shape-grid">
-								{(ALL_SHAPE_REGISTRIES[catKey] || []).filter((shape) => matchesShape(shape, searchQuery)).map((shape) => (
+								{categoryShapes[catKey].map((shape) => (
 									<ShapeEntry
 										key={`${catKey}-${shape.type}-${shape.label}`}
 										shape={shape}
+										categoryKey={catKey}
 										favorite={favorites.includes(shape.type)}
 										onAdd={addShape}
 										onToggleFavorite={toggleFavorite}
