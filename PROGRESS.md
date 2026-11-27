@@ -295,7 +295,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## P1/K3 — Kontrol lama header dan toolbar (selesai)
 
-- **Commit:** K3 (hash dicatat pada commit dokumentasi lanjutan).
+- **Commit:** `09e87fd`.
 - **File diubah:** `components/editor/Toolbar.js`, `app/globals.css`, `e2e/k3-legacy.mjs` (baru), `e2e/k3-results.json` (baru), `e2e/control-tour.mjs` (perbaikan pengambilan status simpan dari elemen nyata), `PROGRESS.md`.
 - **Kontrol dipulihkan:** tombol `%` di samping input zoom kini benar-benar mengatur zoom ke 100% (`view.zoomReset`) dengan `aria-label="Atur zoom ke 100%"`; tombol tema terang/gelap ditambahkan ke toolbar (`view.theme`, sebelumnya hanya ada di menu); tombol langsung `Bawa ke depan`/`Kirim ke belakang` tersedia dengan disabled konteks. `Undo`, `Redo`, 6 tombol rata, impor, ekspor, dan status simpan sudah ada dan diverifikasi ulang. Presence sengaja tidak dipalsikan: tanpa koneksi kolaborasi, avatar tidak ditampilkan dan dinyatakan `skip` di uji.
 - **Perbaikan uji:** `header.save-status` sebelumnya mengambil teks dari seluruh toolbar setelah tur kategori sehingga bisa kehilangan status; kini diambil dari `.editor-save-state` pada snapshot awal. Ini bukan pelonggaran: teks harus benar-benar `Belum disimpan`/`Tersimpan`/`Menyimpan...`.
