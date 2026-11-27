@@ -2607,6 +2607,30 @@
 	min-width: 6rem;
 }
 
+/* P7 import coverage is stated in the UI, never implied by a fake control. */
+.editor-foreign-coverage {
+	border: 1px solid var(--border);
+	border-radius: var(--radius-md);
+	padding: 0.5rem 0.75rem;
+	font-size: 0.75rem;
+	color: var(--text-muted);
+}
+
+.editor-foreign-coverage summary {
+	cursor: pointer;
+	color: var(--text);
+}
+
+.editor-foreign-coverage ul {
+	margin: 0.5rem 0 0;
+	padding-left: 1.1rem;
+	list-style: disc;
+}
+
+.editor-foreign-coverage li + li {
+	margin-top: 0.35rem;
+}
+
 .editor-export-card {
 	border: 1px solid var(--border);
 	border-radius: var(--radius-md);

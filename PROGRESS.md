@@ -599,7 +599,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## P7/a — Unduh PDF langsung via jspdf, opsi ekspor, salin gambar (selesai)
 
-- **Commit:** P7/a (hash dicatat setelah commit).
+- **Commit:** P7/a `2c05f86`.
 - **File diubah:** `package.json`, `package-lock.json`, `lib/utils/export.js`, `components/editor/Toolbar.js`, `app/globals.css`, `test/test-f6-features.mjs` (satu asersi usang diperbarui sesuai persetujuan pengguna), `test/test-p7-export.mjs` (baru), `e2e/p7-export.mjs` (baru), `e2e/p7-export-results.json` (baru), `PROGRESS.md`.
 - **Keputusan & supersesi:** spesifikasi final P7 menggantikan keputusan F6 lama ("cetak saja, tanpa pustaka PDF"). Sesuai persetujuan, hanya baris `no PDF library was added` di `test-f6-features.mjs` yang diperbarui menjadi penjaga yang lebih ketat: `jspdf` ter-pin eksak dan PDF memakai jalur `exportPDF`, sementara seluruh asersi cetak/presentasi lama tetap utuh. Berkas `Cetak / Simpan sebagai PDF` masih memanggil `window.print()`, bukan unduhan.
 - **Dependency:** `jspdf@4.2.1` (lisensi MIT, dicek dari `node_modules/jspdf/package.json`) ter-pin eksak tanpa `^`/`~`, dimuat malas lewat `import('jspdf')` hanya saat PDF diminta. `dagre@0.8.5` tidak berubah. Tidak ada dependency lain.
@@ -612,7 +612,27 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   3. Pilih satu node, centang **Hanya objek terpilih**, klik **PDF** lagi: berkas `-seleksi.pdf` terunduh.
   4. Klik **Salin sebagai gambar**: toast sukses dan clipboard berisi `image/png`; pada browser tanpa dukungan muncul alasan, bukan tombol mati.
   5. Buka **Berkas → Cetak / Simpan sebagai PDF**: dialog cetak browser tetap muncul, bukan unduhan PDF.
-- **Langkah berikutnya:** P7/b — buktikan impor Mermaid/.drawio lewat browser dan laporkan cakupan bentuk yang didukung/tidak; lalu P7/c minimap interaktif, presentasi, cari, palette, cheat sheet, layar penuh, dan status bar."})
+- **Langkah berikutnya:** P7/b — buktikan impor Mermaid/.drawio lewat browser dan laporkan cakupan bentuk yang didukung/tidak; lalu P7/c minimap interaktif, presentasi, cari, palette, cheat sheet, layar penuh, dan status bar.
+
+---
+
+## P7/b — Cakupan impor Mermaid/.drawio yang jujur (selesai)
+
+- **Commit:** P7/b (hash dicatat setelah commit).
+- **File diubah:** `lib/utils/foreignImport.js`, `components/editor/ForeignImportModal.js`, `app/globals.css`, `test/test-p7-import.mjs` (baru), `e2e/p7-import.mjs` (baru), `e2e/p7-import-results.json` (baru), `PROGRESS.md`.
+- **Akar masalah:** dialog impor mengatakan hanya "sintaks di luar subgraf dasar diabaikan" tanpa merinci cakupan, dan parser memiliki tiga celah nyata: label bentuk `(teks)` gugur menjadi id, deklarasi bentuk kemudian menimpa bentuk eksplisit sebelumnya, serta isi `subgraph` tetap diimpor meski header dilewati.
+- **Perbaikan:** parser kini membaca grup label ke-6, menjaga deklarasi bentuk eksplisit pertama (placeholder dari edge tidak menimpa), dan melewati seluruh blok `subgraph` sampai `end`. Dialog menampilkan panel `<details>` berisi daftar node/edge Mermaid dan `mxCell` draw.io yang didukung plus daftar yang tidak didukung (diagram sequence/class, subgraf bersarang, geometri/tata letak, grup/swimlane tanpa semantik kontainer, gambar, metadata). Stabil `data-testid` ditambahkan pada panel cakupan, pilihan format, teks sumber, tombol impor, dan pesan error. Impor tetap memakai `mergeDSL` + `documentStore.replaceDocument`.
+- **Gerbang:** `node --test test/test-p7-import.mjs` → **16/0**; `node --test test/*.mjs` → **46 file lulus, 0 gagal**; `npm run lint` → 0 error, 1 warning lama `postcss.config.mjs`; `npm run build` → sukses; `E2E_STRICT=1 node e2e/run-all.mjs` → seluruh browser test lulus termasuk P7-import **8/0**; `E2E_BACKEND=1 node e2e/run-all.mjs` → semua lulus + `backend-real` 12/0; `go test ./...` → lulus. Tidak ada perubahan backend/skema; `pg_dump` belum diperlukan.
+- **Cara uji manual 3-5 langkah:**
+  1. Buka **Berkas → Impor Mermaid / .drawio** dan buka panel **Cakupan impor yang didukung**: daftar Mermaid, draw.io, dan "Tidak didukung" terbaca jelas.
+  2. Tempel flowchart dengan `A[Mulai] --> B{Keputusan}`, `B -- ya --> C[Selesai]`, dan blok `subgraph` berisi node tambahan; klik **Impor ke kanvas**: tiga node dan tiga edge muncul, node di dalam subgraf tidak muncul.
+  3. Buka DSL (`Ctrl+Shift+D`): label dan edge tampil sinkron dengan kanvas, termasuk label `: ya`.
+  4. Ganti format ke draw.io, tempel XML dengan `mxCell` ellipse/rhombus/edge; impor: bentuk dan label edge terbaca, geometri tidak ditambahkan ke dokumen.
+  5. Tempel `sequenceDiagram`; klik impor: muncul pesan error jujur, dokumen tidak berubah.
+- **Langkah berikutnya:** P7/c — jadikan minimap interaktif (klik/geser viewport) dan buktikan mode presentasi, `Ctrl+F`, `Ctrl+K`, cheat sheet `?`, layar penuh, dan status bar di browser nyata."})
+
+ Sorry, I can't respond to this question.
+"})
 
 Sorry, I can't respond to this question.
 

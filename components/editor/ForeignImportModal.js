@@ -42,9 +42,17 @@ export default function ForeignImportModal({ open, onClose }) {
 		<Modal open={open} title="Impor Mermaid / .drawio" onClose={onClose} size="md">
 			<div className="editor-modal-body">
 				<p className="editor-modal-copy">
-					Tempel flowchart Mermaid atau XML draw.io. Teks diterjemahkan ke DSL lalu memakai jalur impor yang sudah ada. Sintaks di luar subgraf dasar diabaikan.
+					Tempel flowchart Mermaid atau XML draw.io. Teks diterjemahkan ke DSL lalu memakai jalur impor yang sudah ada. Sintaks di luar cakupan di bawah dilewati, bukan ditebak.
 				</p>
-				<select className="field" value={kind} onChange={(event) => changeKind(event.target.value)} aria-label="Format sumber">
+				<details className="editor-foreign-coverage" data-testid="editor-foreign-coverage">
+					<summary>Cakupan impor yang didukung</summary>
+					<ul>
+						<li><strong>Mermaid:</strong> header <code>flowchart</code>/<code>graph</code>, node <code>[teks]</code>, <code>((teks))</code>, <code>{'{teks}'}</code>, <code>(teks)</code>, edge <code>--&gt;</code>, <code>--&gt;|label|</code>, <code>-- label --&gt;</code>, <code>---</code>, <code>-.&gt;</code>, komentar <code>%%</code>. Baris <code>subgraph</code>, <code>classDef</code>, <code>class</code>, <code>style</code>, dan <code>direction</code> dilewati.</li>
+						<li><strong>draw.io:</strong> <code>mxCell</code> vertex ber-<code>id</code>/<code>value</code> (gaya <code>rhombus</code>, <code>ellipse</code>/<code>circle</code>, atau kotak) dan <code>mxCell</code> edge dengan <code>source</code>/<code>target</code>/<code>value</code>, termasuk entitas XML umum.</li>
+						<li><strong>Tidak didukung:</strong> diagram sequence/class Mermaid, subgraf bersarang, geometri/tata letak draw.io, grup/swimlane (dibaca sebagai node biasa tanpa semantik kontainer), gambar, dan metadata tersemat. Node tanpa pasangan edge tetap diimpor sebagai bentuk dasar.</li>
+					</ul>
+				</details>
+				<select className="field" value={kind} onChange={(event) => changeKind(event.target.value)} aria-label="Format sumber" data-testid="editor-foreign-kind">
 					<option value="mermaid">Mermaid flowchart</option>
 					<option value="drawio">draw.io XML (.drawio)</option>
 				</select>
@@ -55,11 +63,12 @@ export default function ForeignImportModal({ open, onClose }) {
 					rows={9}
 					spellCheck={false}
 					aria-label="Teks diagram sumber"
+					data-testid="editor-foreign-text"
 				/>
-				{error ? <div className="editor-inline-error">{error}</div> : null}
+				{error ? <div className="editor-inline-error" data-testid="editor-foreign-error">{error}</div> : null}
 				<div className="editor-modal-actions">
 					<Button variant="secondary" onClick={onClose}>Batal</Button>
-					<Button variant="primary" onClick={apply}>Impor ke kanvas</Button>
+					<Button variant="primary" onClick={apply} data-testid="editor-foreign-apply">Impor ke kanvas</Button>
 				</div>
 			</div>
 		</Modal>
