@@ -449,7 +449,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## P4/b - Interaksi inti, riwayat per gesture, dan bukti browser nyata (selesai)
 
-- **Commit:** P4/b (hash dicatat setelah commit; placeholder diganti di komit dokumentasi).
+- **Commit:** `98e9b1d`.
 - **File diubah:** `app/(app)/editor/[id]/page.js`, `components/canvas/Canvas.js`, `components/editor/Toolbar.js`, `components/editor/inspector/sharedControls.js`, `lib/editor/commands.js`, `lib/editor/editorActions.js`, `lib/stores/canvas.js`, `test/test-p4-guides-and-style.mjs` (baru), `e2e/p4-interactions.mjs` (baru), `e2e/p4-results.json` (baru), `e2e/p4-undo-gestures.mjs` (baru), `e2e/p4-undo-results.json` (baru), `PROGRESS.md`.
 - **Akar masalah:** `Salin gaya`/`Tempel gaya` hanya ada sebagai tombol inspector, bukan entri registry/menu; nudge dengan snap aktif bisa no-op karena pembulatan grid; Tab global mencuri fokus dari panel; zoom preset hanya mengubah `k` tanpa jangkar kursor; klik satu anggota grup tidak memilih seluruh grup; mengetik angka inspector menghasilkan satu entri undo per digit. Belum ada bukti browser untuk gestur inti P4.
 - **Perbaikan:** `edit.copyStyle`/`edit.pasteStyle` ditambahkan ke registry dan dihubungkan ke `copyStyleSelection`/`pasteStyleSelection` lewat clipboard gaya lokal yang sama dengan inspector. Nudge jatuh ke satu langkah grid bila snap membuatnya no-op. Shortcut kanvas (Tab/arrow/F2/Enter) kini hanya aktif bila fokus ada di kanvas/body, sehingga navigasi keyboard panel tidak dicuri. `canvasStore.zoomTo` menambahkan preset berjangkar titik SVG terakhir yang dilacak di luar state agar tidak re-render toolbar setiap gerakan mouse. Klik anggota grup memilih seluruh grup dan drag grup menjadi satu batch undo. `SharedNumber`/`SharedSlider` mengelompokkan seluruh episode ketik/drag menjadi satu `documentStore.beginBatch()`/`endBatch()`.
@@ -462,3 +462,19 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   4. Di Inspector → Susun, ketik `777` pada `Posisi X` lalu tekan `Tab`; `Ctrl+Z` sekali mengembalikan nilai semula.
   5. Salin satu node dengan `Ctrl+C` di tab pertama, pindah ke tab kedua, tekan `Ctrl+V`: tepat satu node baru muncul dengan id berbeda; `Ctrl+wheel` menjaga titik di bawah kursor tetap diam.
 - **Langkah berikutnya:** P4/c - tutup status `CONTROLS.md`, finalisasi hash/ringkasan bukti, lalu lanjut P5 (edge dan inspector) hanya setelah gerbang P4 hijau.
+
+---
+
+## P4/c - Dokumentasi status dan bukti final P4 (selesai)
+
+- **Commit:** P4/c (hash dicatat setelah commit).
+- **File diubah:** `CONTROLS.md`, `PROGRESS.md`.
+- **Hasil:** hash P4/a `3291965` dan P4/b `98e9b1d` dicatat permanen. `CONTROLS.md` kini menandai baris kanvas/node/shortcut yang dibuktikan P4 sebagai **berfungsi**, memisahkan `copyStyle`/`pasteStyle` (berfungsi, P4) dari `editTooltip`/`editProperties` (masih **belum ada**), dan menambahkan ringkasan bukti 5/0 + 28/0 + 4/0 + 15/0 + 14/0 serta backend-real 12/0. Tidak ada klaim baru: fitur yang belum diuji tetap **teruji sebagian** atau **belum ada**.
+- **Gerbang:** dokumentasi saja; seluruh gerbang kode P4 sudah dijalankan pada P4/b dan tetap hijau: lint 0 error / 1 warning lama, build sukses, 38/38 file unit, seluruh browser test `E2E_STRICT=1` lulus (termasuk P4 15/0 dan 14/0), `E2E_BACKEND=1` + `backend-real` 12/0, `go test ./...` lulus. Tidak ada migrasi/skema baru, jadi perintah `pg_dump` dan `"backup selesai"` tidak diperlukan.
+- **Cara uji manual 3-5 langkah:**
+  1. Buka `CONTROLS.md` dan cocokkan ringkasan P4 dengan angka pada `e2e/p4-results.json` (15/0) dan `e2e/p4-undo-results.json` (14/0).
+  2. Pastikan baris `editor-menu-item-edit.copyStyle`/`.pasteStyle` bertanda **berfungsi**, sementara `.editTooltip`/`.editProperties` tetap jujur **belum ada**.
+  3. Jalankan `node e2e/run-all.mjs` dengan `E2E_STRICT=1`: semua hasil JSON harus angka yang sama dengan ringkasan.
+  4. Jalankan `$env:E2E_BACKEND='1'; node e2e/run-all.mjs`: `backend-real` tetap 12/0 tanpa mengubah dokumen seed secara permanen.
+  5. Periksa `git log -3`: tiga commit P4 memiliki hash yang tercatat di atas dan `PROGRESS.md` ikut berubah di masing-masing commit.
+- **Langkah berikutnya:** P5 - audit kelengkapan edge dan inspector (F3/F4a): routing lima gaya, waypoint, marker ujung, label geser, jump line opsional, radius/kelengkungan, serta field inspector "Campuran" satu batch undo. Gerbang penuh wajib diulang sebelum P6.
