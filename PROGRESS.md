@@ -278,7 +278,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## P1/K2 — Dropdown menu terpotong dan pemilihan teks pada chrome (selesai)
 
-- **Commit:** K2 (hash dicatat pada commit dokumentasi lanjutan).
+- **Commit:** `c9a3b6a`.
 - **File diubah:** `app/globals.css`, `components/editor/MenuBar.js`, `e2e/k2-menu.mjs` (baru), `e2e/k2-results.json` (baru), `PROGRESS.md`.
 - **Akar masalah:** `.editor-menu-bar` memakai `overflow-x: auto`; ini menjadikan bar sebagai scroll container sehingga `.editor-menu-dropdown` ter-clip pada tinggi bar. Uji `elementFromPoint` menunjukkan klik pada item menu jatuh ke `.editor-control-group` di baris alat bawah. Chrome editor juga tidak memiliki `user-select: none`, jadi teks tombol bisa terseleksi saat mengklik cepat.
 - **Perbaikan:** menu bar memakai `overflow: visible` (aturan scrollbar lama dihapus); `.editor-toolbar-shell` dan turunannya `user-select: none`, sementara `input`/`textarea` di dalamnya tetap `user-select: text`. Menu bar, trigger, dan item mendapat `data-testid` stabil sesuai `CONTROLS.md`; tidak ada label, shortcut, atau handler yang diubah.
