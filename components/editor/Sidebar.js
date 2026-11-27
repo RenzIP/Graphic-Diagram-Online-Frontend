@@ -1,9 +1,15 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useStore } from '../../hooks/useStore.js';
 import { NODE_SHAPES } from '../../lib/utils/constants.js';
 import { documentStore } from '../../lib/stores/document.js';
-import { createNodeFromShape } from '../../lib/utils/nodes.js';
+import { selectionStore } from '../../lib/stores/selection.js';
+import { createNodeFromShape, getDefaultNodeSize } from '../../lib/utils/nodes.js';
+import { getUIPreference, writeUIPreferences } from '../../lib/editor/uiPreferences.js';
+import { buildScratchpadEntry, deriveDiagramShapes, filterShapeCategories, normalizeScratchpad, restoreScratchpadNode, SHAPE_CATEGORY_ORDER, toggleExpanded, toggleLibrary } from '../../lib/editor/shapeLibrary.js';
+import Modal from '../ui/Modal.js';
+import ShapeScratchpad from './ShapeScratchpad.js';
 
 const CATEGORY_NAMES = {
 	general: 'Dasar',
@@ -72,6 +78,8 @@ const SHAPE_LABELS = {
 };
 
 const displayLabel = (label) => SHAPE_LABELS[label] || label;
+const SHAPE_LABEL_BY_TYPE = new Map((NODE_SHAPES.all ?? []).map((shape) => [shape.type, shape.label]));
+const typeLabel = (type) => displayLabel(SHAPE_LABEL_BY_TYPE.get(type) ?? type);
 
 /* One monochrome 22px icon family drawn locally as SVG paths. */
 const SHAPE_ICONS = {
@@ -135,22 +143,88 @@ function ShapeIcon({ type }) {
 }
 
 export default function EditorSidebar({ diagramType = 'flowchart' }) {
+	const doc = useStore(documentStore);
+	const searchInputRef = useRef(null);
 	const [searchQuery, setSearchQuery] = useState('');
-	const [expanded, setExpanded] = useState({ tools: false, general: true, [diagramType]: true });
-	const categories = useMemo(() => {
-		const order = ['general', 'flowchart', 'arrows', 'uml', 'erd', 'bpmn', 'network'];
-		const keys = Object.keys(NODE_SHAPES).filter((k) => k !== 'all' && k !== 'blank');
-		const filtered = searchQuery ? keys.filter((k) => NODE_SHAPES[k].some((s) => displayLabel(s.label).toLowerCase().includes(searchQuery.toLowerCase()))) : keys;
-		return filtered.sort((a, b) => (order.indexOf(a) === -1 ? 99 : order.indexOf(a)) - (order.indexOf(b) === -1 ? 99 : order.indexOf(b)));
-	}, [searchQuery]);
+	const [expanded, setExpanded] = useState(() => ({ tools: false, diagram: true, general: true, [diagramType]: true, ...getUIPreference('expandedCategories', {}) }));
+	const [activeLibraries, setActiveLibraries] = useState(() => getUIPreference('activeLibraries', null));
+	const [scratchpad, setScratchpad] = useState(() => normalizeScratchpad(getUIPreference('scratchpad', [])));
+	const [showLibraryModal, setShowLibraryModal] = useState(false);
+
+	const categoryKeys = useMemo(() => SHAPE_CATEGORY_ORDER.filter((key) => Array.isArray(NODE_SHAPES[key])), []);
+	const matchesShape = (shape, needle) => displayLabel(shape.label).toLowerCase().includes(needle);
+	const visibleKeys = useMemo(() => filterShapeCategories(categoryKeys, NODE_SHAPES, searchQuery, matchesShape), [categoryKeys, searchQuery]);
+	const libraryKeys = activeLibraries == null ? categoryKeys : categoryKeys.filter((key) => activeLibraries.includes(key));
+	const diagramShapes = useMemo(() => deriveDiagramShapes(doc.nodes, typeLabel), [doc.nodes]);
 
 	useEffect(() => {
-		if (searchQuery) setExpanded((current) => Object.fromEntries([...Object.keys(current), ...categories].map((key) => [key, true])));
-	}, [categories, searchQuery]);
+		function focusSearch(event) {
+			if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+			const target = event.target;
+			if (target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.isContentEditable) return;
+			event.preventDefault();
+			searchInputRef.current?.focus();
+		}
+		window.addEventListener('keydown', focusSearch);
+		return () => window.removeEventListener('keydown', focusSearch);
+	}, []);
 
-	function addNode(type, label) {
-		const node = createNodeFromShape(type, label, { x: 200 + Math.random() * 50, y: 150 + Math.random() * 50 });
+	useEffect(() => {
+		if (!searchQuery) return;
+		setExpanded((current) => Object.fromEntries([...Object.keys(current), ...visibleKeys].map((key) => [key, true])));
+	}, [searchQuery, visibleKeys]);
+
+	function toggleCategory(key) {
+		setExpanded((current) => {
+			const next = toggleExpanded(current, key);
+			writeUIPreferences({ expandedCategories: next });
+			return next;
+		});
+	}
+
+	function setLibraryVisible(key, visible) {
+		setActiveLibraries((current) => {
+			const next = toggleLibrary(current, key, categoryKeys, visible);
+			writeUIPreferences({ activeLibraries: next });
+			return next;
+		});
+	}
+
+	const placementOffset = (doc.nodes.length % 5) * 24;
+	const placement = { x: 200 + placementOffset, y: 150 + placementOffset };
+
+	function addShape(type, label) {
+		const node = createNodeFromShape(type, label, placement);
 		documentStore.addNode(node);
+	}
+
+	function addScratchpad(entry) {
+		const node = restoreScratchpadNode(entry, placement);
+		if (node) documentStore.addNode(node);
+	}
+
+	function captureSelection() {
+		const ids = new Set(selectionStore.get().nodes);
+		const entries = doc.nodes.filter((node) => ids.has(node.id)).map(buildScratchpadEntry).filter(Boolean);
+		if (entries.length === 0) return;
+		setScratchpad((current) => {
+			const next = normalizeScratchpad([...current, ...entries]);
+			writeUIPreferences({ scratchpad: next });
+			return next;
+		});
+	}
+
+	function removeScratchpad(index) {
+		setScratchpad((current) => {
+			const next = normalizeScratchpad(current.filter((_, position) => position !== index));
+			writeUIPreferences({ scratchpad: next });
+			return next;
+		});
+	}
+
+	function previewTitle(shape) {
+		const size = getDefaultNodeSize(shape.type);
+		return `${displayLabel(shape.label)} — ${size.width} × ${size.height} px`;
 	}
 
 	return (
@@ -161,45 +235,62 @@ export default function EditorSidebar({ diagramType = 'flowchart' }) {
 					<svg className="editor-search-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
 						<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="m21 21-4.35-4.35m1.6-5.15a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" />
 					</svg>
-					<input type="text" placeholder="Cari bentuk" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="editor-shape-search" />
+					<input ref={searchInputRef} type="text" placeholder="Cari bentuk  /" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} className="editor-shape-search" aria-label="Cari bentuk" />
 				</div>
 			</div>
 
 			<div className="custom-scrollbar flex-1 overflow-y-auto">
+				<ShapeScratchpad items={scratchpad} onCapture={captureSelection} onAdd={addScratchpad} onRemove={removeScratchpad} renderIcon={(type) => <ShapeIcon type={type} />} />
+
 				<div className="editor-category">
-					<button className="editor-category-button" onClick={() => setExpanded((s) => ({ ...s, tools: !s.tools }))}>
-						<span>Alat</span>
-						<svg className={`editor-chevron ${expanded.tools !== false ? 'is-open' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+					<button className="editor-category-button" onClick={() => toggleCategory('diagram')} aria-expanded={Boolean(expanded.diagram)}>
+						<span>Dalam diagram ini <span className="editor-category-count tabular-nums">{diagramShapes.length}</span></span>
+						<svg className={`editor-chevron ${expanded.diagram ? 'is-open' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
 							<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="m6 9 6 6 6-6" />
 						</svg>
 					</button>
-					{expanded.tools !== false ? (
+					{expanded.diagram ? diagramShapes.length ? (
 						<div className="editor-shape-grid">
-							<button className="editor-shape-button" onClick={() => addNode('text', 'Text')} title="Teks">
+							{diagramShapes.map((shape) => (
+								<button key={shape.type} className="editor-shape-button" onClick={() => addShape(shape.type, shape.label)} title={`${shape.label} (${shape.count} di dokumen)`}>
+									<span className="editor-shape-icon"><ShapeIcon type={shape.type} /></span>
+									<span className="editor-shape-label">{shape.label}</span>
+								</button>
+							))}
+						</div>
+					) : <p className="editor-scratchpad-empty">Belum ada bentuk di dokumen.</p> : null}
+				</div>
+
+				<div className="editor-category">
+					<button className="editor-category-button" onClick={() => toggleCategory('tools')} aria-expanded={Boolean(expanded.tools)}>
+						<span>Alat</span>
+						<svg className={`editor-chevron ${expanded.tools ? 'is-open' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+							<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="m6 9 6 6 6-6" />
+						</svg>
+					</button>
+					{expanded.tools ? (
+						<div className="editor-shape-grid">
+							<button className="editor-shape-button" onClick={() => addShape('text', 'Teks')} title={previewTitle({ type: 'text', label: 'Teks' })}>
 								<span className="editor-shape-icon"><ShapeIcon type="text" /></span>
 								<span className="editor-shape-label">Teks</span>
-							</button>
-							<button className="editor-shape-button" onClick={() => alert('Drag from any node handle to create a connection!')} title="Koneksi">
-								<span className="editor-shape-icon"><ShapeIcon type="arrow-right" /></span>
-								<span className="editor-shape-label">Koneksi</span>
 							</button>
 						</div>
 					) : null}
 				</div>
 
-				{categories.map((catKey) => (
+				{libraryKeys.map((catKey) => (
 					<div key={catKey} className="editor-category">
-						<button className="editor-category-button" onClick={() => setExpanded((s) => ({ ...s, [catKey]: !s[catKey] }))}>
-							<span>{CATEGORY_NAMES[catKey] || catKey}</span>
+						<button className="editor-category-button" onClick={() => toggleCategory(catKey)} aria-expanded={Boolean(expanded[catKey])}>
+							<span>{CATEGORY_NAMES[catKey] || catKey} <span className="editor-category-count tabular-nums">{NODE_SHAPES[catKey].length}</span></span>
 							<svg className={`editor-chevron ${expanded[catKey] ? 'is-open' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
 								<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="m6 9 6 6 6-6" />
 							</svg>
 						</button>
 						{expanded[catKey] ? (
 							<div className="editor-shape-grid">
-								{(NODE_SHAPES[catKey] || []).filter((s) => !searchQuery || displayLabel(s.label).toLowerCase().includes(searchQuery.toLowerCase())).map((shape) => (
-									<button key={`${catKey}-${shape.type}-${shape.label}`} className="editor-shape-button" onClick={() => addNode(shape.type, shape.label)} title={displayLabel(shape.label)} draggable onDragStart={(e) => e.dataTransfer?.setData('application/gradiol-node', JSON.stringify({ type: shape.type, label: shape.label }))}>
-										<div className="editor-shape-icon"><ShapeIcon type={shape.type} /></div>
+								{(NODE_SHAPES[catKey] || []).filter((shape) => matchesShape(shape, searchQuery.toLowerCase())).map((shape) => (
+									<button key={`${catKey}-${shape.type}-${shape.label}`} className="editor-shape-button" onClick={() => addShape(shape.type, shape.label)} title={previewTitle(shape)} draggable onDragStart={(event) => event.dataTransfer?.setData('application/gradiol-node', JSON.stringify({ type: shape.type, label: shape.label }))}>
+										<span className="editor-shape-icon"><ShapeIcon type={shape.type} /></span>
 										<span className="editor-shape-label">{displayLabel(shape.label)}</span>
 									</button>
 								))}
@@ -207,7 +298,22 @@ export default function EditorSidebar({ diagramType = 'flowchart' }) {
 						) : null}
 					</div>
 				))}
+
+				<button type="button" className="editor-more-shapes" onClick={() => setShowLibraryModal(true)}>+ Bentuk lainnya</button>
 			</div>
+
+			<Modal open={showLibraryModal} title="Bentuk lainnya" onClose={() => setShowLibraryModal(false)} size="md">
+				<div className="editor-library-dialog">
+					<p className="editor-library-note">Pilih library yang ingin ditampilkan di panel Bentuk. Pilihan disimpan di browser ini.</p>
+					{categoryKeys.map((key) => (
+						<label key={key} className="editor-library-row">
+							<input type="checkbox" checked={activeLibraries == null || activeLibraries.includes(key)} onChange={(event) => setLibraryVisible(key, event.target.checked)} />
+							<span>{CATEGORY_NAMES[key] || key}</span>
+							<span className="editor-category-count tabular-nums">{NODE_SHAPES[key].length}</span>
+						</label>
+					))}
+				</div>
+			</Modal>
 		</aside>
 	);
 }

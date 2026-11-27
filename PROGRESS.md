@@ -43,7 +43,15 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 - **Verifikasi:** lint 0 error (1 warning lama), build sukses 1 worker, semua test lulus (geometry 17, ascii 2 skenario, f3 55, f4a 56, color 25, duplicate 12, f4b 45, f5 36, U1 17+10, U2 19). Regresi DSL/save-load tercakup f3/f4a/f4b/f5. Tidak ada verifikasi visual.
 - **Berikutnya:** U3 — panel Bentuk: cari `/`, Papan coret, \"Dalam diagram ini\", accordion tersimpan, hapus UI palsu tombol Koneksi.
 
-## U3 — (belum)
+## U3 — Panel Bentuk ala draw.io (selesai)
+
+- **Commit:** U3 (hash final: `git log -1 --format=%h` setelah commit U3).
+- **File baru:** `lib/editor/shapeLibrary.js`, `components/editor/ShapeScratchpad.js`, `test/test-u3-shape-library.mjs`.
+- **File diubah:** `components/editor/Sidebar.js`, `components/canvas/Canvas.js`, `lib/editor/uiPreferences.js`, `app/globals.css`.
+- **Hasil:** kotak cari dengan shortcut `/`; Papan coret lokal (tambah seleksi, klik/drag untuk menambah node, hapus item, menyimpan style/data); \"Dalam diagram ini\" turunan read-only dari node dokumen; accordion kategori tersimpan dengan jumlah `tabular-nums`; dialog \"+ Bentuk lainnya\" dengan toggle library tersimpan; tooltip nama + ukuran default. Tombol \"Koneksi\" ber-`alert` dihapus (UI palsu). Tidak ada shape/registry baru.
+- **Perbaikan:** `Canvas.handleDrop` kini menerima snapshot opsional `style`/`data`/`width`/`height` dari drag Papan coret; drag library biasa tetap hanya `type`/`label`, jalur `documentStore.addNode` tidak berubah.
+- **Verifikasi:** lint 0 error (1 warning lama), build sukses 1 worker, semua test lulus (geometry 17, ascii 2 skenario, f3 55, f4a 56, color 25, duplicate 12, f4b 45, f5 36, U1 17+10, U2 19, U3 24). Tidak ada verifikasi visual/responsive/AA.
+- **Berikutnya:** U4 — preset gaya 48 swatch, bagian lipat, Sunting/Salin/Tempel/Gaya Default, inspector kontekstual; tombol depan/belakang tetap ada.
 
 ## U4 — (belum)
 

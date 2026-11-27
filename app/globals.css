@@ -2365,6 +2365,113 @@
 	color: var(--text-muted);
 }
 
+/* U3 shape panel chrome */
+.editor-category-count {
+	margin-left: 0.375rem;
+	font-size: 0.625rem;
+	color: var(--text-faint);
+}
+
+.editor-scratchpad-head {
+	display: flex;
+	min-height: 2.25rem;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	padding: 0 1rem;
+	font-size: 0.75rem;
+	color: var(--text-muted);
+}
+
+.editor-scratchpad-capture {
+	border: 1px solid var(--border);
+	border-radius: var(--radius-sm);
+	padding: 0.125rem 0.375rem;
+	font-size: 0.625rem;
+	color: var(--text-muted);
+}
+
+.editor-scratchpad-capture:hover:not(:disabled) {
+	border-color: var(--border-strong);
+	background: var(--surface-hover);
+	color: var(--text);
+}
+
+.editor-scratchpad-capture:disabled {
+	opacity: 0.55;
+	cursor: default;
+}
+
+.editor-scratchpad-empty {
+	padding: 0.25rem 1rem 0.75rem;
+	font-size: 0.6875rem;
+	line-height: 1.5;
+	color: var(--text-faint);
+}
+
+.editor-scratchpad-item {
+	position: relative;
+}
+
+.editor-scratchpad-remove {
+	position: absolute;
+	top: 0.125rem;
+	right: 0.125rem;
+	width: 1rem;
+	height: 1rem;
+	border-radius: var(--radius-sm);
+	font-size: 0.75rem;
+	line-height: 1;
+	color: var(--text-faint);
+}
+
+.editor-scratchpad-remove:hover {
+	background: var(--surface-hover);
+	color: var(--text);
+}
+
+.editor-more-shapes {
+	width: calc(100% - 2rem);
+	margin: 0.75rem 1rem 1rem;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-sm);
+	padding: 0.375rem 0.5rem;
+	text-align: left;
+	font-size: 0.75rem;
+	color: var(--text-muted);
+}
+
+.editor-more-shapes:hover {
+	border-color: var(--border-strong);
+	background: var(--surface-hover);
+	color: var(--text);
+}
+
+.editor-library-dialog {
+	padding: 1rem 1.25rem 1.25rem;
+}
+
+.editor-library-note {
+	margin-bottom: 0.75rem;
+	font-size: 0.75rem;
+	line-height: 1.5;
+	color: var(--text-faint);
+}
+
+.editor-library-row {
+	display: flex;
+	min-height: 2.25rem;
+	align-items: center;
+	gap: 0.625rem;
+	border-bottom: 1px solid var(--border);
+	font-size: 0.75rem;
+	color: var(--text);
+}
+
+.editor-library-row .editor-category-count {
+	margin-left: auto;
+}
+
 /* Right inspector */
 .editor-property-panel {
 	width: 296px;

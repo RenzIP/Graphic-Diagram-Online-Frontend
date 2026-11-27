@@ -132,9 +132,15 @@ export default function Canvas({ children, onSvgRef }) {
 		const data = parseDragData(event);
 		if (!data) return;
 		try {
-			const { type, label } = data;
+			const { type, label, style, data: extraData, width, height } = data;
 			const coords = screenToSvg(event.clientX, event.clientY);
 			const node = createNodeFromShape(type, label, coords);
+			// Scratchpad drops may carry a saved style/data snapshot. Ordinary
+			// library shapes send only type/label and keep the old behaviour.
+			if (style && typeof style === 'object') node.style = { ...style };
+			if (extraData && typeof extraData === 'object') node.data = { ...extraData };
+			if (Number.isFinite(width)) node.width = width;
+			if (Number.isFinite(height)) node.height = height;
 			documentStore.addNode(node);
 		} catch (err) {
 			console.error('[Canvas] Failed to handle drop:', err);
