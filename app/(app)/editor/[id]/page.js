@@ -16,10 +16,10 @@ import NodeRenderer from '../../../../components/nodes/NodeRenderer.js';
 import VersionHistory from '../../../../components/editor/VersionHistory.js';
 import { DIAGRAM_TEMPLATES } from '../../../../lib/utils/templates.js';
 import { documentStore } from '../../../../lib/stores/document.js';
-import { historyStore } from '../../../../lib/stores/history.js';
-import { selectionStore } from '../../../../lib/stores/selection.js';
 import { getPreferences } from '../../../../lib/stores/preferences.js';
 import { wsClient } from '../../../../lib/ws/client.js';
+import { deleteSelection, duplicateSelection, redo, undo } from '../../../../lib/editor/editorActions.js';
+import { DEFAULT_UI_PREFERENCES, readUIPreferences, writeUIPreferences } from '../../../../lib/editor/uiPreferences.js';
 
 function EditorPageContent() {
 	const params = useParams();
@@ -27,9 +27,7 @@ function EditorPageContent() {
 	const id = params.id;
 	const [diagramTitle, setDiagramTitle] = useState('Untitled Diagram');
 	const [diagramType, setDiagramType] = useState('flowchart');
-	const [showDslEditor, setShowDslEditor] = useState(false);
-	const [isLeftSidebarOpen] = useState(true);
-	const [isRightSidebarOpen] = useState(true);
+	const [uiPrefs, setUiPrefs] = useState({ ...DEFAULT_UI_PREFERENCES });
 	const [svgRef, setSvgRef] = useState(null);
 	const [isDirty, setIsDirty] = useState(false);
 	const [isSaving, setIsSaving] = useState(false);
@@ -43,6 +41,19 @@ function EditorPageContent() {
 	useEffect(() => {
 		saveContext.current = { diagramTitle, isApiDocument, isSaving };
 	}, [diagramTitle, isApiDocument, isSaving]);
+
+	// UI chrome preferences are browser-local only and never enter the document.
+	useEffect(() => {
+		setUiPrefs(readUIPreferences());
+	}, []);
+
+	const toggleUI = useCallback((key) => {
+		setUiPrefs((current) => {
+			const next = { ...current, [key]: !current[key] };
+			writeUIPreferences({ [key]: next[key] });
+			return next;
+		});
+	}, []);
 
 	const performSave = useCallback(async (docId) => {
 		const ctx = saveContext.current;
@@ -62,6 +73,10 @@ function EditorPageContent() {
 			setIsSaving(false);
 		}
 	}, []);
+
+	const handleManualSave = useCallback(() => {
+		performSave(id).then(() => window.__gradiol_toast?.('Document saved', 'success')).catch(() => window.__gradiol_toast?.('Failed to save', 'error'));
+	}, [id, performSave]);
 
 	const scheduleAutosave = useCallback((docId) => {
 		// Respect the user's Auto Save preference. Manual save (Ctrl+S) is unaffected.
@@ -137,27 +152,24 @@ function EditorPageContent() {
 			const key = e.key.toLowerCase();
 			if (isCtrl && key === 'z') {
 				e.preventDefault();
-				const state = e.shiftKey ? historyStore.redo(documentStore.get()) : historyStore.undo(documentStore.get());
-				if (state) documentStore.syncDocument(state);
+				if (e.shiftKey) redo();
+				else undo();
 			}
 			if (isCtrl && key === 'y') {
 				e.preventDefault();
-				const state = historyStore.redo(documentStore.get());
-				if (state) documentStore.syncDocument(state);
+				redo();
 			}
 			if (isCtrl && key === 's') {
 				e.preventDefault();
-				performSave(id).then(() => window.__gradiol_toast?.('Document saved', 'success')).catch(() => window.__gradiol_toast?.('Failed to save', 'error'));
+				handleManualSave();
 			}
 			if ((key === 'delete' || key === 'backspace') && !['INPUT', 'TEXTAREA'].includes(e.target.tagName)) {
-				const selection = selectionStore.get();
-				selection.nodes.forEach((nodeId) => documentStore.removeNode(nodeId));
-				selection.edges.forEach((edgeId) => documentStore.removeEdge(edgeId));
-				selectionStore.clear();
+				deleteSelection();
 			}
 			if (isCtrl && key === 'd') {
 				e.preventDefault();
-				setShowDslEditor((v) => !v);
+				if (e.shiftKey) toggleUI('dslPanel');
+				else duplicateSelection();
 			}
 		}
 		window.addEventListener('beforeunload', handleBeforeUnload);
@@ -166,7 +178,7 @@ function EditorPageContent() {
 			window.removeEventListener('beforeunload', handleBeforeUnload);
 			window.removeEventListener('keydown', handleKeyDown);
 		};
-	}, [id, isDirty, performSave]);
+	}, [id, isDirty, handleManualSave, toggleUI]);
 
 	function handleTitleChange(newTitle) {
 		setDiagramTitle(newTitle);
@@ -176,9 +188,28 @@ function EditorPageContent() {
 
 	return (
 		<div className="editor-root flex h-screen w-screen flex-col overflow-hidden">
-			<Toolbar title={diagramTitle} diagramType={diagramType} onTitleChange={handleTitleChange} svgRef={svgRef} isDirty={isDirty} isSaving={isSaving} lastSavedAt={lastSavedAt} backHref={id === 'demo' || id.startsWith('local-') ? '/dashboard' : '/dashboard'} onToggleVersionHistory={() => setShowVersionHistory(v => !v)} />
+			<Toolbar
+				title={diagramTitle}
+				diagramType={diagramType}
+				onTitleChange={handleTitleChange}
+				svgRef={svgRef}
+				isDirty={isDirty}
+				isSaving={isSaving}
+				lastSavedAt={lastSavedAt}
+				backHref="/dashboard"
+				onSave={handleManualSave}
+				onToggleVersionHistory={() => setShowVersionHistory((v) => !v)}
+				onToggleShapePanel={() => toggleUI('shapePanel')}
+				onToggleFormatPanel={() => toggleUI('formatPanel')}
+				onToggleDslPanel={() => toggleUI('dslPanel')}
+				onToggleMinimap={() => toggleUI('minimap')}
+				shapePanelOpen={uiPrefs.shapePanel}
+				formatPanelOpen={uiPrefs.formatPanel}
+				dslPanelOpen={uiPrefs.dslPanel}
+				minimapOpen={uiPrefs.minimap}
+			/>
 			<div className="editor-main relative flex flex-1 overflow-hidden">
-				{isLeftSidebarOpen ? <EditorSidebar diagramType={diagramType} /> : null}
+				{uiPrefs.shapePanel ? <EditorSidebar diagramType={diagramType} /> : null}
 				<main className="editor-canvas-main relative flex flex-1 flex-col">
 					<div className="editor-canvas-area relative flex-1">
 						<Canvas onSvgRef={setSvgRef}>
@@ -187,11 +218,11 @@ function EditorPageContent() {
 							<EdgeHandleRenderer />
 						</Canvas>
 						<FloatingToolbar />
-						<Minimap />
+						{uiPrefs.minimap ? <Minimap /> : null}
 						<VersionHistory visible={showVersionHistory} onClose={() => setShowVersionHistory(false)} />
-						{!showDslEditor ? (
+						{!uiPrefs.dslPanel ? (
 							<div className="editor-dsl-dock absolute right-0 bottom-0 left-0 z-20">
-								<button className="editor-dsl-trigger" onClick={() => setShowDslEditor(true)} aria-label="Open DSL Editor">
+								<button className="editor-dsl-trigger" onClick={() => toggleUI('dslPanel')} aria-label="Buka Editor DSL">
 									<span className="editor-dsl-trigger-mark">DSL</span>
 									<span className="editor-dsl-trigger-label">Editor DSL</span>
 									<span className="editor-dsl-trigger-action">Buka</span>
@@ -199,9 +230,9 @@ function EditorPageContent() {
 							</div>
 						) : null}
 					</div>
-					<DslEditor diagramType={diagramType} title={diagramTitle} visible={showDslEditor} onToggle={() => setShowDslEditor((v) => !v)} />
+					<DslEditor diagramType={diagramType} title={diagramTitle} visible={uiPrefs.dslPanel} onToggle={() => toggleUI('dslPanel')} />
 				</main>
-				{isRightSidebarOpen ? <PropertyPanel /> : null}
+				{uiPrefs.formatPanel ? <PropertyPanel /> : null}
 			</div>
 		</div>
 	);

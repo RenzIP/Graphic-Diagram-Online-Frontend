@@ -21,7 +21,16 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ---
 
-## U1 — (belum)
+## U1 — Command registry + header dua baris + menu bar (selesai)
+
+- **Commit:** U1 (hash final: `git log -1 --format=%h` setelah commit U1).
+- **File baru:** `lib/editor/commands.js`, `lib/editor/editorActions.js`, `lib/editor/uiPreferences.js`, `components/editor/MenuBar.js`, `test/test-u-commands.mjs`, `test/test-u-preferences.mjs`.
+- **File diubah:** `components/editor/Toolbar.js`, `app/(app)/editor/[id]/page.js`, `app/globals.css`.
+- **Hasil:** registry satu arah untuk menu/toolbar/palette; header 44px + toolbar 40px; menu Berkas/Sunting/Lihat/Susun/Ekstra/Bantuan dengan navigasi keyboard; status simpan bisa diklik; toggle panel bentuk/format/DSL/minimap, grid, tema, autosave, fullscreen, zoom fit; aksi lama lewat `editorActions` (history + broadcast tetap sama).
+- **Keputusan:** `Ctrl+D` sekarang Duplikat; toggle DSL dipindah ke `Ctrl+Shift+D` (tombol dock dan menu tetap ada). Menu Ekstra memakai label `Autosave` (bukan "Pengaturan editor") agar tidak menjanjikan dialog yang belum ada. Bantuan sengaja dinonaktifkan sampai U7.
+- **Sengaja tidak ditampilkan:** ekspor PDF/seleksi, Mermaid/.drawio, cetak, potong/salin/tempel umum, cari dokumen, smart guides, presentasi, tab halaman, Bagikan, palet perintah (U7/F1/F6/BLOCKED).
+- **Verifikasi:** lint 0 error (1 warning lama `postcss.config.mjs`), build sukses 1 worker, semua test lulus (geometry 17, ascii 2 skenario, f3 55, f4a 56, color 25, duplicate 12, f4b 45, f5 36, U1 commands 17, U1 prefs 10). Regresi DSL/save-load tercakup test f3/f4a. Tidak ada verifikasi visual.
+- **Berikutnya:** U2 — toolbar satu baris kontekstual (warna, gaya sambungan, waypoint, sisip, presets kontrol).
 
 ## U2 — (belum)
 
