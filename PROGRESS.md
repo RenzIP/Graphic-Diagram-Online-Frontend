@@ -131,6 +131,19 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 - **Menu:** `Ekstra → Edit DSL` dengan `Ctrl+Shift+D` dan `Lihat → Panel DSL` memanggil aksi `toggleDslPanel` yang sama. Label Berkas kini menyebut impor JSON/DSL, impor ASCII, dan ekspor DSL/JSON/gambar sesuai aksi yang memang sudah berfungsi; ekspor ASCII tidak ditambahkan karena belum tersedia.
 - **Regresi:** mengetik DSL lalu `Apply` mengubah node/edge kanvas; mengubah kanvas mengubah teks DSL melalui serializer; status `modified`/`synced` tetap bekerja. `Apply` mempertahankan posisi/ukuran, gaya F4a, rotasi U5, serta tipe/gaya/waypoint/marker edge F3 tanpa field top-level baru; round-trip simpan/muat DSL lulus.
 - **Verifikasi:** lint 0 error (1 warning lama `postcss.config.mjs`), build sukses 1 worker, semua `test/*.mjs` lulus, termasuk U6 36/36, U5 28/28, F1 52/52, F4b-reconcile 27/27, F4b 45/45, F3 55/55, F4a 56+25, F5 36/36, F2a 34/34, F2b 55/55, U1–U4 lulus. Test baru memeriksa clamping/preferensi lokal, registry menu, arah sinkronisasi DSL, dan properti visual yang tidak tertimpa. Tidak ada backend/API/route/env/auth/dependency baru; tidak ada verifikasi visual/screenshot/browser; tidak ada klaim responsive 375/768/1024/1440, dark/light, atau kontras AA.
-- **Berikutnya:** U7 — berhenti dan tunggu kata "lanjut".
+- **Berikutnya:** U7 selesai di bawah.
 
-## U7 / F5 / F6 / F7 — (belum)
+## U7 — Poles dan verifikasi (selesai)
+
+- **Commit:** `9a8a717`.
+- **File baru:** `components/editor/CommandPalette.js`, `components/editor/ShortcutSheet.js`, `lib/editor/keyboardNav.js`, `test/test-u7-polish.mjs`.
+- **File diubah:** `app/(app)/editor/[id]/page.js`, `app/globals.css`, `components/editor/PropertyPanel.js`, `components/editor/Sidebar.js`, `components/editor/Toolbar.js`, `lib/editor/commands.js`.
+- **Command palette:** tombol toolbar dan `Ctrl+K` membuka palette yang memakai `searchCommands()` dari registry yang sama dengan menu. Pencarian mencakup label, grup, dan shortcut; hanya perintah yang `enabled` yang tampil. Panah/Home/End memilih, Enter menjalankan, Esc menutup.
+- **Bantuan:** menu `Bantuan → Pintasan keyboard` dan `?` membuka sheet berisi `KEYBOARD_SHORTCUTS` plus shortcut registry; tombol palette ikon memakai `aria-label` dari `title`, dan `:focus-visible` sudah ada pada elemen editor.
+- **Navigasi keyboard:** helper murni `nextArrowIndex`/`arrowStep` dipakai toolbar, panel bentuk, dan inspector untuk panah dengan wrap-around; input/textarea/contenteditable tidak dicuri.
+- **Layout:** panel samping menjadi drawer sementara pada layar sempit lewat atribut `data-mobile-drawer` yang hanya ada saat drawer terbuka; preferensi desktop tidak berubah, scrim menutup drawer, Esc menutupnya. CSS mencakup breakpoint 1279/1023/767 px dan token teks editor yang lebih kuat untuk tema gelap maupun terang (token global tidak diubah).
+- **Test:** `test-u7-polish.mjs` (34/34) memeriksa registry palette/cheat sheet, serialisasi preferensi lokal tanpa field dokumen, “Dalam diagram ini” yang tetap diturunkan dari dokumen, preset gaya satu batch undo, dan wrap navigasi panah. Test lama tidak diubah.
+- **Verifikasi:** lint 0 error (1 warning lama `postcss.config.mjs`), build sukses 1 worker, semua `test/*.mjs` lulus, termasuk U7 34/34, U6 36/36, U5 28/28, F1 52/52, F4b 27/27 + 45/45, F3 55/55, F4a 56+25, F5 36/36, F2a 34/34, F2b 55/55, U1–U4 lulus. Tidak ada backend/API/route/env/auth/dependency baru, tidak ada field dokumen baru. Tidak ada verifikasi visual/screenshot/browser; tidak ada klaim terukur untuk 375/768/1024/1440 px, dark/light, atau kontras AA.
+- **Berikutnya:** CHECKPOINT C — berhenti dan tunggu kata "lanjut" sebelum F5/F6/F7 (F5 lama tetap ada, tidak diduplikasi).
+
+## F5 / F6 / F7 — (belum, setelah CHECKPOINT C)
