@@ -240,7 +240,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## P0 — Persiapan, inventaris, dan infrastruktur uji (selesai)
 
-- **Commit:** P0 (hash dicatat pada entri lanjutan setelah commit; mengikuti pola commit dokumentasi terpisah yang sudah dipakai sebelumnya). Branch tetap `editor-upgrade`.
+- **Commit:** frontend `0533c4c`, backend `b36c23e` (hash dicatat dalam commit dokumentasi lanjutan sesuai pola yang sudah dipakai sebelumnya). Branch tetap `editor-upgrade`; `bridge/` pada repo backend sengaja tidak disentuh.
 - **Hash awal:** `44d7ed5`. `git status` sebelum P0 memuat diagnosis T0, perbaikan T1 partial, `playwright-core`, dan skrip diagnosis; semuanya dipertahankan, tidak dibuang.
 - **File diubah:** `CONTROLS.md` (baru), `RUNBOOK.md` (baru), `.env.e2e.example` (baru), `.gitignore`, `package.json`, `package-lock.json`, `e2e/env.mjs`, `e2e/control-tour.mjs`, `e2e/run-all.mjs`, `e2e/tour-results.json` dan output diagnosis sebelumnya, `PROGRESS.md`; backend: `BACKEND-CHANGES.md` (baru), `cmd/e2eseed/main.go` (baru), `cmd/e2eseed/main_test.go` (baru), `.env.example` (hanya nama variabel baru). Perbaikan T1 pada `Sidebar.js`, `shapeLibrary.js`, dan `test/test-t1-sidebar-selection.mjs` **sengaja tidak dikomit di P0** dan akan masuk P1/K1.
 - **Inventaris:** `CONTROLS.md` memuat menu + seluruh id command registry, header/toolbar, sidebar, inspector, kanvas, context menu, modal, shortcut, dan tabel pemetaan kontrol lama sebelum U1. Item yang belum ada diberi status jujur `belum ada`, bukan tombol palsu.
