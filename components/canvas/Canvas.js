@@ -13,6 +13,8 @@ import { MAX_ZOOM, MIN_ZOOM } from '../../lib/utils/constants.js';
 import { getDiagramThemeDefaults } from '../../lib/utils/nodeStyle.js';
 import { applyDefaultNodeStyle } from '../../lib/editor/stylePresets.js';
 import { getUIPreference } from '../../lib/editor/uiPreferences.js';
+import { nodesInRectangle, edgesInRectangle } from '../../lib/utils/bounds.js';
+import { snapPoint } from '../../lib/utils/snap.js';
 import ShapeNode from '../nodes/ShapeNode.js';
 import Grid from './Grid';
 
@@ -20,11 +22,14 @@ export default function Canvas({ children, onSvgRef }) {
 	const svgRef = useRef(null);
 	const canvas = useStore(canvasStore);
 	const document = useStore(documentStore);
-	const { canvasBackground, diagramTheme } = useStore(preferencesStore);
+	const preferences = useStore(preferencesStore);
+	const { canvasBackground, diagramTheme } = preferences;
 	const [preferencesReady, setPreferencesReady] = useState(false);
 	const [isPanning, setIsPanning] = useState(false);
+	const [spacePressed, setSpacePressed] = useState(false);
+	const [guides, setGuides] = useState([]);
 	const [lastMousePos, setLastMousePos] = useState({ x: 0, y: 0 });
-	const [selectionBox, setSelectionBox] = useState({ start: { x: 0, y: 0 }, current: { x: 0, y: 0 }, active: false });
+	const [selectionBox, setSelectionBox] = useState({ start: { x: 0, y: 0 }, current: { x: 0, y: 0 }, active: false, additive: false });
 	const [dragPreview, setDragPreview] = useState(null);
 	const [dragItem, setDragItem] = useState(null);
 
@@ -42,6 +47,51 @@ export default function Canvas({ children, onSvgRef }) {
 
 	useEffect(() => {
 		setPreferencesReady(true);
+	}, []);
+
+	useEffect(() => {
+		if (!spacePressed) return undefined;
+		function onCapture(event) {
+			if (event.button !== 0 || !event.target?.closest?.('.editor-canvas-surface')) return;
+			event.preventDefault();
+			event.stopPropagation();
+			setIsPanning(true);
+			setLastMousePos({ x: event.clientX, y: event.clientY });
+		}
+		globalThis.document.addEventListener('mousedown', onCapture, true);
+		return () => globalThis.document.removeEventListener('mousedown', onCapture, true);
+	}, [spacePressed]);
+
+	useEffect(() => {
+		function isTyping(target) {
+			return target instanceof HTMLElement
+				&& (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable);
+		}
+		function onKeyDown(event) {
+			if (event.code !== 'Space' || isTyping(event.target)) return;
+			event.preventDefault();
+			setSpacePressed(true);
+		}
+		function onKeyUp(event) {
+			if (event.code === 'Space') setSpacePressed(false);
+		}
+		function onBlur() {
+			setSpacePressed(false);
+			setIsPanning(false);
+		}
+		function onGuides(event) {
+			setGuides(Array.isArray(event.detail?.lines) ? event.detail.lines : []);
+		}
+		window.addEventListener('keydown', onKeyDown);
+		window.addEventListener('keyup', onKeyUp);
+		window.addEventListener('blur', onBlur);
+		window.addEventListener('gradiol:guides', onGuides);
+		return () => {
+			window.removeEventListener('keydown', onKeyDown);
+			window.removeEventListener('keyup', onKeyUp);
+			window.removeEventListener('blur', onBlur);
+			window.removeEventListener('gradiol:guides', onGuides);
+		};
 	}, []);
 
 	useEffect(() => {
@@ -75,15 +125,29 @@ export default function Canvas({ children, onSvgRef }) {
 		}
 		function onUp(event) {
 			if (selectionBox.active) {
-				const x = Math.min(selectionBox.start.x, selectionBox.current.x);
-				const y = Math.min(selectionBox.start.y, selectionBox.current.y);
-				const w = Math.abs(selectionBox.current.x - selectionBox.start.x);
-				const h = Math.abs(selectionBox.current.y - selectionBox.start.y);
+				const rect = {
+					x: Math.min(selectionBox.start.x, selectionBox.current.x),
+					y: Math.min(selectionBox.start.y, selectionBox.current.y),
+					right: Math.max(selectionBox.start.x, selectionBox.current.x),
+					bottom: Math.max(selectionBox.start.y, selectionBox.current.y)
+				};
+				const w = rect.right - rect.x;
+				const h = rect.bottom - rect.y;
+				const additive = selectionBox.additive || event.shiftKey || event.ctrlKey || event.metaKey;
 				if (w < 2 && h < 2) {
-					if (!event.shiftKey) selectionStore.clear();
+					if (!additive) selectionStore.clear();
 				} else {
-					const ids = document.nodes.filter((n) => n.position.x < x + w && n.position.x + (n.width || 120) > x && n.position.y < y + h && n.position.y + (n.height || 60) > y).map((n) => n.id);
-					selectionStore.selectNodes(ids, event.shiftKey);
+					const nodeIds = nodesInRectangle(document.nodes, rect);
+					const edgeIds = edgesInRectangle(document.edges, document.nodes, rect);
+					if (additive) {
+						const current = selectionStore.get();
+						selectionStore.selectMany(
+							[...new Set([...current.nodes, ...nodeIds])],
+							[...new Set([...current.edges, ...edgeIds])]
+						);
+					} else {
+						selectionStore.selectMany(nodeIds, edgeIds);
+					}
 				}
 				setSelectionBox((box) => ({ ...box, active: false }));
 			}
@@ -96,7 +160,7 @@ export default function Canvas({ children, onSvgRef }) {
 			window.removeEventListener('mousemove', onMove);
 			window.removeEventListener('mouseup', onUp);
 		};
-	}, [canvas, document.nodes, isPanning, lastMousePos, selectionBox, screenToSvg]);
+	}, [canvas, document.nodes, document.edges, isPanning, lastMousePos, selectionBox, screenToSvg]);
 
 	function parseDragData(event) {
 		try {
@@ -135,7 +199,8 @@ export default function Canvas({ children, onSvgRef }) {
 		if (!data) return;
 		try {
 			const { type, label, style, data: extraData, width, height } = data;
-			const coords = screenToSvg(event.clientX, event.clientY);
+			const raw = screenToSvg(event.clientX, event.clientY);
+			const coords = snapPoint(raw, Number(preferences.gridSize) > 0 ? Number(preferences.gridSize) : 20, preferences.snapToGrid === true);
 			const node = createNodeFromShape(type, label, coords);
 			// Scratchpad drops may carry a saved style/data snapshot. Ordinary
 			// library shapes send only type/label and keep the old behaviour.
@@ -167,14 +232,10 @@ export default function Canvas({ children, onSvgRef }) {
 	function handleMouseDown(event) {
 		const target = event.target;
 		if ((target.tagName === 'svg' || target.tagName === 'rect') && event.button === 0) {
-			if (event.shiftKey) {
-				const { x, y } = screenToSvg(event.clientX, event.clientY);
-				setSelectionBox({ active: true, start: { x, y }, current: { x, y } });
-				selectionStore.clear();
-			} else {
-				setIsPanning(true);
-				setLastMousePos({ x: event.clientX, y: event.clientY });
-			}
+			const { x, y } = screenToSvg(event.clientX, event.clientY);
+			const additive = event.shiftKey || event.ctrlKey || event.metaKey;
+			setSelectionBox({ active: true, start: { x, y }, current: { x, y }, additive });
+			if (!additive) selectionStore.clear();
 		} else if (event.button === 1) {
 			setIsPanning(true);
 			setLastMousePos({ x: event.clientX, y: event.clientY });
@@ -213,7 +274,7 @@ export default function Canvas({ children, onSvgRef }) {
 
 	return (
 		<div className="editor-canvas-surface relative h-full w-full overflow-hidden bg-[var(--canvas)]" style={canvasStyle}>
-			<svg ref={svgRef} className="block h-full w-full cursor-crosshair touch-none active:cursor-grabbing" role="application" aria-label="Diagram Canvas" onWheel={handleWheel} onMouseDown={handleMouseDown} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}>
+			<svg ref={svgRef} className={`block h-full w-full touch-none ${spacePressed || isPanning ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'}`} role="application" aria-label="Diagram Canvas" onWheel={handleWheel} onMouseDown={handleMouseDown} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}>
 				<Grid />
 				<g transform={`translate(${canvas.x} ${canvas.y}) scale(${canvas.k})`}>
 					{children}
@@ -228,6 +289,18 @@ export default function Canvas({ children, onSvgRef }) {
 						/>
 					) : null}
 					{selectionBox.active ? <rect x={boxX} y={boxY} width={boxW} height={boxH} className="editor-selection-box pointer-events-none fill-[var(--surface-hover)] stroke-[var(--accent)]" data-gradiol-ui="true" /> : null}
+					{guides.map((line, index) => (
+						<line
+							key={`${line.axis}-${index}`}
+							x1={line.axis === 'x' ? line.at : line.from}
+							x2={line.axis === 'x' ? line.at : line.to}
+							y1={line.axis === 'y' ? line.at : line.from}
+							y2={line.axis === 'y' ? line.at : line.to}
+							className="editor-guide-line pointer-events-none stroke-[var(--accent)]"
+							vectorEffect="non-scaling-stroke"
+							data-gradiol-ui="true"
+						/>
+					))}
 
 					{/* Drop preview indicator */}
 					{dragPreview ? (

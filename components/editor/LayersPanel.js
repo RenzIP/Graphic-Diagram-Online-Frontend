@@ -1,0 +1,59 @@
+'use client';
+
+import { useStore } from '../../hooks/useStore.js';
+import { documentStore } from '../../lib/stores/document.js';
+import { selectionStore } from '../../lib/stores/selection.js';
+import { hideSelected, lockSelected, moveSelected, stepSelected } from '../../lib/editor/editorActions.js';
+import { getNodeGroupId, isNodeHidden } from '../../lib/utils/nodeStyle.js';
+
+export default function LayersPanel({ visible, onClose }) {
+	const doc = useStore(documentStore);
+	const selection = useStore(selectionStore);
+	if (!visible) return null;
+
+	const rows = [...doc.nodes].reverse();
+
+	function withNode(id, action) {
+		selectionStore.selectNode(id);
+		action();
+	}
+
+	return (
+		<aside className="editor-layers-panel" aria-label="Panel Lapisan">
+			<div className="editor-layers-head">
+				<span className="editor-mini-label">Lapisan</span>
+				<button type="button" className="editor-icon-button" onClick={onClose} aria-label="Tutup panel lapisan">×</button>
+			</div>
+			<div className="editor-layers-list">
+				{rows.length === 0 ? <p className="editor-mini-label">Belum ada objek.</p> : null}
+				{rows.map((node) => {
+					const selected = selection.nodes.includes(node.id);
+					const hidden = isNodeHidden(node);
+					const locked = node.locked === true;
+					const groupId = getNodeGroupId(node);
+					return (
+						<div key={node.id} className={`editor-layer-row ${selected ? 'is-selected' : ''} ${hidden ? 'is-hidden' : ''}`}>
+							<button
+								type="button"
+								className="editor-layer-name"
+								onClick={() => selectionStore.selectNode(node.id)}
+								title={node.label || node.type}
+							>
+								<span>{node.label || node.type}</span>
+								{groupId ? <span className="editor-layer-badge">Grup</span> : null}
+							</button>
+							<div className="editor-layer-actions">
+								<button type="button" className="editor-icon-button is-tiny" title={hidden ? 'Tampilkan' : 'Sembunyikan'} aria-label={hidden ? 'Tampilkan' : 'Sembunyikan'} onClick={() => withNode(node.id, () => hideSelected(!hidden))}>{hidden ? '◌' : '◉'}</button>
+								<button type="button" className="editor-icon-button is-tiny" title={locked ? 'Buka kunci' : 'Kunci'} aria-label={locked ? 'Buka kunci' : 'Kunci'} onClick={() => withNode(node.id, () => lockSelected(!locked))}>{locked ? '▣' : '◇'}</button>
+								<button type="button" className="editor-icon-button is-tiny" title="Maju satu langkah" aria-label="Maju satu langkah" onClick={() => withNode(node.id, () => stepSelected('up'))}>↑</button>
+								<button type="button" className="editor-icon-button is-tiny" title="Mundur satu langkah" aria-label="Mundur satu langkah" onClick={() => withNode(node.id, () => stepSelected('down'))}>↓</button>
+								<button type="button" className="editor-icon-button is-tiny" title="Bawa ke depan" aria-label="Bawa ke depan" onClick={() => withNode(node.id, () => moveSelected('front'))}>⇈</button>
+								<button type="button" className="editor-icon-button is-tiny" title="Kirim ke belakang" aria-label="Kirim ke belakang" onClick={() => withNode(node.id, () => moveSelected('back'))}>⇊</button>
+							</div>
+						</div>
+					);
+				})}
+			</div>
+		</aside>
+	);
+}

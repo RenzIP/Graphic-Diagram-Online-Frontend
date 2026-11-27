@@ -9,16 +9,30 @@ import EdgeHandleRenderer from '../../../../components/edges/EdgeHandleRenderer.
 import EdgeRenderer from '../../../../components/edges/EdgeRenderer.js';
 import DslEditor from '../../../../components/editor/DslEditor.js';
 import FloatingToolbar from '../../../../components/editor/FloatingToolbar.js';
+import LayersPanel from '../../../../components/editor/LayersPanel.js';
 import PropertyPanel from '../../../../components/editor/PropertyPanel.js';
 import EditorSidebar from '../../../../components/editor/Sidebar.js';
 import Toolbar from '../../../../components/editor/Toolbar.js';
 import NodeRenderer from '../../../../components/nodes/NodeRenderer.js';
 import VersionHistory from '../../../../components/editor/VersionHistory.js';
 import { DIAGRAM_TEMPLATES } from '../../../../lib/utils/templates.js';
+import { canvasStore } from '../../../../lib/stores/canvas.js';
 import { documentStore } from '../../../../lib/stores/document.js';
 import { getPreferences } from '../../../../lib/stores/preferences.js';
+import { selectionStore } from '../../../../lib/stores/selection.js';
 import { wsClient } from '../../../../lib/ws/client.js';
-import { deleteSelection, duplicateSelection, redo, undo } from '../../../../lib/editor/editorActions.js';
+import {
+	copySelection,
+	cycleSelection,
+	cutSelection,
+	deleteSelection,
+	duplicateSelection,
+	nudgeSelection,
+	pasteClipboard,
+	redo,
+	selectAllObjects,
+	undo
+} from '../../../../lib/editor/editorActions.js';
 import { DEFAULT_UI_PREFERENCES, readUIPreferences, writeUIPreferences } from '../../../../lib/editor/uiPreferences.js';
 
 function EditorPageContent() {
@@ -147,9 +161,14 @@ function EditorPageContent() {
 		function handleBeforeUnload(e) {
 			if (isDirty) e.preventDefault();
 		}
+		function isEditableTarget(target) {
+			return target instanceof HTMLElement
+				&& (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable);
+		}
 		function handleKeyDown(e) {
 			const isCtrl = e.ctrlKey || e.metaKey;
 			const key = e.key.toLowerCase();
+			const editable = isEditableTarget(e.target);
 			if (isCtrl && key === 'z') {
 				e.preventDefault();
 				if (e.shiftKey) redo();
@@ -163,13 +182,63 @@ function EditorPageContent() {
 				e.preventDefault();
 				handleManualSave();
 			}
-			if ((key === 'delete' || key === 'backspace') && !['INPUT', 'TEXTAREA'].includes(e.target.tagName)) {
-				deleteSelection();
-			}
 			if (isCtrl && key === 'd') {
 				e.preventDefault();
 				if (e.shiftKey) toggleUI('dslPanel');
 				else duplicateSelection();
+			}
+			if (editable) {
+				if (key === 'escape') window.dispatchEvent(new CustomEvent('gradiol:cancel-interaction'));
+				return;
+			}
+			if (isCtrl && key === 'a') {
+				e.preventDefault();
+				selectAllObjects();
+			}
+			if (isCtrl && key === 'x') {
+				e.preventDefault();
+				cutSelection();
+			}
+			if (isCtrl && key === 'c') {
+				e.preventDefault();
+				copySelection();
+			}
+			if (isCtrl && key === 'v') {
+				e.preventDefault();
+				pasteClipboard();
+			}
+			if (isCtrl && key === '0') {
+				e.preventDefault();
+				canvasStore.setZoom(1);
+			}
+			if (key === 'delete' || key === 'backspace') {
+				e.preventDefault();
+				deleteSelection();
+			}
+			if (key === 'escape') {
+				window.dispatchEvent(new CustomEvent('gradiol:cancel-interaction'));
+				selectionStore.clear();
+			}
+			if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
+				e.preventDefault();
+				const step = e.shiftKey ? 10 : 1;
+				const dx = key === 'arrowright' ? step : key === 'arrowleft' ? -step : 0;
+				const dy = key === 'arrowdown' ? step : key === 'arrowup' ? -step : 0;
+				nudgeSelection(dx, dy);
+			}
+			if (key === 'f2' || key === 'enter') {
+				const selection = selectionStore.get();
+				if (selection.nodes.length > 0 || selection.edges.length > 0) {
+					e.preventDefault();
+					window.dispatchEvent(new CustomEvent('gradiol:edit-text'));
+				}
+			}
+			if (key === 'tab') {
+				const state = documentStore.get();
+				if (state.nodes.length > 0 || state.edges.length > 0) {
+					e.preventDefault();
+					cycleSelection(e.shiftKey ? -1 : 1);
+				}
 			}
 		}
 		window.addEventListener('beforeunload', handleBeforeUnload);
@@ -203,11 +272,13 @@ function EditorPageContent() {
 				onToggleFormatPanel={() => toggleUI('formatPanel')}
 				onToggleDslPanel={() => toggleUI('dslPanel')}
 				onToggleMinimap={() => toggleUI('minimap')}
+				onToggleLayers={() => toggleUI('layersPanelOpen')}
 				onToggleToolbar={() => toggleUI('toolbarCollapsed')}
 				shapePanelOpen={uiPrefs.shapePanel}
 				formatPanelOpen={uiPrefs.formatPanel}
 				dslPanelOpen={uiPrefs.dslPanel}
 				minimapOpen={uiPrefs.minimap}
+				layersPanelOpen={uiPrefs.layersPanelOpen}
 				toolbarCollapsed={uiPrefs.toolbarCollapsed}
 			/>
 			<div className="editor-main relative flex flex-1 overflow-hidden">
@@ -220,6 +291,7 @@ function EditorPageContent() {
 							<EdgeHandleRenderer />
 						</Canvas>
 						<FloatingToolbar />
+						<LayersPanel visible={uiPrefs.layersPanelOpen} onClose={() => toggleUI('layersPanelOpen')} />
 						{uiPrefs.minimap ? <Minimap /> : null}
 						<VersionHistory visible={showVersionHistory} onClose={() => setShowVersionHistory(false)} />
 						{!uiPrefs.dslPanel ? (

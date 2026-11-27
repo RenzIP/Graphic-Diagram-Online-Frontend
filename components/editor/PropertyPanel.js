@@ -70,6 +70,17 @@ export default function PropertyPanel() {
 		}
 	}, []);
 
+	useEffect(() => {
+		function onEditLink() {
+			if (nodes.length === 0) return;
+			setActiveTab('object');
+			focusNonce.current += 1;
+			setFocusRequest({ field: 'link', nonce: focusNonce.current });
+		}
+		window.addEventListener('gradiol:edit-link', onEditLink);
+		return () => window.removeEventListener('gradiol:edit-link', onEditLink);
+	}, [nodes.length]);
+
 	function rememberColor(value) {
 		const next = addRecentColor(recentColors, value);
 		setRecentColors(next);

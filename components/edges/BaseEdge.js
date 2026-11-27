@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getEdgeGeometry } from '../../lib/utils/geometry.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { selectionStore } from '../../lib/stores/selection.js';
@@ -21,6 +21,15 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 	const { path, midPoint, labelPoint, source, target } = geometry;
 	const labelPosition = suppliedLabelPosition ?? labelPoint ?? midPoint;
 	const isSelected = selection.edges.includes(edge.id);
+
+	useEffect(() => {
+		function onEditText() {
+			if (isSelected) setIsEditing(true);
+		}
+		window.addEventListener('gradiol:edit-text', onEditText);
+		return () => window.removeEventListener('gradiol:edit-text', onEditText);
+	}, [isSelected]);
+
 	const strokeColor = isSelected ? 'var(--accent)' : edge.style?.stroke || 'var(--text-muted)';
 	const strokeWidth = (edge.style?.strokeWidth || 2) + (isSelected ? 1 : 0);
 	const strokeDasharray = edge.style?.strokeDasharray || (edge.animated ? '5,5' : 'none');
@@ -55,7 +64,7 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 				documentStore.updateEdges([{ id: edge.id, data: { waypoints: [...(edge.waypoints ?? []), point] } }]);
 			}
 		}
-		selectionStore.selectEdge(edge.id, e.shiftKey);
+		selectionStore.selectEdge(edge.id, e.shiftKey || e.ctrlKey || e.metaKey);
 	}
 
 	function startReconnect(e, isSource) {
@@ -71,6 +80,7 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 	return (
 		<g
 			className="group"
+			data-gradiol-edge-id={edge.id}
 			onClick={handleClick}
 			onDoubleClick={(e) => {
 				e.stopPropagation();

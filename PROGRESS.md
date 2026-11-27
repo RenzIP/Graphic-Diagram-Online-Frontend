@@ -92,11 +92,23 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## F4b — rekonsiliasi Susun dengan registry/toolbar/inspector (selesai)
 
-- **Commit:** F4b (commit ini; lihat `git log -1 --format=%h`). Implementasi asal tetap `8fcaa36`; phase ini hanya merekonsiliasi dengan kerangka U1–U4.
+- **Commit:** `8a80ea3`. Implementasi asal tetap `8fcaa36`; phase ini hanya merekonsiliasi dengan kerangka U1–U4.
 - **File baru:** `test/test-f4b-reconcile.mjs`.
 - **File diubah:** `lib/editor/commands.js`, `lib/utils/nodeArrange.js`, `lib/stores/selection.js`, `components/editor/Toolbar.js`, `components/editor/PropertyPanel.js`, `components/editor/inspector/NodeArrangeSection.js`, `components/editor/inspector/ObjectSection.js`, `app/globals.css`. `lib/editor/editorActions.js` dipakai ulang tanpa perubahan.
 - **Perbaikan:** `assignGroup` tidak dipakai langsung oleh inspector karena patch-nya akan menulis `groupId` top-level; inspector kini memanggil `groupSelected()` yang menulis `node.data.groupId` lewat `updateNodes` satu batch. Align/distribute, satu langkah z-order, depan/belakang, rotasi absolut via patch yang sama, flip, sembunyi, kunci, grup/lepas grup lewat aksi bersama; tombol "Bawa ke depan" dan "Kirim ke belakang" tetap ada di tab Susun. `stepNodeOrder` kini mengembalikan array yang sama pada batas sehingga tidak membuat entri undo kosong. Perintah Susun yang hanya mengubah node tidak aktif untuk seleksi edge saja, dengan fallback `hasSelection` untuk konteks lama. Toolbar mendapat popover "Susun objek" yang memakai id registry yang sama dengan menu; tidak ada tombol baru untuk fitur yang belum ada. Impor `./base.js` di `selection.js` diselaraskan agar test Node ESM dapat mengimpor aksi editor.
 - **Verifikasi:** lint 0 error (1 warning lama `postcss.config.mjs`), build sukses 1 worker, semua test lulus (geometry 17, ascii 2 skenario, f3 55, f4a 56+25, f4b 45, f4b-reconcile 27, f5 36, U1 17+10, U2 19, U3 24, U4 31, F2a 34, F2b 55). Test baru memeriksa enablement registry, batas without-undo, `groupId` di `node.data`, hide/lock, dan round-trip save/load tanpa field top-level baru. Tidak ada verifikasi visual/screenshot/browser; tidak ada klaim responsive, dark/light, atau kontras AA.
-- **Berikutnya:** F1 — interaksi inti; berhenti dan tunggu kata "lanjut".
+- **Berikutnya:** F1 selesai di bawah.
 
-## F1 / U5 / U6 / U7 / F5 / F6 / F7 — (belum)
+## F1 — interaksi inti (selesai)
+
+- **Commit:** `09dd865`.
+- **File baru:** `lib/utils/snap.js`, `lib/utils/bounds.js`, `lib/utils/clipboard.js`, `components/editor/ContextMenu.js`, `components/editor/LayersPanel.js`, `test/test-f1-interactions.mjs`.
+- **File diubah:** `lib/stores/selection.js`, `lib/editor/editorActions.js`, `lib/editor/commands.js`, `lib/editor/uiPreferences.js`, `components/editor/Toolbar.js`, `components/editor/PropertyPanel.js`, `components/canvas/Canvas.js`, `components/nodes/NodeItem.js`, `components/edges/BaseEdge.js`, `app/(app)/editor/[id]/page.js`, `app/globals.css`.
+- **Seleksi & navigasi:** Ctrl/Cmd+klik kini menambah/menghapus seleksi node/edge; drag kotak pada kanvas kosong memilih node dan edge (Shift/Ctrl/Cmd untuk menambah); `Ctrl+A`, “pilih tipe yang sama”, dan `Tab`/`Shift+Tab` memakai aksi bersama. Drag multi-node memindahkan semua node tak-terkunci dalam satu history gesture, sedangkan `Esc` mengembalikan posisi dan membatalkan seleksi.
+- **Pan/zoom/grid:** Space+drag dan tombol tengah melakukan pan; `Ctrl+wheel` tetap zoom ke kursor; preset 50/100/200%, zoom manual, Fit konten, dan Fit seleksi tetap tersedia. Grid sudah ada; toggle/snap kini benar-benar dipakai saat drag, resize, drop, dan panah. Smart guides digambar sebagai overlay UI-only (`data-gradiol-ui="true"`) dan tidak disimpan ke dokumen.
+- **Clipboard & keyboard:** Potong/Salin/Tempel memakai payload localStorage lintas-tab dengan id baru dan offset +20; edge yang kedua ujungnya ikut disalin turut diremap. `Ctrl+D` menduplikat node beserta edge terpilih. Panah menggeser 1 px / `Shift`+panah 10 px, `Delete`/`Backspace`, `F2`/`Enter`, `Esc`, dan `Tab` kini aktif di kanvas tanpa membajak input/textarea/DSL. Tombol **Bawa ke depan** dan **Kirim ke belakang** tetap ada di inspector dan panel lapisan.
+- **Menu & panel:** registry memuat perintah Sunting baru, Snap, Panel Lapisan, dan menu konteks node/edge/kanvas yang memanggil id perintah yang sama dengan menu/toolbar. Panel Lapisan menampilkan node termasuk yang tersembunyi, dengan kendali tampil/sembunyi, kunci, naik/turun, depan/belakang; status panel disimpan lokal. Tidak ada rute/URL, backend, API, env, auth, atau dependency baru; tidak ada field dokumen/top-level baru.
+- **Verifikasi:** lint 0 error (1 warning lama `postcss.config.mjs`), build sukses 1 worker, semua `test/*.mjs` lulus, termasuk F1 52/52, F4b-reconcile 27/27, F4b 45/45, F3 55/55, F4a 56+25, F5 36/36, F2a 34/34, F2b 55/55, U1–U4 lulus. Test baru memeriksa snap/guides murni, marquee, clipboard lintas-tab, history satu gestur, registry/menu konteks, dan round-trip DSL tanpa field baru. Tidak ada verifikasi visual/screenshot/browser; tidak ada klaim responsive 375/768/1024/1440, dark/light, atau kontras AA.
+- **Berikutnya:** U5 — berhenti dan tunggu kata "lanjut".
+
+## U5 / U6 / U7 / F5 / F6 / F7 — (belum)

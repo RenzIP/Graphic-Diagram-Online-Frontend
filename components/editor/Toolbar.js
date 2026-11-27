@@ -7,6 +7,7 @@ import Modal from '../ui/Modal.js';
 import AsciiImportModal from './AsciiImportModal.js';
 import ImportModal from './ImportModal.js';
 import TemplateGalleryModal from './TemplateGalleryModal.js';
+import ContextMenu from './ContextMenu.js';
 import PresenceBar from '../collaboration/PresenceBar.js';
 import ConnectionStatus from '../collaboration/ConnectionStatus.js';
 import MenuBar from './MenuBar.js';
@@ -20,6 +21,9 @@ import {
 	applyAutoLayout,
 	applyEdgeStyle,
 	applyNodeStyle,
+	copySelection,
+	cutSelection,
+	cycleSelection,
 	deleteSelection,
 	distributeSelected,
 	duplicateSelection,
@@ -29,8 +33,12 @@ import {
 	insertShape,
 	lockSelected,
 	moveSelected,
+	nudgeSelection,
+	pasteClipboard,
 	redo,
 	rotateSelected,
+	selectAllObjects,
+	selectSameType,
 	setEdgeType,
 	stepSelected,
 	toggleNodeShadow,
@@ -38,6 +46,7 @@ import {
 	undo
 } from '../../lib/editor/editorActions.js';
 import { ARRANGE_TOOLBAR_COMMANDS, getCommand, runCommand } from '../../lib/editor/commands.js';
+import { CLIPBOARD_KEY, readClipboard } from '../../lib/utils/clipboard.js';
 import { exportDSL, exportJPG, exportJSON, exportPNG, exportSVG, exportWebP } from '../../lib/utils/export.js';
 import { serializeToText } from '../../lib/dsl/serializer.js';
 import { EDGE_TYPES, MAX_ZOOM, NODE_PALETTE } from '../../lib/utils/constants.js';
@@ -88,10 +97,12 @@ export default function Toolbar({
 	onToggleFormatPanel,
 	onToggleDslPanel,
 	onToggleMinimap,
+	onToggleLayers,
 	shapePanelOpen = true,
 	formatPanelOpen = true,
 	dslPanelOpen = false,
 	minimapOpen = true,
+	layersPanelOpen = false,
 	toolbarCollapsed = false,
 	onToggleToolbar
 }) {
@@ -109,15 +120,30 @@ export default function Toolbar({
 	const [isFullscreen, setIsFullscreen] = useState(false);
 	const [zoomInput, setZoomInput] = useState(String(Math.round(canvas.k * 100)));
 	const [openPopover, setOpenPopover] = useState(null);
+	const [contextMenu, setContextMenu] = useState(null);
+	const [clipboardTick, setClipboardTick] = useState(0);
 	const [layoutType, setLayoutType] = useState('hierarchical-tb');
 	const canAlign = selection.nodes.length >= 2;
 	const canDistribute = selection.nodes.length >= 3;
 	const canStyleNodes = selection.nodes.length > 0;
 	const canStyleEdges = selection.edges.length > 0;
+	const canPaste = Boolean(clipboardTick >= 0 && readClipboard());
+	const hasObjects = doc.nodes.length > 0 || doc.edges.length > 0;
 
 	useEffect(() => {
 		setZoomInput(String(Math.round(canvas.k * 100)));
 	}, [canvas.k]);
+
+	useEffect(() => {
+		const refresh = () => setClipboardTick((tick) => tick + 1);
+		const onStorage = (event) => { if (event.key === CLIPBOARD_KEY) refresh(); };
+		window.addEventListener('gradiol:clipboard-change', refresh);
+		window.addEventListener('storage', onStorage);
+		return () => {
+			window.removeEventListener('gradiol:clipboard-change', refresh);
+			window.removeEventListener('storage', onStorage);
+		};
+	}, []);
 
 	function handleSave() {
 		if (typeof onSave === 'function') {
@@ -221,6 +247,15 @@ export default function Toolbar({
 		redo,
 		deleteSelection,
 		duplicateSelection,
+		cut: cutSelection,
+		copy: copySelection,
+		paste: pasteClipboard,
+		selectAll: selectAllObjects,
+		selectSameType,
+		nudge: nudgeSelection,
+		cycle: cycleSelection,
+		editText: () => window.dispatchEvent(new CustomEvent('gradiol:edit-text')),
+		editLink: () => window.dispatchEvent(new CustomEvent('gradiol:edit-link')),
 		align: alignSelected,
 		distribute: distributeSelected,
 		moveFront: () => moveSelected('front'),
@@ -241,6 +276,8 @@ export default function Toolbar({
 		toggleDslPanel: onToggleDslPanel,
 		toggleMinimap: onToggleMinimap,
 		toggleGrid: () => preferencesStore.save({ gridVisible: preferences.gridVisible === false }),
+		toggleSnap: () => preferencesStore.save({ snapToGrid: preferences.snapToGrid !== true }),
+		toggleLayers: onToggleLayers,
 		toggleFullscreen: handleFullscreen,
 		toggleTheme: handleTheme,
 		toggleAutoSave: () => preferencesStore.save({ autoSave: preferences.autoSave === false }),
@@ -268,11 +305,15 @@ export default function Toolbar({
 			canStyleNodes,
 			canAlign,
 			canDistribute,
+			canPaste,
+			hasObjects,
 			shapePanelOpen,
 			formatPanelOpen,
 			dslPanelOpen,
 			minimapOpen,
+			layersPanelOpen,
 			gridVisible: preferences.gridVisible !== false,
+			snapToGrid: preferences.snapToGrid === true,
 			waypointMode: preferences.waypointMode === true,
 			toolbarCollapsed,
 			fullscreen: isFullscreen,
@@ -281,6 +322,28 @@ export default function Toolbar({
 		}
 	};
 	const fire = (id) => runCommand(id, context);
+
+	useEffect(() => {
+		function onContextMenu(event) {
+			if (!event.target?.closest?.('.editor-canvas-surface')) return;
+			event.preventDefault();
+			const edgeId = event.target.closest('[data-gradiol-edge-id]')?.getAttribute('data-gradiol-edge-id');
+			const nodeId = event.target.closest('[data-gradiol-node-id]')?.getAttribute('data-gradiol-node-id');
+			if (edgeId) {
+				if (!selectionStore.get().edges.includes(edgeId)) selectionStore.selectEdge(edgeId);
+				setContextMenu({ x: event.clientX, y: event.clientY, kind: 'edge' });
+				return;
+			}
+			if (nodeId) {
+				if (!selectionStore.get().nodes.includes(nodeId)) selectionStore.selectNode(nodeId);
+				setContextMenu({ x: event.clientX, y: event.clientY, kind: 'node' });
+				return;
+			}
+			setContextMenu({ x: event.clientX, y: event.clientY, kind: 'canvas' });
+		}
+		document.addEventListener('contextmenu', onContextMenu);
+		return () => document.removeEventListener('contextmenu', onContextMenu);
+	}, []);
 
 	let saveLabel = null;
 	if (isSaving) saveLabel = 'Menyimpan...';
@@ -355,6 +418,10 @@ export default function Toolbar({
 						<IconButton title="Redo (Ctrl+Shift+Z)" onClick={() => fire('edit.redo')} disabled={!history.canRedo}><Icon path="M15 10h4m0 0-3-3m3 3-3 3m-1 7a8 8 0 1 1 0-16h1" /></IconButton>
 						<IconButton title="Duplikat (Ctrl+D)" onClick={() => fire('edit.duplicate')} disabled={!context.state.hasSelection}><Icon path="M8 8h11v11H8zM5 16V5h11" /></IconButton>
 						<IconButton title="Hapus (Delete)" onClick={() => fire('edit.delete')} disabled={!context.state.hasSelection}><Icon path="M19 7l-.867 12.142A2 2 0 0 1 16.138 21H7.862a2 2 0 0 1-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v3M4 7h16" /></IconButton>
+						<IconButton title="Potong (Ctrl+X)" onClick={() => fire('edit.cut')} disabled={!context.state.hasSelection}><Icon path="M6 6h12v12H6zM9 9h6M9 12h6M9 15h4" /></IconButton>
+						<IconButton title="Salin (Ctrl+C)" onClick={() => fire('edit.copy')} disabled={!context.state.hasSelection}><Icon path="M8 8h11v11H8zM5 16V5h11" /></IconButton>
+						<IconButton title="Tempel (Ctrl+V)" onClick={() => fire('edit.paste')} disabled={!canPaste}><Icon path="M7 7h9v10H7zM4 10V4h10" /></IconButton>
+						<IconButton title="Pilih semua (Ctrl+A)" onClick={() => fire('edit.selectAll')} disabled={!hasObjects}><Icon path="M4 4h16v16H4zM4 9h16M4 15h16" /></IconButton>
 					</div>
 
 					<span className="editor-tool-divider" aria-hidden="true"></span>
@@ -502,12 +569,17 @@ export default function Toolbar({
 						<IconButton title="Import Diagram" onClick={() => fire('file.import')}><Icon path="M12 16V4m0 0-4 4m4-4 4 4M4 16v1a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-1" /></IconButton>
 						<IconButton title="Version History" onClick={() => fire('file.versionHistory')}><Icon path="M12 8v5l3 2m6-3a9 9 0 1 1-9-9" /></IconButton>
 						<IconButton title="Panel Format" onClick={() => fire('view.formatPanel')}><Icon path="M4 5h16v14H4zM14 5v14" /></IconButton>
+						{onToggleLayers ? (
+							<IconButton title="Panel Lapisan" onClick={() => fire('view.layers')}><Icon path="M4 6h16M4 12h16M4 18h16" /></IconButton>
+						) : null}
 						<IconButton title="Layar penuh" onClick={() => fire('view.fullscreen')}><Icon path="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></IconButton>
 						<IconButton title={toolbarCollapsed ? 'Tampilkan bilah alat' : 'Sembunyikan bilah alat'} onClick={() => fire('view.toggleToolbar')}><Icon path="M4 6h16M4 12h16M4 18h16" /></IconButton>
 					</div>
 				</div>
 			</div>
 			)}
+
+			<ContextMenu menu={contextMenu} context={context} onClose={() => setContextMenu(null)} />
 
 			<Modal open={showExportModal} title="Ekspor Diagram" onClose={() => setShowExportModal(false)} size="md">
 				<div className="editor-export-grid">

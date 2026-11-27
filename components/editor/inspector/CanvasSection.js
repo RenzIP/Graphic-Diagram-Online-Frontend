@@ -35,10 +35,10 @@ export default function CanvasSection({ doc, canPick, preferenceValue, themeDefa
 				</label>
 				<SharedNumber label="Ukuran grid" value={preferenceValue('gridSize')} min={5} max={100} onChange={(value) => preferencesStore.save({ gridSize: value })} ariaLabel="Ukuran grid" />
 				<label className="editor-check-row is-switch">
-					<span>Snap ke grid (preferensi)</span>
+					<span>Snap ke grid</span>
 					<input type="checkbox" checked={preferenceValue('snapToGrid') === true} onChange={(event) => preferencesStore.save({ snapToGrid: event.target.checked })} className="editor-checkbox is-switch" aria-label="Snap ke grid" />
 				</label>
-				<p className="editor-mini-label">Snap akan diterapkan pada interaksi di F1.</p>
+				<p className="editor-mini-label">Snap berlaku saat menggeser, mengubah ukuran, dan menggeser dengan tombol panah.</p>
 			</div>
 			<div className="editor-property-group">
 				<SectionTitle>Tampilan kanvas</SectionTitle>
