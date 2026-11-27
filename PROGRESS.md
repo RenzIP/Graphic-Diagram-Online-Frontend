@@ -120,6 +120,17 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 - **Titik koneksi & rotasi:** titik koneksi hover aksen sudah dipakai ulang tanpa perubahan format. Handle rotasi hanya muncul pada seleksi node setelah F4b; drag handle menulis `node.data.visual.rotation` lewat `buildVisualUpdates` satu gestur, `Esc` mengembalikan sudut awal, dan handle tidak tampil untuk node terkunci.
 - **Latar/grid & status bar:** warna latar, tema, ukuran grid, dan toggle grid sudah mengikuti inspector kanvas/Lihat; tidak ada perubahan format data. Status bar 24px menampilkan jumlah seleksi, zoom, koordinat kursor (`tabular-nums`, dikirim dari kanvas lewat event `gradiol:cursor`), dan status koneksi kolaborasi.
 - **Verifikasi:** lint 0 error (1 warning lama `postcss.config.mjs`), build sukses 1 worker, semua `test/*.mjs` lulus, termasuk U5 28/28, F1 52/52, F4b-reconcile 27/27, F4b 45/45, F3 55/55, F4a 56+25, F5 36/36, F2a 34/34, F2b 55/55, U1–U4 lulus. Test baru memeriksa builder panah, satu entri undo, rotasi di `node.data.visual`, registry `view.grid`, dan round-trip DSL tanpa field baru. Tidak ada backend/API/route/env/auth/dependency baru; tidak ada verifikasi visual/screenshot/browser; tidak ada klaim responsive 375/768/1024/1440, dark/light, atau kontras AA.
-- **Berikutnya:** U6 — berhenti dan tunggu kata "lanjut".
+- **Berikutnya:** U6 selesai di bawah.
 
-## U6 / U7 / F5 / F6 / F7 — (belum)
+## U6 — DSL tetap ada, ditata lebih baik (selesai)
+
+- **Commit:** `4983f09`.
+- **File baru:** `test/test-u6-dsl.mjs`.
+- **File diubah:** `components/editor/DslEditor.js`, `lib/editor/uiPreferences.js`, `lib/editor/commands.js`, `app/globals.css`.
+- **Dock bawah:** header 36 px berisi judul, dot status sinkron, `Auto apply`, `Apply`, dan `Tutup`. Pegangan resize menyimpan tinggi terakhir (120–500 px, dibulatkan) ke `localStorage` `gradiol-editor-ui` lewat kunci `dslHeight` dengan `try/catch`; tinggi ini tidak pernah masuk dokumen. Font mono dan gutter nomor baris redup tetap ada. Parser, serializer, dan merger tidak diubah: penanda error per baris tidak ditambahkan karena parser tidak menghasilkan informasi baris, dan pewarnaan token (opsional) tidak dipalsukan.
+- **Menu:** `Ekstra → Edit DSL` dengan `Ctrl+Shift+D` dan `Lihat → Panel DSL` memanggil aksi `toggleDslPanel` yang sama. Label Berkas kini menyebut impor JSON/DSL, impor ASCII, dan ekspor DSL/JSON/gambar sesuai aksi yang memang sudah berfungsi; ekspor ASCII tidak ditambahkan karena belum tersedia.
+- **Regresi:** mengetik DSL lalu `Apply` mengubah node/edge kanvas; mengubah kanvas mengubah teks DSL melalui serializer; status `modified`/`synced` tetap bekerja. `Apply` mempertahankan posisi/ukuran, gaya F4a, rotasi U5, serta tipe/gaya/waypoint/marker edge F3 tanpa field top-level baru; round-trip simpan/muat DSL lulus.
+- **Verifikasi:** lint 0 error (1 warning lama `postcss.config.mjs`), build sukses 1 worker, semua `test/*.mjs` lulus, termasuk U6 36/36, U5 28/28, F1 52/52, F4b-reconcile 27/27, F4b 45/45, F3 55/55, F4a 56+25, F5 36/36, F2a 34/34, F2b 55/55, U1–U4 lulus. Test baru memeriksa clamping/preferensi lokal, registry menu, arah sinkronisasi DSL, dan properti visual yang tidak tertimpa. Tidak ada backend/API/route/env/auth/dependency baru; tidak ada verifikasi visual/screenshot/browser; tidak ada klaim responsive 375/768/1024/1440, dark/light, atau kontras AA.
+- **Berikutnya:** U7 — berhenti dan tunggu kata "lanjut".
+
+## U7 / F5 / F6 / F7 — (belum)
