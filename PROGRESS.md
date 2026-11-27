@@ -90,4 +90,13 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 - F2b ter-commit. Menunggu kata "lanjut" sebelum F4b.
 
-## F4b / F1 / U5 / U6 / U7 / F5 / F6 / F7 — (belum)
+## F4b — rekonsiliasi Susun dengan registry/toolbar/inspector (selesai)
+
+- **Commit:** F4b (commit ini; lihat `git log -1 --format=%h`). Implementasi asal tetap `8fcaa36`; phase ini hanya merekonsiliasi dengan kerangka U1–U4.
+- **File baru:** `test/test-f4b-reconcile.mjs`.
+- **File diubah:** `lib/editor/commands.js`, `lib/utils/nodeArrange.js`, `lib/stores/selection.js`, `components/editor/Toolbar.js`, `components/editor/PropertyPanel.js`, `components/editor/inspector/NodeArrangeSection.js`, `components/editor/inspector/ObjectSection.js`, `app/globals.css`. `lib/editor/editorActions.js` dipakai ulang tanpa perubahan.
+- **Perbaikan:** `assignGroup` tidak dipakai langsung oleh inspector karena patch-nya akan menulis `groupId` top-level; inspector kini memanggil `groupSelected()` yang menulis `node.data.groupId` lewat `updateNodes` satu batch. Align/distribute, satu langkah z-order, depan/belakang, rotasi absolut via patch yang sama, flip, sembunyi, kunci, grup/lepas grup lewat aksi bersama; tombol "Bawa ke depan" dan "Kirim ke belakang" tetap ada di tab Susun. `stepNodeOrder` kini mengembalikan array yang sama pada batas sehingga tidak membuat entri undo kosong. Perintah Susun yang hanya mengubah node tidak aktif untuk seleksi edge saja, dengan fallback `hasSelection` untuk konteks lama. Toolbar mendapat popover "Susun objek" yang memakai id registry yang sama dengan menu; tidak ada tombol baru untuk fitur yang belum ada. Impor `./base.js` di `selection.js` diselaraskan agar test Node ESM dapat mengimpor aksi editor.
+- **Verifikasi:** lint 0 error (1 warning lama `postcss.config.mjs`), build sukses 1 worker, semua test lulus (geometry 17, ascii 2 skenario, f3 55, f4a 56+25, f4b 45, f4b-reconcile 27, f5 36, U1 17+10, U2 19, U3 24, U4 31, F2a 34, F2b 55). Test baru memeriksa enablement registry, batas without-undo, `groupId` di `node.data`, hide/lock, dan round-trip save/load tanpa field top-level baru. Tidak ada verifikasi visual/screenshot/browser; tidak ada klaim responsive, dark/light, atau kontras AA.
+- **Berikutnya:** F1 — interaksi inti; berhenti dan tunggu kata "lanjut".
+
+## F1 / U5 / U6 / U7 / F5 / F6 / F7 — (belum)

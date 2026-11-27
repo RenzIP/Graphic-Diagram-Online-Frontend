@@ -37,7 +37,7 @@ import {
 	ungroupSelected,
 	undo
 } from '../../lib/editor/editorActions.js';
-import { runCommand } from '../../lib/editor/commands.js';
+import { ARRANGE_TOOLBAR_COMMANDS, getCommand, runCommand } from '../../lib/editor/commands.js';
 import { exportDSL, exportJPG, exportJSON, exportPNG, exportSVG, exportWebP } from '../../lib/utils/export.js';
 import { serializeToText } from '../../lib/dsl/serializer.js';
 import { EDGE_TYPES, MAX_ZOOM, NODE_PALETTE } from '../../lib/utils/constants.js';
@@ -265,6 +265,7 @@ export default function Toolbar({
 			canUndo: history.canUndo,
 			canRedo: history.canRedo,
 			hasSelection: selection.nodes.length > 0 || selection.edges.length > 0,
+			canStyleNodes,
 			canAlign,
 			canDistribute,
 			shapePanelOpen,
@@ -401,6 +402,36 @@ export default function Toolbar({
 							) : null}
 						</div>
 						<IconButton title={context.state.waypointMode ? 'Nonaktifkan waypoint' : 'Klik edge untuk menambah waypoint'} onClick={() => fire('view.waypoints')}><Icon path="M6 6h.01M12 12h.01M18 18h.01M6 6l12 12" /></IconButton>
+					</div>
+
+					<span className="editor-tool-divider" aria-hidden="true"></span>
+
+					<div className="editor-control-group">
+						<div className="editor-popover-anchor">
+							<IconButton title="Susun objek" onClick={() => togglePopover('arrange')} disabled={!canStyleNodes}><Icon path="M12 3 3 8l9 5 9-5-9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5" /></IconButton>
+							{openPopover === 'arrange' && canStyleNodes ? (
+								<div className="editor-control-popover editor-arrange-popover" role="group" aria-label="Susun objek">
+									<span className="editor-mini-label">Urutan & transformasi</span>
+									{ARRANGE_TOOLBAR_COMMANDS.map((id) => {
+										const command = getCommand(id);
+										const disabled = !command || !command.enabled(context);
+										return (
+											<button
+												key={id}
+												type="button"
+												className="editor-popover-action"
+												disabled={disabled}
+												aria-disabled={disabled}
+												aria-label={command?.label ?? id}
+												onClick={() => { fire(id); setOpenPopover(null); }}
+											>
+												{command?.label ?? id}
+											</button>
+										);
+									})}
+								</div>
+							) : null}
+						</div>
 					</div>
 
 					<span className="editor-tool-divider" aria-hidden="true"></span>

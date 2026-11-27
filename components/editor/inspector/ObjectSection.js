@@ -43,7 +43,7 @@ export default function ObjectSection({ nodes, singleNode, sharedTop, sharedData
 				<SectionTitle>Grup</SectionTitle>
 				<div className="editor-control-value tabular-nums mt-2" title={displayShared(sharedGroup, 'Tanpa grup')}>{displayShared(sharedGroup, 'Tanpa grup')}</div>
 				<div className="editor-action-grid mt-2">
-					<button type="button" className="editor-secondary-action" disabled={nodes.length < 2} onClick={handleGroup} aria-label="Grupkan node yang dipilih">Grupkan</button>
+					<button type="button" className="editor-secondary-action" disabled={nodes.length < 2 || (Boolean(sharedGroup) && sharedGroup !== MIXED)} onClick={handleGroup} aria-label="Grupkan node yang dipilih">Grupkan</button>
 					<button type="button" className="editor-secondary-action" disabled={!sharedGroup || sharedGroup === MIXED} onClick={handleUngroup} aria-label="Lepaskan grup">Lepaskan grup</button>
 					<button type="button" className="editor-secondary-action" disabled={!sharedGroup || sharedGroup === MIXED} onClick={handleSelectGroup} aria-label="Pilih semua anggota grup">Pilih anggota</button>
 				</div>

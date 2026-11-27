@@ -1,10 +1,9 @@
 'use client';
 
-import { documentStore } from '../../../lib/stores/document.js';
 import { MIXED, normalizeRotation, sharedValue } from '../../../lib/utils/nodeStyle.js';
 import { MiniLabel, SharedNumber, SharedToggle } from './sharedControls.js';
 
-export default function NodeArrangeSection({ nodes, selectedNodeId, sharedTop, sharedVisual, applyNodePatch, handleAlign, handleDistribute, handleStepOrder }) {
+export default function NodeArrangeSection({ nodes, sharedTop, sharedVisual, applyNodePatch, handleAlign, handleDistribute, handleStepOrder, handleMoveOrder, handleFlip, handleHide, handleLock }) {
 	const sharedX = sharedValue(nodes.map((node) => Math.round(node.position.x)));
 	const sharedY = sharedValue(nodes.map((node) => Math.round(node.position.y)));
 	const rotation = sharedVisual('rotation') ?? 0;
@@ -21,8 +20,8 @@ export default function NodeArrangeSection({ nodes, selectedNodeId, sharedTop, s
 				<MiniLabel>Transformasi</MiniLabel>
 				<SharedNumber label="Rotasi" value={rotation} mixed={rotation === MIXED} min={-180} max={180} step={15} onChange={(value) => applyNodePatch({ visual: { rotation: normalizeRotation(value) ?? 0 } })} ariaLabel="Rotasi derajat" />
 				<div className="editor-action-grid mt-2">
-					<button type="button" className="editor-secondary-action" onClick={() => applyNodePatch({ visual: { flipH: sharedVisual('flipH') !== true } })} aria-label="Flip horizontal" aria-pressed={sharedVisual('flipH') === true}>Flip horizontal</button>
-					<button type="button" className="editor-secondary-action" onClick={() => applyNodePatch({ visual: { flipV: sharedVisual('flipV') !== true } })} aria-label="Flip vertikal" aria-pressed={sharedVisual('flipV') === true}>Flip vertikal</button>
+					<button type="button" className="editor-secondary-action" onClick={() => handleFlip('flipH')} aria-label="Flip horizontal" aria-pressed={sharedVisual('flipH') === true}>Flip horizontal</button>
+					<button type="button" className="editor-secondary-action" onClick={() => handleFlip('flipV')} aria-label="Flip vertikal" aria-pressed={sharedVisual('flipV') === true}>Flip vertikal</button>
 				</div>
 			</div>
 			<div className="editor-property-group">
@@ -48,12 +47,12 @@ export default function NodeArrangeSection({ nodes, selectedNodeId, sharedTop, s
 					<button type="button" className="editor-secondary-action" onClick={() => handleStepOrder('down')} aria-label="Turun satu level">Turun satu level</button>
 				</div>
 				<div className="editor-action-grid mt-2">
-					<button className="editor-secondary-action" onClick={() => documentStore.moveNodeOrder(selectedNodeId, 'front')}>Bawa ke depan</button>
-					<button className="editor-secondary-action" onClick={() => documentStore.moveNodeOrder(selectedNodeId, 'back')}>Kirim ke belakang</button>
+					<button className="editor-secondary-action" onClick={() => handleMoveOrder('front')}>Bawa ke depan</button>
+					<button className="editor-secondary-action" onClick={() => handleMoveOrder('back')}>Kirim ke belakang</button>
 				</div>
 			</div>
-			<SharedToggle label="Kunci posisi" checked={sharedTop('locked') === true} mixed={sharedTop('locked') === MIXED} onChange={(value) => applyNodePatch({ top: { locked: value } })} />
-			<SharedToggle label="Sembunyikan" checked={sharedVisual('hidden') === true} mixed={sharedVisual('hidden') === MIXED} onChange={(value) => applyNodePatch({ visual: { hidden: value } })} />
+			<SharedToggle label="Kunci posisi" checked={sharedTop('locked') === true} mixed={sharedTop('locked') === MIXED} onChange={handleLock} />
+			<SharedToggle label="Sembunyikan" checked={sharedVisual('hidden') === true} mixed={sharedVisual('hidden') === MIXED} onChange={handleHide} />
 		</div>
 	);
 }

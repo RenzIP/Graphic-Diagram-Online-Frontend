@@ -4,11 +4,21 @@ import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../../hooks/useStore.js';
 import { getUIPreference, writeUIPreferences } from '../../lib/editor/uiPreferences.js';
 import { buildDefaultStyle, buildPresetUpdates, normalizeDefaultStyle } from '../../lib/editor/stylePresets.js';
+import {
+	alignSelected,
+	distributeSelected,
+	flipSelected,
+	groupSelected,
+	hideSelected,
+	lockSelected,
+	moveSelected,
+	stepSelected,
+	ungroupSelected
+} from '../../lib/editor/editorActions.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { selectionStore } from '../../lib/stores/selection.js';
 import { preferencesStore, DEFAULT_PREFERENCES } from '../../lib/stores/preferences.js';
 import { normalizeEdgeMarker } from '../../lib/utils/constants.js';
-import { alignNodes, distributeNodes } from '../../lib/utils/layout.js';
 import {
 	MIXED,
 	addRecentColor,
@@ -23,7 +33,7 @@ import {
 	sharedValue,
 	supportsNodeCornerRadius
 } from '../../lib/utils/nodeStyle.js';
-import { assignGroup, groupMemberIds } from '../../lib/utils/nodeArrange.js';
+import { groupMemberIds } from '../../lib/utils/nodeArrange.js';
 import CanvasSection from './inspector/CanvasSection.js';
 import EdgeSection from './inspector/EdgeSection.js';
 import NodeArrangeSection from './inspector/NodeArrangeSection.js';
@@ -162,29 +172,39 @@ export default function PropertyPanel() {
 	}
 
 	function handleAlign(type) {
-		const currentNodes = documentStore.get().nodes.filter((node) => selection.nodes.includes(node.id));
-		documentStore.updateNodes(alignNodes(currentNodes, type).map((node) => ({ id: node.id, data: { position: node.position } })));
+		alignSelected(type);
 	}
 
 	function handleDistribute(type) {
-		const currentNodes = documentStore.get().nodes.filter((node) => selection.nodes.includes(node.id));
-		documentStore.updateNodes(distributeNodes(currentNodes, type).map((node) => ({ id: node.id, data: { position: node.position } })));
+		distributeSelected(type);
 	}
 
 	function handleStepOrder(direction) {
-		if (nodes.length === 0) return;
-		documentStore.stepNodeOrder(nodes[0].id, direction);
+		stepSelected(direction);
+	}
+
+	function handleMoveOrder(direction) {
+		moveSelected(direction);
+	}
+
+	function handleFlip(axis) {
+		flipSelected(axis);
+	}
+
+	function handleHide(value) {
+		hideSelected(value);
+	}
+
+	function handleLock(value) {
+		lockSelected(value);
 	}
 
 	function handleGroup() {
-		if (nodes.length < 2) return;
-		documentStore.updateNodes(assignGroup(nodes, crypto.randomUUID()));
+		groupSelected();
 	}
 
 	function handleUngroup() {
-		if (!sharedGroup || sharedGroup === MIXED) return;
-		const grouped = nodes.filter((node) => getNodeGroupId(node) === sharedGroup);
-		documentStore.clearNodeDataFields(grouped.map((node) => node.id), ['groupId']);
+		ungroupSelected();
 	}
 
 	function handleSelectGroup() {
@@ -278,13 +298,16 @@ export default function PropertyPanel() {
 					) : activeTab === 'arrange' ? (
 						<NodeArrangeSection
 							nodes={nodes}
-							selectedNodeId={selection.nodes[0]}
 							sharedTop={sharedTop}
 							sharedVisual={sharedVisual}
 							applyNodePatch={applyNodePatch}
 							handleAlign={handleAlign}
 							handleDistribute={handleDistribute}
 							handleStepOrder={handleStepOrder}
+							handleMoveOrder={handleMoveOrder}
+							handleFlip={handleFlip}
+							handleHide={handleHide}
+							handleLock={handleLock}
 						/>
 					) : (
 						<ObjectSection
