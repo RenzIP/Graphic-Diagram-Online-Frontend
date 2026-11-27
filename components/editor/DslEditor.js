@@ -4,13 +4,15 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { useStore } from '../../hooks/useStore.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { serializeToText } from '../../lib/dsl/serializer.js';
+import { parseDSL } from '../../lib/dsl/parser.js';
 import { mergeDSL, computeSyncStatus } from '../../lib/dsl/merger.js';
+import { isValidDiagramType } from '../../lib/utils/constants.js';
 import { DEFAULT_UI_PREFERENCES, getUIPreference, normalizeDslHeight, writeUIPreferences } from '../../lib/editor/uiPreferences.js';
 
 const SYNC_DEBOUNCE_MS = 400;
 const AUTO_APPLY_DEBOUNCE_MS = 800;
 
-export default function DslEditor({ diagramType = 'flowchart', title = 'Untitled', visible = false, onToggle }) {
+export default function DslEditor({ diagramType = 'flowchart', title = 'Untitled', visible = false, onToggle, onDiagramTypeChange, onTitleChange }) {
 	const document = useStore(documentStore);
 	const [dslText, setDslText] = useState('');
 	const [syncStatus, setSyncStatus] = useState('synced');
@@ -71,15 +73,29 @@ export default function DslEditor({ diagramType = 'flowchart', title = 'Untitled
 
 	function applyDSLInternal(text) {
 		try {
+			const header = text.split(/\r?\n/).map((line) => line.trim()).find((line) => /^@\w+\s+"?[^"]+"?$/.test(line));
+			const hasHeader = Boolean(header);
+			const parsed = hasHeader ? parseDSL(text) : null;
+			if (parsed && !isValidDiagramType(parsed.diagramType)) {
+				throw new Error(`Jenis diagram "${parsed.diagramType}" tidak dikenal`);
+			}
 			const currentState = documentStore.get();
 			const merged = mergeDSL(text, currentState);
 			// replaceDocument (not set) so the DSL result syncs to collaborators:
 			// set() is a raw store write with no broadcast; replaceDocument swaps
 			// state, pushes history, and broadcasts replace_document.
-			documentStore.replaceDocument(merged);
+			// Keep the canvas store shape exactly { nodes, edges }; metadata
+			// travels through the editor state instead of the DSL document body.
+			documentStore.replaceDocument({ nodes: merged.nodes, edges: merged.edges });
+			// Legacy DSL without a header keeps the current metadata; it must
+			// not silently reset an old diagram to flowchart/Untitled.
+			const nextType = hasHeader ? merged.diagramType : diagramType;
+			const nextTitle = hasHeader ? (merged.title || title) : title;
+			if (nextType !== diagramType) onDiagramTypeChange?.(nextType);
+			if (nextTitle !== title) onTitleChange?.(nextTitle);
 			setSyncStatus('synced');
 			setParseError(null);
-			const reSerialized = serializeToText(merged, diagramType, title);
+			const reSerialized = serializeToText(merged, nextType, nextTitle);
 			lastSerializedRef.current = reSerialized;
 		} catch (e) {
 			setSyncStatus('error');

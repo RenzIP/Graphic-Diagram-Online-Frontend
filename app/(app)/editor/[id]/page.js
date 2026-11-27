@@ -38,6 +38,7 @@ import {
 import { DEFAULT_UI_PREFERENCES, readUIPreferences, writeUIPreferences } from '../../../../lib/editor/uiPreferences.js';
 import { arrowStep, FOCUSABLE_BUTTON_SELECTOR, nextArrowIndex } from '../../../../lib/editor/keyboardNav.js';
 import { backupConflictDraft, conflictDetails, isConflictError } from '../../../../lib/utils/concurrency.js';
+import { isValidDiagramType } from '../../../../lib/utils/constants.js';
 
 function isNarrow(maxWidth) {
 	if (typeof window === 'undefined') return false;
@@ -69,10 +70,10 @@ function EditorPageContent() {
 	const savingRef = useRef(false);
 	const conflictRef = useRef(null);
 
-	const saveContext = useRef({ diagramTitle, isApiDocument, isSaving });
+	const saveContext = useRef({ diagramTitle, diagramType, isApiDocument, isSaving });
 	useEffect(() => {
-		saveContext.current = { diagramTitle, isApiDocument, isSaving };
-	}, [diagramTitle, isApiDocument, isSaving]);
+		saveContext.current = { diagramTitle, diagramType, isApiDocument, isSaving };
+	}, [diagramTitle, diagramType, isApiDocument, isSaving]);
 
 	// UI chrome preferences are browser-local only and never enter the document.
 	useEffect(() => {
@@ -137,7 +138,7 @@ function EditorPageContent() {
 		setIsSaving(true);
 		try {
 			const expectedVersion = options.expectedVersion ?? documentStore.getRevision();
-			const response = await documentStore.save(docId, ctx.diagramTitle, expectedVersion);
+			const response = await documentStore.save(docId, ctx.diagramTitle, expectedVersion, ctx.diagramType);
 			// Only a successful conditional write clears the dialog. A stale
 			// rejection must leave the local canvas and its edits untouched.
 			conflictRef.current = null;
@@ -197,6 +198,8 @@ function EditorPageContent() {
 
 		const initLocalDocument = () => {
 			const localKey = `diagram-${id}`;
+			const storedType = localStorage.getItem(`${localKey}-type`);
+			if (isValidDiagramType(storedType)) setDiagramType(storedType);
 			documentStore.setRevision(null);
 			const localData = localStorage.getItem(localKey);
 			if (localData) {
@@ -390,6 +393,16 @@ function EditorPageContent() {
 		if (id) scheduleAutosave(id);
 	}
 
+	// B4: type is top-level metadata. API documents send it with the next PUT;
+	// demo/local documents keep it beside their local canvas, never on a server.
+	function handleDiagramTypeChange(nextType) {
+		if (!isValidDiagramType(nextType) || nextType === diagramType) return;
+		setDiagramType(nextType);
+		if (!isApiDocument && id) localStorage.setItem(`diagram-${id}-type`, nextType);
+		setIsDirty(true);
+		if (id) scheduleAutosave(id);
+	}
+
 	const handleConflictReload = useCallback(async () => {
 		const info = conflictRef.current;
 		if (!info) return;
@@ -430,6 +443,7 @@ function EditorPageContent() {
 				title={diagramTitle}
 				diagramType={diagramType}
 				onTitleChange={handleTitleChange}
+				onDiagramTypeChange={handleDiagramTypeChange}
 				svgRef={svgRef}
 				isDirty={isDirty}
 				isSaving={isSaving}
@@ -478,7 +492,7 @@ function EditorPageContent() {
 							</div>
 						) : null}
 					</div>
-					<DslEditor diagramType={diagramType} title={diagramTitle} visible={uiPrefs.dslPanel} onToggle={() => toggleUI('dslPanel')} />
+					<DslEditor diagramType={diagramType} title={diagramTitle} visible={uiPrefs.dslPanel} onToggle={() => toggleUI('dslPanel')} onDiagramTypeChange={handleDiagramTypeChange} onTitleChange={handleTitleChange} />
 					<StatusBar />
 				</main>
 				{(uiPrefs.formatPanel || mobileDrawer === 'format') ? <PropertyPanel onKeyDown={handlePanelArrowKeys} /> : null}

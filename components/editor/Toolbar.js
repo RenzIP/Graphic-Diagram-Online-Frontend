@@ -97,6 +97,7 @@ export default function Toolbar({
 	title = 'Untitled',
 	diagramType = 'flowchart',
 	onTitleChange,
+	onDiagramTypeChange,
 	svgRef,
 	isDirty = false,
 	isSaving = false,
@@ -331,6 +332,7 @@ export default function Toolbar({
 
 	const actions = {
 		save: handleSave,
+		setDiagramType: (nextType) => onDiagramTypeChange?.(nextType),
 		openVersionHistory: () => onToggleVersionHistory?.(),
 		openImport: () => setShowImportModal(true),
 		openAsciiImport: () => setShowAsciiModal(true),
@@ -415,6 +417,7 @@ export default function Toolbar({
 			canPaste,
 			hasObjects,
 			nodeCount: doc.nodes.length,
+			diagramType,
 			shapePanelOpen,
 			formatPanelOpen,
 			dslPanelOpen,
