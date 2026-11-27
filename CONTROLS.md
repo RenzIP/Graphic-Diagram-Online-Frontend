@@ -1,0 +1,142 @@
+# CONTROLS — Inventaris kontrol editor GradiOl
+
+Dibuat pada P0 dari kode saat ini **dan** perbandingan dengan `git show 39d3f96` (versi sebelum U1). `data-testid` pada kolom pertama adalah **target aditif** yang akan dipasang pada kontrol yang bersangkutan; `aria-label`/`title`/`id` yang sudah ada tidak diganti. Seluruh item memakai command registry `lib/editor/commands.js` bila berasal dari menu, toolbar, palette, atau context menu.
+
+Status:
+- **lolos baseline** = lulus `e2e/control-tour.mjs` pada P0.
+- **gagal baseline** = teramati gagal pada tur browser P0.
+- **teruji sebagian** = ada handler/kode, tetapi efeknya belum diuji per kontrol di browser.
+- **belum teruji** = perlu tur lanjutan.
+- **disabled konteks** = hanya redup bila prasyarat tidak terpenuhi; tooltip wajib menjelaskan alasan.
+- **belum ada** = item matriks Bagian 5 yang belum punya implementasi; harus dibuat atau dihapus dari UI, bukan dipalsukan.
+
+Baseline P0: `node e2e/control-tour.mjs` → **24 lolos, 12 gagal, 2 dilewati**. Rincian mesin: `e2e/tour-results.json`. Gagal: `chrome.user-select`, `overlay.no-issue`, `legacy.zoomPercent`, `header.save-status`, `inspector.no-raw-token`, keenam dropdown menu, dan `console.no-error`. Dilewati: presence (tidak ada kolaborasi aktif) serta label `Email`/`Google atau GitHub` (dokumen demo tidak memuat keduanya).
+
+## 1. Menu bar
+
+| data-testid (target) | Lokasi | Perilaku | Test e2e | Status |
+|---|---|---|---|---|
+| `editor-menu-bar` | `components/editor/MenuBar.js:97` | Bilah menu; tidak boleh memotong dropdown; `user-select:none` | `chrome.user-select`, `menu.*` | **gagal baseline** (dropdown ter-clip, teks masih terseleksi) |
+| `editor-menu-trigger-berkas` s/d `-bantuan` | `MenuBar.js:102-124` | Klik buka/tutup, klik-luar/Esc tutup, hover pindah menu, Arrow/Enter bekerja, `aria-expanded`, `role="menu"` | `menu.Berkas`, `menu.Sunting`, `menu.Lihat`, `menu.Susun`, `menu.Ekstra`, `menu.Bantuan` | **gagal baseline** (hit-test jatuh ke toolbar) |
+
+### 1.1 Item menu dari command registry
+
+Semua item di bawah dirender oleh `MenuBar.js:128-144` dari `COMMANDS`; `data-testid` target = `editor-menu-item-<id>`.
+
+| Grup | Id command (label tampilan) | Perilaku | Test e2e | Status |
+|---|---|---|---|---|
+| Berkas | `file.save` (Simpan, Ctrl+S), `file.versionHistory`, `file.import`, `file.importAscii`, `file.importForeign`, `file.export`, `file.exportSelection`, `file.print`, `file.templates`, `file.dashboard` | Simpan, buka panel/modal, cetak via `window.print()`, kembali ke dashboard | `menu.Berkas` + tur per item P2/P11 | teruji sebagian |
+| Sunting | `edit.undo`, `edit.redo`, `edit.delete`, `edit.duplicate`, `edit.cut`, `edit.copy`, `edit.paste`, `edit.selectAll`, `edit.find`, `edit.selectSameType`, `edit.editText`, `edit.editLink` | Aksi edit; redup bila riwayat/seleksi/clipboard tidak memenuhi | `menu.Sunting` + tur per item P2/P11 | teruji sebagian |
+| Lihat | `view.shapePanel`, `view.formatPanel`, `view.dslPanel`, `view.grid`, `view.snap`, `view.layers`, `view.waypoints`, `view.minimap`, `view.zoomIn`, `view.zoomOut`, `view.zoomReset`, `view.zoomFit`, `view.zoomFitSelection`, `view.toggleToolbar`, `view.fullscreen`, `view.theme`, `view.presentation` | Toggle panel/grid/snap/lapisan/minimap/presentasi/tema; zoom nyata | `menu.Lihat`, `legacy.zoomPercent`, `header.*` | teruji sebagian |
+| Susun | `arrange.front`, `arrange.back`, `arrange.stepUp`, `arrange.stepDown`, `arrange.rotate`, `arrange.flipH`, `arrange.flipV`, `arrange.group`, `arrange.ungroup`, `arrange.hide`, `arrange.unhide`, `arrange.lock`, `arrange.unlock`, `arrange.alignLeft`, `arrange.alignCenter`, `arrange.alignRight`, `arrange.alignTop`, `arrange.alignMiddle`, `arrange.alignBottom`, `arrange.distributeH`, `arrange.distributeV`, `arrange.autoLayout` | Z-order, rotasi, flip, grup, sembunyi, kunci, 6 arah rata, 2 distribusi, auto-layout; redup bila seleksi < 2/< 3 | `menu.Susun`, `legacy.align*` | teruji sebagian |
+| Ekstra | `extra.editDsl`, `extra.commandPalette`, `extra.settings` | Buka DSL, palette, toggle autosave. `Pengaturan editor` yang benar-benar membuka dialog belum ada | `menu.Ekstra` | **belum ada** (dialog pengaturan, P2) |
+| Bantuan | `help.shortcuts` | Buka sheet pintasan | `menu.Bantuan` | teruji sebagian |
+
+### 1.2 Item matriks yang belum ada di registry
+
+| data-testid (target) | Perilaku yang diminta | Status |
+|---|---|---|
+| `editor-menu-item-file.rename` | Ganti nama dokumen dari menu (sekarang hanya tombol judul di header) | **belum ada**, P2 |
+| `editor-menu-item-file.duplicateDocument` | Duplikat dokumen menjadi dokumen baru | **belum ada**, P2 |
+| `editor-menu-item-edit.selectNodes`, `.selectEdges`, `.clearSelection` | Pilih node/edge/batal pilih eksplisit | **belum ada**, P2 |
+| `editor-menu-item-edit.copyStyle`, `.pasteStyle`, `.editTooltip`, `.editProperties` | Salin/tempel gaya dan fokus field dari menu Sunting | **belum ada**, P2 |
+| `editor-menu-item-view.smartGuides`, `.statusBar` | Toggle panduan pintar dan status bar | **belum ada**, P2 |
+| `editor-menu-item-arrange.rotate90Left`, `.rotate90Right` | Putar 90 derajat dua arah | **belum ada**, P2 |
+| `editor-menu-item-extra.templates` | Galeri template dari menu Ekstra | **belum ada**, P2 |
+| `editor-menu-item-help.quickGuide`, `.about` | Panduan singkat dan info versi | **belum ada**, P2 |
+
+## 2. Header dan toolbar
+
+Sumber: `components/editor/Toolbar.js:411-631`. `IconButton` (:70-82) sudah memberi `title` dan `aria-label` yang sama.
+
+| data-testid (target) | Lokasi | Perilaku | Test e2e | Status |
+|---|---|---|---|---|
+| `editor-header-back` | `Toolbar.js:411` | Kembali ke dashboard | tur header P2 | teruji sebagian |
+| `editor-header-breadcrumb`, `editor-header-type-chip` | `Toolbar.js:414,422` | Tampilan breadcrumb dan chip tipe (bukan tombol) | tur header P2 | read-only |
+| `editor-header-title` | `Toolbar.js:417-421` | Klik → input → Enter/blur menyimpan judul | tur header P2 | teruji sebagian |
+| `editor-save-state` | `Toolbar.js:423-433` | Klik saat dirty = simpan; teks mengikuti state nyata | `header.save-status` | **lolos baseline** |
+| `editor-connection-status`, `editor-presence` | `Toolbar.js:441-442`; `components/collaboration/*` | Hanya tampil saat koneksi/presence nyata | `header.presence` | dilewati (tanpa kolaborasi; tidak boleh dipalsukan) |
+| `editor-export-button`, `editor-save-button` | `Toolbar.js:443-447` | Buka modal ekspor; simpan manual | tur header P2 | teruji sebagian |
+| `editor-toolbar-insert`, `editor-quick-shape-{type}` | `Toolbar.js:456-468` | Popover sisip + 4 bentuk cepat | tur toolbar P2 | teruji sebagian |
+| `editor-toolbar-shape-panel`, `editor-toolbar-format-panel`, `editor-toolbar-layers-panel` | `Toolbar.js:470,626-629` | Toggle panel kiri/kanan/lapisan | tur toolbar P2 | teruji sebagian |
+| `editor-toolbar-command-palette` | `Toolbar.js:471` | Buka command palette | tur toolbar P2 | teruji sebagian |
+| `editor-toolbar-undo`, `editor-toolbar-redo` | `Toolbar.js:472-473` | Undo/redo; disabled saat riwayat kosong | `legacy.undo`, `legacy.redo` | **lolos baseline** |
+| `editor-toolbar-duplicate`, `editor-toolbar-delete`, `editor-toolbar-cut`, `editor-toolbar-copy`, `editor-toolbar-paste`, `editor-toolbar-select-all` | `Toolbar.js:474-479` | Aksi edit dengan disabled konteks | tur toolbar P2 | teruji sebagian |
+| `editor-toolbar-node-style`, `editor-node-fill-{id}`, `editor-node-stroke-{id}`, `editor-toolbar-shadow` | `Toolbar.js:486-503` | Popover warna isi/garis + bayangan | tur toolbar P2 | teruji sebagian |
+| `editor-toolbar-edge-style`, `editor-edge-stroke-{id}`, `editor-edge-type-select`, `editor-edge-reset-route` | `Toolbar.js:506-524` | Warna/jenis edge, hapus waypoint | tur toolbar P2 | teruji sebagian |
+| `editor-toolbar-waypoint-mode` | `Toolbar.js:526` | Aktifkan klik edge untuk waypoint | tur toolbar P2 | teruji sebagian |
+| `editor-toolbar-arrange`, `editor-arrange-popover-{id}` | `Toolbar.js:533-555` | Popover 12 perintah susun | tur toolbar P2 | teruji sebagian |
+| `editor-toolbar-align-{left,center,right,top,middle,bottom}` | `Toolbar.js:562-567` | Rata 6 arah; disabled bila < 2 node | `legacy.alignLeft`, `legacy.alignCenter`, `legacy.alignRight` | **lolos baseline** |
+| `editor-toolbar-distribute-{h,v}`, `editor-toolbar-auto-layout`, `editor-toolbar-layout-type` | `Toolbar.js:573-585` | Distribusi dan auto-layout TB/LR/tree/radial/circular/tidy | tur toolbar P2 | teruji sebagian |
+| `editor-toolbar-zoom-out`, `editor-toolbar-zoom-in`, `editor-toolbar-zoom-input`, `editor-zoom-preset-{value}`, `editor-toolbar-zoom-presets`, `editor-toolbar-zoom-fit` | `Toolbar.js:591-616` | Zoom ±, input persen, preset 50/75/100/125/150/200, Fit. Tombol persen lama (klik = 100%) belum ada | `legacy.zoomOut`, `legacy.zoomIn`, `legacy.zoomPercent` | **gagal baseline** pada `legacy.zoomPercent` |
+| `editor-toolbar-templates`, `editor-toolbar-import-ascii`, `editor-toolbar-import`, `editor-toolbar-version-history` | `Toolbar.js:622-625` | Buka galeri/import/riwayat | tur toolbar P2 | teruji sebagian |
+| `editor-toolbar-fullscreen`, `editor-toolbar-toggle` | `Toolbar.js:630-631` | Fullscreen dan lipat toolbar | tur toolbar P2 | teruji sebagian |
+| `editor-toolbar-theme` | `commands.js:122` (`view.theme`) | Tombol terang/gelap: belum ada di header/toolbar; aksinya sudah nyata di menu Lihat | tur toolbar P3 | **belum ada** (tombol), P3 |
+
+### 2.1 Pemetaan kontrol lama K3 → lokasi baru
+
+| Kontrol sebelum U1 (`39d3f96`) | Lokasi sekarang | Status |
+|---|---|---|
+| `Back to Dashboard` | `editor-header-back` | ada, label di-Indonesia |
+| input judul + status simpan | `editor-header-title` + `editor-save-state` | ada |
+| `Undo`, `Redo` | `editor-toolbar-undo`, `editor-toolbar-redo` | ada |
+| 6 tombol `Align` | `editor-toolbar-align-*` | ada |
+| 2 tombol `Distribute` | `editor-toolbar-distribute-*` | ada |
+| select + tombol auto layout | `editor-toolbar-layout-type`, `editor-toolbar-auto-layout` | ada |
+| `Zoom Out`, tombol persen (klik = 100%), `Zoom In` | `editor-toolbar-zoom-out`, `editor-toolbar-zoom-input`, `editor-toolbar-zoom-in` | **tombol persen hilang**; P3 |
+| indikator koneksi + avatar presence | `editor-connection-status`, `editor-presence` | ada, hanya dengan data nyata |
+| template, ASCII, import, riwayat versi | toolbar kanan | ada |
+| ekspor/simpan | `editor-export-button`, `editor-save-button` | ada |
+| Ctrl+Z/Y/S/Delete | `page.js:243-255,301-304` | ada |
+| Ctrl+D (DSL lama) → sekarang duplikat; DSL = Ctrl+Shift+D | `commands.js:163-165` | ada dengan makna baru |
+| `Open DSL Editor` | `editor-dsl-open-trigger` | ada |
+| Minimap selalu tampil → `uiPrefs.minimap` | menu Lihat | ada (masih read-only) |
+| tema | menu Lihat | aksi ada, tombol toolbar belum ada |
+
+## 3. Sidebar kiri
+
+| data-testid (target) | Lokasi | Perilaku | Test e2e | Status |
+|---|---|---|---|---|
+| `editor-shape-panel` | `Sidebar.js:343` | Container panel bentuk | `sidebar.non-empty-library` | **lolos baseline** |
+| `editor-shape-search` | `Sidebar.js:350` | Cari bentuk; shortcut `/` | tur sidebar P2 | teruji sebagian |
+| `editor-scratchpad-capture`, `editor-scratchpad-item-{n}`, `editor-scratchpad-remove-{n}` | `ShapeScratchpad.js:10-34` | Tambah/pakai/hapus salinan node | tur sidebar P2 | teruji sebagian |
+| `editor-recent-clear`, `editor-shape-recent-{type}`, `editor-shape-favorite-{type}` | `Sidebar.js:361-384` | Recent/favorit lokal | tur sidebar P2 | teruji sebagian |
+| `editor-shape-category-{key}` | `Sidebar.js:390-447` | Accordion 12 kategori + Alat + Dalam diagram ini; jumlah header = item tampil | `sidebar.category.*` | **lolos baseline** (perbaikan T1 sudah di working tree; akan dikomit di P1) |
+| `editor-shape-{type}` | `Sidebar.js:181-191` | Klik menaruh shape di tengah viewport; drag ke kanvas | `sidebar.category.*` | teruji sebagian |
+| `editor-shapes-more`, `editor-library-toggle-{key}`, `editor-modal-close` | `Sidebar.js:449-463`, `ui/Modal.js:35` | Dialog pustaka tambahan dan pilihan kategori | tur sidebar P2 | teruji sebagian |
+
+## 4. Inspector
+
+| data-testid (target) | Lokasi | Perilaku | Test e2e | Status |
+|---|---|---|---|---|
+| `editor-format-panel`, `editor-node-tab-{style,text,arrange,object}` | `PropertyPanel.js:263-275` | Panel dan tab; `role="tablist"` | tur inspector P2 | teruji sebagian |
+| `editor-fold-toggle-{id}` | `CollapsibleSection.js:6` | Lipat/buka Isi, Garis, Efek, Properti kustom | tur inspector P2 | teruji sebagian |
+| `editor-style-preset-{id}`, `editor-style-preset-page-{n}`, `editor-style-copy`, `editor-style-paste`, `editor-node-style-default` | `NodeStyleSection.js:67-101,168` | Preset berhalaman, salin/tempel gaya, gaya default lokal | tur inspector P2 | teruji sebagian |
+| `editor-node-fill-*`, `editor-node-stroke-*`, `editor-node-gradient*`, `editor-node-{opacity,corner-radius,shadow*}`, `editor-node-perimeter` | `NodeStyleSection.js:101-159` | Setiap field mengubah kanvas, tersimpan, bisa di-undo | tur inspector P2/P5 | teruji sebagian |
+| `editor-node-{label,font-family,font-size,text-color,text-bold,text-italic,text-underline,text-strike,text-align,text-valign,text-wrap,line-height,letter-spacing,label-position,text-background}` | `NodeTextSection.js:27-60` | Field teks node | tur inspector P2/P5 | teruji sebagian |
+| `editor-node-{position-x,position-y,width,height,rotation,flip-h,flip-v,align-*,distribute-*,step-up,step-down,front,back,lock,hidden}` | `NodeArrangeSection.js:14-55` | Geometri, rotasi, flip, z-order, kunci, sembunyi | tur inspector P2/P4 | teruji sebagian |
+| `editor-object-{link,tooltip,notes,group,ungroup,select-group,custom-prop-*}` | `ObjectSection.js:28-69` | Properti objek dan properti kustom | tur inspector P2 | teruji sebagian |
+| `editor-edge-{label,label-color,label-font-size,type,corner-radius,curvature,label-offset,source-handle,target-handle,marker-*,marker-size,stroke-*,opacity,waypoint-*,animated,reset-route}` | `EdgeSection.js:39-98` | Field edge lengkap; waypoint dan label offset nyata | tur inspector P2/P5 | teruji sebagian |
+| `editor-canvas-{grid-visible,grid-size,snap,background,background-reset,diagram-theme}` | `CanvasSection.js:34-47` | Preferensi kanvas; nilai tersimpan tetap token bila bawaan, tampilan di-resolve | `inspector.no-raw-token` | **gagal baseline** pada warna latar |
+| `editor-canvas-node-count`, `editor-canvas-edge-count`, `editor-object-id`, `editor-object-type`, `editor-object-group-value` | `CanvasSection.js:22,26`; `ObjectSection.js:28-44` | Statistik/identitas, read-only | tur inspector P2 | read-only |
+
+## 5. Kanvas, context menu, modal, dan shortcut
+
+| data-testid (target) | Lokasi | Perilaku | Test e2e | Status |
+|---|---|---|---|---|
+| `editor-canvas` | `Canvas.js:308` | `role="application"`; seleksi, marquee, drag, pan, zoom ke kursor, drop shape | tur kanvas P2/P4 | teruji sebagian |
+| `editor-node-{id}`, `editor-node-resize-{handle}`, `editor-node-quick-arrow-{dir}`, `editor-node-rotate`, `editor-node-connect-{handle}` | `NodeItem.js:301-419` | Seleksi, resize, panah hover, rotasi, koneksi nyata | tur kanvas P2/P4 | teruji sebagian |
+| `editor-edge-{id}`, `editor-edge-reconnect-*`, `editor-edge-label-input-*`, `editor-edge-waypoint-drag-{n}`, `editor-edge-label-drag`, `editor-edge-canvas-reset-route` | `BaseEdge.js`, `EdgeHandleRenderer.js` | Seleksi edge, reconnect, label, waypoint, reset rute | tur kanvas P2/P5 | teruji sebagian |
+| `editor-minimap` | `Minimap.js:55-93` | Minimap masih tampilan saja; klik/drag viewport belum ada | tur kanvas P2 | **belum ada** (interaktif), P2/P6 |
+| `editor-context-menu` + `editor-context-{target}-{command-id}` | `ContextMenu.js:28-50`, `commands.js:73-77` | Klik kanan node/edge/kanvas; semua item memakai command registry | tur context menu P2 | teruji sebagian |
+| `editor-export-format-{format}` | `Toolbar.js:639-657` | PNG/JPG/WebP/SVG/JSON/DSL; PDF lewat cetak, belum ada unduh PDF langsung | tur ekspor P2/P7 | teruji sebagian |
+| `editor-export-copy-image`, `editor-export-format-pdf` | `lib/utils/export.js` | Salin sebagai gambar dan unduh PDF | tur ekspor P7 | **belum ada**, P7 |
+| `editor-import-file`, `editor-import-pick`, `editor-ascii-input`, `editor-ascii-import`, `editor-foreign-format`, `editor-foreign-text`, `editor-foreign-apply` | modal impor | JSON/DSL/ASCII/Mermaid/.drawio | tur impor P2/P7 | teruji sebagian |
+| `editor-template-{id}`, `editor-history-restore-{version}`, `editor-find-*`, `editor-palette-*`, `editor-shortcut-sheet`, `editor-dsl-*`, `editor-layers-*`, `editor-status-bar`, `editor-canvas-retry` | modul dengan nama sesuai testid | Galeri, riwayat, cari, palette, cheat sheet, dock DSL, lapisan, status, retry | tur modal P2/P7/P9 | teruji sebagian |
+| `editor-shortcut-{palette,help,dsl,find,duplicate,nudge,nudge10,edit-text,cycle,cancel,undo,redo,save,select-all,cut,copy,paste,zoom-reset,delete,shape-search,space-pan,wheel,middle-pan}` | `commands.js:160-170`, `page.js`, `Canvas.js`, `Sidebar.js` | Shortcut mengarah ke aksi nyata, tidak ada tombol palsu | tur shortcut P2/P11 | teruji sebagian |
+
+## 6. Langkah berikutnya
+
+1. P1: perbaiki K1–K7; pasang `data-testid` di rerender yang disentuh.
+2. P2: tutup item `belum ada` pada matriks Bagian 5 dan perluas tur kontrol sampai setiap baris memiliki hasil.
+3. P11: seluruh baris harus berstatus **berfungsi** dan lulus e2e sebelum dinyatakan selesai.

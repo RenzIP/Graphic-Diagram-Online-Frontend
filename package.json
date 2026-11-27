@@ -7,7 +7,10 @@
 		"dev": "next dev",
 		"build": "next build",
 		"start": "next start",
-		"lint": "eslint ."
+		"lint": "eslint .",
+		"test:unit": "node --test test/*.mjs",
+		"test:e2e": "node e2e/control-tour.mjs",
+		"test:all": "node e2e/run-all.mjs"
 	},
 	"dependencies": {
 		"@supabase/ssr": "^0.8.0",
@@ -24,6 +27,7 @@
 		"@tailwindcss/postcss": "^4.1.18",
 		"eslint": "^9.39.2",
 		"eslint-config-next": "^16.0.0",
+		"playwright-core": "^1.65.1",
 		"postcss": "^8.5.6"
 	}
 }

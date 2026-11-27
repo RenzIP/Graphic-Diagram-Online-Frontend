@@ -184,3 +184,75 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 - **Regresi:** test F7 baru 63/63 memeriksa scheduler, beban 300 node, cache rute/label, snap/align/distribute, semua `AUTO_LAYOUT_TYPES`, routing, round-trip DSL dengan `perimeter`/`visual.rotation`/waypoint, audit registry/shortcut/`aria-label`, status overlay, undo/redo, serta batas `replaceRemote` yang tidak menulis history.
 - **Verifikasi:** lint 0 error (1 warning lama `postcss.config.mjs`), build sukses 1 worker, semua `test/*.mjs` lulus, termasuk F7 63/63, F6 41/41, F5 36/36 + 31/31, U7 34/34, U6 36/36, U5 28/28, F1 52/52, F4b 27/27 + 45/45, F3 55/55, F4a 56+25, F2a 34/34, F2b 55/55, U1–U4 lulus. `git diff --check` tidak menemukan whitespace error (hanya peringatan konversi LF→CRLF). Tidak ada backend/API/route/env/auth/dependency baru; test lama tidak diubah; tidak ada field dokumen/top-level baru. Tidak ada verifikasi visual/browser/screenshot dan tidak ada klaim responsive 375/768/1024/1440, dark/light, atau kontras AA.
 - **Berikutnya:** urutan U0 → U1 → U2 → U3 → U4 → CHECKPOINT A → F2a → F2b → CHECKPOINT B → F4b → F1 → U5 → U6 → U7 → CHECKPOINT C → F5 → F6 → F7 selesai. Berhenti dan tunggu kata "lanjut" bila ada pekerjaan lanjutan.
+
+## T0 — Diagnosis enam regresi browser (tahap diagnosis, belum ada perbaikan aplikasi)
+
+- **Metode:** dokumen aturan dibaca ulang; `git status --short` bersih dan `git log --oneline -20` diverifikasi di HEAD `44d7ed5`. Uji browser sungguhan dijalankan memakai `playwright-core` yang dipasang sebagai devDependency dan Microsoft Edge yang sudah terpasang (`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`), tanpa mengunduh browser. Rute `/editor/demo` terbuka lewat `middleware.js` sehingga tidak ada login/kata sandi yang diminta atau disimpan. Probe DOM, klik menu, dan `elementFromPoint` dijalankan dari `e2e/` pada viewport 1440x900; tidak ada screenshot yang diambil.
+- **Batas jujur:** temuan user dianggap nyata dan memang tervalidasi di browser. Item yang belum diuji setelah perbaikan akan diberi catatan `"belum teruji di browser"` di commit T terkait.
+
+### Akar 1 — Kategori sidebar berisi angka tetapi kosong (T1)
+
+- `components/editor/Sidebar.js:221` memakai `matchesShapeQuery` sebagai filter grid pada `:430`. `lib/editor/shapeLibrary.js:29` mengembalikan `false` untuk `needle === ''`, sehingga query kosong menyaring semua shape. Header pada `:423` sengaja memakai panjang registri tanpa filter, jadi angka 25/30/40 tetap tampil.
+- Browser: kategori "Dasar 25" dan "Flowchart 25" memiliki `aria-expanded="true"`, grid `display:grid`, tetapi `renderedButtons: 0`. "Dalam diagram ini 3" normal karena jalur berbeda.
+- Regresi masuk di `436dfaa` (F2b). Test lama hanya menguji `filterShapeCategories` dengan matcher stub (`test/test-u3-shape-library.mjs:42-44`) dan `matchesShapeQuery` dengan needle non-kosong (`test/test-f2b-shape-library.mjs:117-128`), sehingga tidak pernah menguji grid saat query kosong.
+- Arah perbaikan: pakai selector daftar `filterShapesByQuery` (sudah benar di `shapeLibrary.js:36-40`) untuk item dan jumlah, biarkan predikat `matchesShapeQuery` tidak diubah.
+
+### Akar 2 — Menu tidak bisa dibuka (T2)
+
+- `app/globals.css:2016` memberi `.editor-menu-bar` `overflow-x:auto`; CSS memaksa `overflow-y:auto`, sehingga bar setinggi 27 px menjadi scroll container yang memotong `.editor-menu-dropdown` (`position:absolute`, `top:calc(100% + 0.375rem)`, `z-index:60`) pada `:2048-2061`.
+- Browser: klik "Berkas" mengubah `aria-expanded` menjadi `true` dan dropdown ada di DOM dengan 9 item, tetapi `elementFromPoint` di tengah item pertama jatuh ke `.editor-control-group` baris kedua, bukan ke item menu. Ini membuktikan clipping, bukan handler mati.
+- Sekunder: `components/editor/MenuBar.js:108-114` menolak klik bila semua command tersaring oleh `enabled(context)`, sehingga "Sunting" dan "Susun" tampak mati pada dokumen tanpa seleksi.
+- Test lama hanya membaca source sebagai teks (`test/test-f7-polish.mjs:36-39`); tidak ada uji DOM/hit-test.
+- Arah perbaikan: hilangkan clipping pada bilah menu (atau portal dropdown) dan jangan samakan grup dengan nol item aktif sebagai tombol mati.
+
+### Akar 3 — Kontrol header lama hilang (T3)
+
+- Perbandingan `git show 39d3f96:components/editor/Toolbar.js` dengan HEAD: undo/redo, rata kiri/tengah/kanan, zoom masuk/keluar, dan ikon import masih ada, tetapi dipindahkan U1 ke baris alat kedua (`components/editor/Toolbar.js:472-473`, `:562-567`, `:591-616`, `:622-625`). Satu-satunya kontrol lama yang benar-benar hilang adalah tombol persentase zoom yang bisa diklik untuk reset 100%; sekarang menjadi input `.editor-zoom-input` bernilai `100` tanpa tanda `%` (`:593-600`) plus chevron preset (`:614`).
+- Tema terang/gelap tidak pernah berupa tombol header lama; `handleTheme` (`:257`) hanya terpasang sebagai command `view.themeToggle` (`:322`) dan muncul di menu Lihat. Jika ingin tombol header, itu harus tombol nyata ke command yang sudah ada, bukan UI palsu.
+- Avatar "N daring" dan status "Tersimpan" bergantung state: `components/collaboration/PresenceBar.js:9` return null bila tidak ada kolaborator, dan `Toolbar.js:402-405` hanya menampilkan "Tersimpan" setelah `lastSavedAt`. Demo tanpa kolaborasi dan belum disimpan karena itu menampilkan "Belum disimpan" serta tanpa avatar. Ini bukan regresi dan tidak boleh dipalsukan.
+- Arah perbaikan: kembalikan tombol persentase zoom yang benar-benar menyetel 100%, pastikan kontrol lama tetap dapat ditemukan/dijangkau pada layout baru, dan biarkan status/presence mengikuti state nyata.
+
+### Akar 4 — Inspector Kanvas menampilkan `var(--canvas)` mentah (T4)
+
+- `components/editor/inspector/CanvasSection.js:45` mengirim string literal `var(--canvas)` sebagai nilai field saat preferensi kosong. `components/editor/inspector/sharedControls.js:162-183` (`ColorField`) meneruskannya ke `normalizeColor` (`lib/utils/nodeStyle.js:147-152`) yang hanya menerima hex, sehingga swatch jatuh ke `#ffffff` sementara text input menampilkan token mentah. Tidak ada resolver CSS var di jalur inspector. Pola sama ada di `EdgeSection.js:41` (`var(--text-muted)`).
+- Browser demo tidak membuka panel Format secara default, jadi gejala ini diverifikasi lewat rantai kode dan nilai preferensi `canvasBackground: ''` (`lib/stores/preferences.js:13`), bukan lewatcreenshot.
+- Arah perbaikan: pisahkan nilai tersimpan dari tampilan, resolusi warna token setelah mount, dan kembalikan preferensi ke `''` saat "bawaan tema" dipilih.
+
+### Akar 5 — Label "Email" menimpa "Google atau GitHub" (T5)
+
+- `lib/utils/labelLayout.js:50-51` membuat kandidat geser hanya `{ x, y }`; `toBox` (`:12-24`) memakai `width || 0`/`height || 0`, jadi kotak kandidat berukuran 0x0. `placed.push(chosenBox)` (`:60`) juga menyimpan titik, bukan rectangle. Collision pass membandingkan titik center, bukan ukuran label.
+- Simulasi sesuai diagram user (edge dari node `user` sama, `step`, `sourceHandle:'left'`, `labelOffset:0.3`): "Email" lebar 44.5 dan "Google atau GitHub" lebar 129 berada di y sama dengan jarak center 38.7 px, sehingga rectangle akhir bertumpang tindih.
+- Pendukung: offset 22 px lebih kecil dari `height 20 + padding 4 = 24`, sehingga assertion `>= 20` di `test/test-f3-edges.mjs:95` mengunci hasil yang masih bertabrakan; fallback `:57-58` menyimpan kandidat terakhir yang tetap tabrakan; ukuran layout `EdgeRenderer.js:36-37` berbeda dari render `BaseEdge.js:47-51` saat `labelFontSize` diubah; `EdgeHandleRenderer.js:180-189` masih memakai `labelPoint` mentah. Wiring layout sudah benar (`EdgeRenderer.js:47,60` → `BaseEdge.js:22`), jadi bukan bug pemanggilan.
+- Arah perbaikan: kandidat membawa ukuran penuh, offset mengikuti padding, fallback tidak memilih kandidat yang tabrakan, dan satu fungsi ukuran label dipakai layout serta render.
+
+### Akar 6 — Overlay Next.js "1 Issue" (T6)
+
+- Console browser menunjukkan hydration mismatch: server merender `<rect width="1200" height="700">`, client merender `900`/`740` pada viewport 1440x900.
+- Sumbernya `components/canvas/Minimap.js:46-47`: `viewportWidth`/`viewportHeight` bercabang pada `typeof window` saat render. Cabang server dan client berbeda nilai, thus React menandai satu issue di dev overlay. Tidak ada `pageerror` lain.
+- Arah perbaikan: nilai SSR deterministik dan ukuran viewport diambil setelah mount lewat effect/state lokal, tanpa field dokumen baru.
+
+### Catatan lingkungan uji
+
+- `playwright-core` ditambahkan hanya sebagai devDependency; skrip di `e2e/` tidak diimpor aplikasi dan tidak masuk bundle. Tidak ada dependency lain, tidak ada browser yang diunduh, tidak ada kredensial yang disimpan.
+- Belum ada perbaikan kode aplikasi, test lama, atau field dokumen yang diubah pada T0. Berikutnya: T1 dengan satu commit, lalu berhenti dan laporkan.
+
+---
+
+## P0 — Persiapan, inventaris, dan infrastruktur uji (selesai)
+
+- **Commit:** P0 (hash dicatat pada entri lanjutan setelah commit; mengikuti pola commit dokumentasi terpisah yang sudah dipakai sebelumnya). Branch tetap `editor-upgrade`.
+- **Hash awal:** `44d7ed5`. `git status` sebelum P0 memuat diagnosis T0, perbaikan T1 partial, `playwright-core`, dan skrip diagnosis; semuanya dipertahankan, tidak dibuang.
+- **File diubah:** `CONTROLS.md` (baru), `RUNBOOK.md` (baru), `.env.e2e.example` (baru), `.gitignore`, `package.json`, `package-lock.json`, `e2e/env.mjs`, `e2e/control-tour.mjs`, `e2e/run-all.mjs`, `e2e/tour-results.json` dan output diagnosis sebelumnya, `PROGRESS.md`; backend: `BACKEND-CHANGES.md` (baru), `cmd/e2eseed/main.go` (baru), `cmd/e2eseed/main_test.go` (baru), `.env.example` (hanya nama variabel baru). Perbaikan T1 pada `Sidebar.js`, `shapeLibrary.js`, dan `test/test-t1-sidebar-selection.mjs` **sengaja tidak dikomit di P0** dan akan masuk P1/K1.
+- **Inventaris:** `CONTROLS.md` memuat menu + seluruh id command registry, header/toolbar, sidebar, inspector, kanvas, context menu, modal, shortcut, dan tabel pemetaan kontrol lama sebelum U1. Item yang belum ada diberi status jujur `belum ada`, bukan tombol palsu.
+- **Infra e2e:** `playwright-core` memakai Microsoft Edge terpasang lewat `executablePath`, fallback `channel: 'msedge'`/`chrome`; tidak ada browser yang diunduh. Konfigurasi lewat `.env.e2e` yang git-ignored; `.env.e2e.example` tidak memuat kata sandi. Semua artefak uji berada di `e2e/` di luar bundle.
+- **Seed uji:** `go run ./cmd/e2eseed` membuat akun tetap `gradiol_e2e`, workspace, membership, project, dan dokumen contoh berisi dua edge berlabel dari node sumber yang sama. UUID tetap + `ON CONFLICT DO NOTHING`; idempoten dan tidak mengubah baris lama. Kata sandi uji hanya dibaca dari `E2E_SEED_PASSWORD`. Seed **belum dijalankan** terhadap database.
+- **Backend:** B0 selesai dan ditulis di `BACKEND-CHANGES.md` sebelum perubahan kode. Tidak ada endpoint/field/migrasi/auth/RBAC lama yang diubah. **Belum ada migrasi yang diterapkan**, sehingga gerbang backup `pg_dump` belum dipicu. Docker tidak tersedia di mesin ini (`docker` tidak dikenal): `docker compose up`, koneksi frontend-ke-backend, dan seed terhadap DB berjalan dinyatakan **belum teruji**.
+- **Baseline browser nyata:** `node e2e/control-tour.mjs` pada Edge dan `http://localhost:3000/editor/demo` menghasilkan **24 lolos, 12 gagal, 2 dilewati**. Gagal: `chrome.user-select`, `overlay.no-issue`, `legacy.zoomPercent`, `header.save-status`, `inspector.no-raw-token`, `menu.Berkas`, `menu.Sunting`, `menu.Lihat`, `menu.Susun`, `menu.Ekstra`, `menu.Bantuan`, `console.no-error` (hydration mismatch Minimap). Dilewati: presence (tanpa kolaborasi aktif) dan pasangan label `Email`/`Google atau GitHub` (tidak ada di dokumen demo). Rincian: `e2e/tour-results.json`. Ini baseline yang diharapkan merah; perbaikannya masuk P1.
+- **Gerbang:** `npm run lint` → 0 error, 1 warning lama `postcss.config.mjs`; `npm run build` → sukses (Next 16.2.9, Turbopack, 7 workers, 12 halaman statis); `npm run test:unit` → 24 file, 24/24 lulus (termasuk test T1 baru setelah perbaikan assertion selector); `go test ./...` → lulus termasuk 3 test `cmd/e2eseed`; `go build ./cmd/e2eseed` → lulus. `npm run test:all` tersedia dan menjalankan unit + tur browser tanpa `&&` shell.
+- **Cara uji manual 3-5 langkah:**
+  1. Jalankan `npm run dev`, buka `http://localhost:3000/editor/demo` di Edge/Chrome, tekan `/` dan pastikan pencarian bentuk fokus.
+  2. Buka tiap kategori sidebar; pastikan jumlah pada header sama dengan jumlah tombol bentuk yang tampil dan klik satu bentuk menambah node.
+  3. Klik enam label menu; semua dropdown harus terbuka dan item pertama benar-benar bisa diklik (tidak terpotong toolbar).
+  4. Buka panel Format → Kanvas; warna latar harus menampilkan warna hasil resolve, bukan `var(--canvas)`.
+  5. Tekan `F12` dan lihat Console; tidak boleh ada error hydration dari kode kita.
+- **Langkah berikutnya:** P1/K1 — komit perbaikan K1 yang sudah ada di working tree, lalu lanjut K2–K7 dengan satu commit per sub-tugas; berhenti setelah P2 selesai.

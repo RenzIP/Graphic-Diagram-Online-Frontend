@@ -1,0 +1,650 @@
+﻿{
+  "menus": [
+    {
+      "menuLabel": "Berkas",
+      "expanded": "true",
+      "dropdowns": [
+        {
+          "rect": {
+            "x": 452,
+            "y": 42,
+            "w": 208,
+            "h": 280
+          },
+          "zIndex": "60",
+          "position": "absolute",
+          "pointerEvents": "auto",
+          "items": [
+            "SimpanCtrl+S",
+            "Riwayat versi",
+            "Impor JSON / DSL",
+            "Impor ASCII",
+            "Impor Mermaid / .drawio",
+            "Ekspor DSL / JSON / gambar",
+            "Cetak / Simpan sebagai PDF",
+            "Template",
+            "Kembali ke Dashboard"
+          ]
+        }
+      ]
+    },
+    {
+      "menuLabel": "Sunting",
+      "expanded": "true",
+      "dropdowns": [
+        {
+          "rect": {
+            "x": 509,
+            "y": 42,
+            "w": 208,
+            "h": 70
+          },
+          "zIndex": "60",
+          "position": "absolute",
+          "pointerEvents": "auto",
+          "items": [
+            "Pilih semuaCtrl+A",
+            "CariCtrl+F"
+          ]
+        }
+      ]
+    },
+    {
+      "menuLabel": "Lihat",
+      "expanded": "true",
+      "dropdowns": [
+        {
+          "rect": {
+            "x": 570,
+            "y": 42,
+            "w": 208,
+            "h": 448
+          },
+          "zIndex": "60",
+          "position": "absolute",
+          "pointerEvents": "auto",
+          "items": [
+            "Panel Bentuk",
+            "Panel Format",
+            "Panel DSL",
+            "Grid",
+            "Snap ke grid",
+            "Panel Lapisan",
+            "Klik edge untuk menambah waypoint",
+            "Minimap",
+            "Zoom masuk",
+            "Zoom keluar",
+            "Zoom 100%Ctrl+0",
+            "Fit ke konten",
+            "Tampilkan / sembunyikan bilah alat",
+            "Layar penuh",
+            "Tema terang / gelap",
+            "Mode presentasi"
+          ]
+        }
+      ]
+    },
+    {
+      "menuLabel": "Susun",
+      "expanded": "true",
+      "dropdowns": [
+        {
+          "rect": {
+            "x": 615,
+            "y": 42,
+            "w": 208,
+            "h": 40
+          },
+          "zIndex": "60",
+          "position": "absolute",
+          "pointerEvents": "auto",
+          "items": [
+            "Tata letak otomatis"
+          ]
+        }
+      ]
+    },
+    {
+      "menuLabel": "Ekstra",
+      "expanded": "true",
+      "dropdowns": [
+        {
+          "rect": {
+            "x": 669,
+            "y": 42,
+            "w": 208,
+            "h": 100
+          },
+          "zIndex": "60",
+          "position": "absolute",
+          "pointerEvents": "auto",
+          "items": [
+            "Edit DSLCtrl+Shift+D",
+            "Command paletteCtrl+K",
+            "Autosave"
+          ]
+        }
+      ]
+    },
+    {
+      "menuLabel": "Bantuan",
+      "expanded": "true",
+      "dropdowns": [
+        {
+          "rect": {
+            "x": 722,
+            "y": 42,
+            "w": 208,
+            "h": 40
+          },
+          "zIndex": "60",
+          "position": "absolute",
+          "pointerEvents": "auto",
+          "items": [
+            "Pintasan keyboard?"
+          ]
+        }
+      ]
+    }
+  ],
+  "rest": {
+    "topButtons": [
+      {
+        "label": "Untitled Diagram",
+        "cls": "editor-title-button",
+        "rect": {
+          "x": 137,
+          "y": 7,
+          "w": 130,
+          "h": 31
+        }
+      },
+      {
+        "label": "Belum disimpan",
+        "cls": "editor-save-state is-dirty",
+        "rect": {
+          "x": 357,
+          "y": 14,
+          "w": 82,
+          "h": 17
+        }
+      },
+      {
+        "label": "Berkas",
+        "cls": "editor-menu-trigger ",
+        "rect": {
+          "x": 452,
+          "y": 10,
+          "w": 55,
+          "h": 26
+        }
+      },
+      {
+        "label": "Sunting",
+        "cls": "editor-menu-trigger ",
+        "rect": {
+          "x": 509,
+          "y": 10,
+          "w": 59,
+          "h": 26
+        }
+      },
+      {
+        "label": "Lihat",
+        "cls": "editor-menu-trigger ",
+        "rect": {
+          "x": 570,
+          "y": 10,
+          "w": 43,
+          "h": 26
+        }
+      },
+      {
+        "label": "Susun",
+        "cls": "editor-menu-trigger ",
+        "rect": {
+          "x": 615,
+          "y": 10,
+          "w": 51,
+          "h": 26
+        }
+      },
+      {
+        "label": "Ekstra",
+        "cls": "editor-menu-trigger ",
+        "rect": {
+          "x": 669,
+          "y": 10,
+          "w": 51,
+          "h": 26
+        }
+      },
+      {
+        "label": "Bantuan",
+        "cls": "editor-menu-trigger is-open",
+        "rect": {
+          "x": 722,
+          "y": 10,
+          "w": 63,
+          "h": 26
+        }
+      },
+      {
+        "label": "Pintasan keyboard?",
+        "cls": "editor-menu-item",
+        "rect": {
+          "x": 727,
+          "y": 47,
+          "w": 198,
+          "h": 30
+        }
+      },
+      {
+        "label": "Ekspor",
+        "cls": "inline-flex items-center justify-center gap-2 font-medium transition-[background-color,border-color,color,opacity] duration-150 ease-[cubic-bezier(0.2,0,0,1)] disabled:pointer-events-none disabled:opacity-50 border border-[var(--border-strong)] bg-transparent text-[var(--text)] hover:bg-[var(--surface-hover)] h-8 rounded-[6px] px-3 text-xs editor-export-button",
+        "rect": {
+          "x": 797,
+          "y": 6,
+          "w": 90,
+          "h": 32
+        }
+      },
+      {
+        "label": "Simpan",
+        "cls": "inline-flex items-center justify-center gap-2 font-medium transition-[background-color,border-color,color,opacity] duration-150 ease-[cubic-bezier(0.2,0,0,1)] disabled:pointer-events-none disabled:opacity-50 border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] hover:bg-[var(--text)] hover:border-[var(--text)] hover:text-[var(--canvas)] h-8 rounded-[6px] px-3 text-xs ",
+        "rect": {
+          "x": 896,
+          "y": 6,
+          "w": 69,
+          "h": 32
+        }
+      },
+      {
+        "label": "Sisip bentuk",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 19,
+          "y": 33,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Panel Bentuk",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 51,
+          "y": 33,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Command palette (Ctrl+K)",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 83,
+          "y": 33,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Undo (Ctrl+Z)",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 115,
+          "y": 33,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Redo (Ctrl+Shift+Z)",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 147,
+          "y": 33,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Duplikat (Ctrl+D)",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 179,
+          "y": 33,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Hapus (Delete)",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 211,
+          "y": 33,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Potong (Ctrl+X)",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 243,
+          "y": 33,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Salin (Ctrl+C)",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 275,
+          "y": 33,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Tempel (Ctrl+V)",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 307,
+          "y": 33,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Pilih semua (Ctrl+A)",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 19,
+          "y": 65,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Warna isi & garis",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 359,
+          "y": 33,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Gaya sambungan",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 391,
+          "y": 33,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Klik edge untuk menambah waypoint",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 359,
+          "y": 65,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Susun objek",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 466,
+          "y": 49,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Rata kiri",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 517,
+          "y": 33,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Rata tengah",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 549,
+          "y": 33,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Rata kanan",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 581,
+          "y": 33,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Rata atas",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 613,
+          "y": 33,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Rata tengah vertikal",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 645,
+          "y": 33,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Rata bawah",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 517,
+          "y": 65,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Distribusi horizontal",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 711,
+          "y": 33,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Distribusi vertikal",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 711,
+          "y": 65,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Terapkan tata letak otomatis",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 788,
+          "y": 33,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Zoom Out",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 983,
+          "y": 31,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Preset zoom",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 1075,
+          "y": 31,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Zoom In",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 1107,
+          "y": 31,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Fit ke konten",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 983,
+          "y": 66,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Galeri Template",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 1172,
+          "y": 49,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Import ASCII Diagram",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 1206,
+          "y": 49,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Import Diagram",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 1240,
+          "y": 49,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Version History",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 1274,
+          "y": 49,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Panel Format",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 1308,
+          "y": 49,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Panel Lapisan",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 1342,
+          "y": 49,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Layar penuh",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 1376,
+          "y": 49,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "label": "Sembunyikan bilah alat",
+        "cls": "editor-icon-button ",
+        "rect": {
+          "x": 1410,
+          "y": 49,
+          "w": 32,
+          "h": 32
+        }
+      }
+    ],
+    "varTexts": [],
+    "labelCount": 2,
+    "labels": [
+      {
+        "text": "No",
+        "rect": {
+          "x": 788,
+          "y": 392,
+          "w": 15,
+          "h": 14
+        }
+      },
+      {
+        "text": "Yes",
+        "rect": {
+          "x": 698,
+          "y": 460,
+          "w": 19,
+          "h": 14
+        }
+      }
+    ],
+    "overlaps": [],
+    "localStorageKeys": [
+      "diagram-demo"
+    ]
+  }
+}

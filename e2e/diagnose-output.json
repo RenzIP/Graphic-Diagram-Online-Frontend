@@ -1,0 +1,309 @@
+﻿{
+  "report": {
+    "url": "http://localhost:3000/editor/demo",
+    "title": "GraDiOl",
+    "menuBarRect": {
+      "x": 452,
+      "y": 9,
+      "w": 333,
+      "h": 27
+    },
+    "menuBarStyle": {
+      "pointerEvents": "auto",
+      "zIndex": "auto",
+      "position": "static",
+      "userSelect": "auto"
+    },
+    "triggers": [
+      {
+        "label": "Berkas",
+        "rect": {
+          "x": 452,
+          "y": 10,
+          "w": 55,
+          "h": 26
+        },
+        "style": {
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "userSelect": "auto",
+          "display": "inline-block",
+          "visibility": "visible"
+        },
+        "expanded": "false",
+        "disabled": null
+      },
+      {
+        "label": "Sunting",
+        "rect": {
+          "x": 509,
+          "y": 10,
+          "w": 59,
+          "h": 26
+        },
+        "style": {
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "userSelect": "auto",
+          "display": "inline-block",
+          "visibility": "visible"
+        },
+        "expanded": "false",
+        "disabled": null
+      },
+      {
+        "label": "Lihat",
+        "rect": {
+          "x": 570,
+          "y": 10,
+          "w": 43,
+          "h": 26
+        },
+        "style": {
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "userSelect": "auto",
+          "display": "inline-block",
+          "visibility": "visible"
+        },
+        "expanded": "false",
+        "disabled": null
+      },
+      {
+        "label": "Susun",
+        "rect": {
+          "x": 615,
+          "y": 10,
+          "w": 51,
+          "h": 26
+        },
+        "style": {
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "userSelect": "auto",
+          "display": "inline-block",
+          "visibility": "visible"
+        },
+        "expanded": "false",
+        "disabled": null
+      },
+      {
+        "label": "Ekstra",
+        "rect": {
+          "x": 669,
+          "y": 10,
+          "w": 51,
+          "h": 26
+        },
+        "style": {
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "userSelect": "auto",
+          "display": "inline-block",
+          "visibility": "visible"
+        },
+        "expanded": "false",
+        "disabled": null
+      },
+      {
+        "label": "Bantuan",
+        "rect": {
+          "x": 722,
+          "y": 10,
+          "w": 63,
+          "h": 26
+        },
+        "style": {
+          "pointerEvents": "auto",
+          "zIndex": "auto",
+          "userSelect": "auto",
+          "display": "inline-block",
+          "visibility": "visible"
+        },
+        "expanded": "false",
+        "disabled": null
+      }
+    ],
+    "categories": [
+      {
+        "label": "Dalam diagram ini 3",
+        "expanded": "true",
+        "countLabel": "3",
+        "renderedButtons": 3,
+        "gridRect": {
+          "x": 0,
+          "y": 300,
+          "w": 231,
+          "h": 84
+        },
+        "gridStyle": {
+          "display": "grid",
+          "height": "84px",
+          "maxHeight": "none",
+          "overflow": "visible",
+          "visibility": "visible",
+          "opacity": "1"
+        },
+        "firstButtonRect": {
+          "x": 10,
+          "y": 310,
+          "w": 68,
+          "h": 64
+        }
+      },
+      {
+        "label": "Alat",
+        "expanded": "false",
+        "countLabel": "",
+        "renderedButtons": 0,
+        "gridRect": null,
+        "gridStyle": null,
+        "firstButtonRect": null
+      },
+      {
+        "label": "Dasar 25",
+        "expanded": "true",
+        "countLabel": "25",
+        "renderedButtons": 0,
+        "gridRect": {
+          "x": 0,
+          "y": 458,
+          "w": 231,
+          "h": 20
+        },
+        "gridStyle": {
+          "display": "grid",
+          "height": "20px",
+          "maxHeight": "none",
+          "overflow": "visible",
+          "visibility": "visible",
+          "opacity": "1"
+        },
+        "firstButtonRect": null
+      },
+      {
+        "label": "Flowchart 25",
+        "expanded": "true",
+        "countLabel": "25",
+        "renderedButtons": 0,
+        "gridRect": {
+          "x": 0,
+          "y": 515,
+          "w": 231,
+          "h": 20
+        },
+        "gridStyle": {
+          "display": "grid",
+          "height": "20px",
+          "maxHeight": "none",
+          "overflow": "visible",
+          "visibility": "visible",
+          "opacity": "1"
+        },
+        "firstButtonRect": null
+      },
+      {
+        "label": "Konektor 15",
+        "expanded": "false",
+        "countLabel": "15",
+        "renderedButtons": 0,
+        "gridRect": null,
+        "gridStyle": null,
+        "firstButtonRect": null
+      },
+      {
+        "label": "UML / Class / Sequence 30",
+        "expanded": "false",
+        "countLabel": "30",
+        "renderedButtons": 0,
+        "gridRect": null,
+        "gridStyle": null,
+        "firstButtonRect": null
+      },
+      {
+        "label": "Entity Relation 10",
+        "expanded": "false",
+        "countLabel": "10",
+        "renderedButtons": 0,
+        "gridRect": null,
+        "gridStyle": null,
+        "firstButtonRect": null
+      },
+      {
+        "label": "BPMN 2.0 40",
+        "expanded": "false",
+        "countLabel": "40",
+        "renderedButtons": 0,
+        "gridRect": null,
+        "gridStyle": null,
+        "firstButtonRect": null
+      },
+      {
+        "label": "Cloud / Jaringan 30",
+        "expanded": "false",
+        "countLabel": "30",
+        "renderedButtons": 0,
+        "gridRect": null,
+        "gridStyle": null,
+        "firstButtonRect": null
+      },
+      {
+        "label": "Wireframe / Mockup 27",
+        "expanded": "false",
+        "countLabel": "27",
+        "renderedButtons": 0,
+        "gridRect": null,
+        "gridStyle": null,
+        "firstButtonRect": null
+      },
+      {
+        "label": "Organisasi 6",
+        "expanded": "false",
+        "countLabel": "6",
+        "renderedButtons": 0,
+        "gridRect": null,
+        "gridStyle": null,
+        "firstButtonRect": null
+      },
+      {
+        "label": "Mind map 7",
+        "expanded": "false",
+        "countLabel": "7",
+        "renderedButtons": 0,
+        "gridRect": null,
+        "gridStyle": null,
+        "firstButtonRect": null
+      },
+      {
+        "label": "Catatan tempel 6",
+        "expanded": "false",
+        "countLabel": "6",
+        "renderedButtons": 0,
+        "gridRect": null,
+        "gridStyle": null,
+        "firstButtonRect": null
+      }
+    ],
+    "headerButtons": [],
+    "colorInputs": [
+      {
+        "value": "#ffffff",
+        "label": "Pemilih warna Warna latar kanvas",
+        "rect": {
+          "x": 1176,
+          "y": 554,
+          "w": 20,
+          "h": 20
+        }
+      }
+    ],
+    "edgeLabels": [],
+    "nextIssueText": "1/1Next.js 16.2.9 (stale)TurbopackConsole ErrorA tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:- A server/client branch `if (typeof window !== 'undefined')`. - Variable input such as `Date.now()` or `Math.random()` which changes each time it's called. - Date formatting in a user's locale which doesn't match the server. - External changing data without sending a snapshot of it along with the HTML. - Invalid HTML tag nesting. It can also happen if the client has a browser extension installed which messes with the HTML before React loaded.See more info here: https://nextjs.org/docs/messages/react-hydration-error+ Client- Server ... <SegmentViewNode type=\"page\" pagePath=\"(app)/edit...\"> <SegmentTrieNode> <ClientPageRoot Component={function EditorPage} serverProvidedParams={{...}}> <EditorPage params={Promise} searchParams={Promise}> <Suspense fallback={null}> <EditorPageContent> <div className={\"editor-r...\"} data-mobile-drawer={undefined}> <Toolbar> <div className=\"editor-mai...\"> <EditorSidebar> <main className=\"editor-can...\"> <div className=\"editor-can...\"> <Canvas> <CanvasStatusOverlay> <FloatingToolbar> <LayersPanel> <Minimap> <div className=\"editor-min...\"> <svg viewBox=\"20 20 300 616\" className=\"h-full w-full\" preserveAspectRatio=\"xMidYMid meet\"> <path> <path> <rect> <rect> <rect> <rect> <rect x={0} y={0} + width={900} - width=\"1200\" + height={740} - height=\"700\" rx=\"1\" fill=\"none\" stroke=\"var(--accent)\" strokeWidth=\"1\" vectorEffect=\"non-scaling-stroke\" > ... ... ... ... Call Stack 21Show 1 ignore-listed frame(s)createConsoleErrorfile:///D:/Document%2014%20september/xampp%2014%20sep/Gradiol%20Frontend/Graphic-Diagram-Online-Frontend/.next/dev/static/chunks/node_modules_next_dist_1ybzpk2._.js (2379:71)handleConsoleErrorfile:///D:/Document%2014%20september/xampp%2014%20sep/Gradiol%20Frontend/Graphic-Diagram-Online-Frontend/.next/dev/stati"
+  },
+  "consoleMessages": [
+    "info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold",
+    "log: [HMR] connected",
+    "error: A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:\n\n- A server/client branch `if (typeof window !== 'undefined')`.\n- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.\n- Date formatting in a user's locale which doesn't match the server.\n- External changing data without sending a snapshot of it along with the HTML.\n- Invalid HTML tag nesting.\n\nIt can also happen if the client has a browser extension installed which messes with the HTML before React loaded.\n\n%s%s https://react.dev/link/hydration-mismatch \n\n  ...\n    <SegmentViewNode type=\"page\" pagePath=\"(app)/edit...\">\n      <SegmentTrieNode>\n      <ClientPageRoot Component={function EditorPage} serverProvidedParams={{...}}>\n        <EditorPage params={Promise} searchParams={Promise}>\n          <Suspense fallback={null}>\n            <EditorPageContent>\n              <div className={\"editor-r...\"} data-mobile-drawer={undefined}>\n                <Toolbar>\n                <div className=\"editor-mai...\">\n                  <EditorSidebar>\n                  <main className=\"editor-can...\">\n                    <div className=\"editor-can...\">\n                      <Canvas>\n                      <CanvasStatusOverlay>\n                      <FloatingToolbar>\n                      <LayersPanel>\n                      <Minimap>\n                        <div className=\"editor-min...\">\n                          <svg viewBox=\"20 20 300 616\" className=\"h-full w-full\" preserveAspectRatio=\"xMidYMid meet\">\n                            <path>\n                            <path>\n                            <rect>\n                            <rect>\n                            <rect>\n                            <rect>\n                            <rect\n                              x={0}\n                              y={0}\n+                             width={900}\n-                             width=\"1200\"\n+                             height={740}\n-                             height=\"700\"\n                              rx=\"1\"\n                              fill=\"none\"\n                              stroke=\"var(--accent)\"\n                              strokeWidth=\"1\"\n                              vectorEffect=\"non-scaling-stroke\"\n                            >\n                      ...\n                    ...\n                  ...\n    ...\n"
+  ],
+  "pageErrors": []
+}

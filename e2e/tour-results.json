@@ -1,0 +1,203 @@
+{
+  "url": "http://localhost:3000/editor/demo",
+  "total": 38,
+  "passed": 24,
+  "failed": 12,
+  "skipped": 2,
+  "checks": [
+    {
+      "id": "chrome.user-select",
+      "status": "fail",
+      "detail": "menu=auto, header=auto"
+    },
+    {
+      "id": "overlay.no-issue",
+      "status": "fail",
+      "detail": "Issue"
+    },
+    {
+      "id": "sidebar.non-empty-library",
+      "status": "pass",
+      "detail": "categories=13"
+    },
+    {
+      "id": "sidebar.category.Dalam diagram ini 3",
+      "status": "pass",
+      "detail": "header=3, rendered=3, expanded=true"
+    },
+    {
+      "id": "sidebar.category.Alat",
+      "status": "pass",
+      "detail": "header=0, rendered=1, expanded=true"
+    },
+    {
+      "id": "sidebar.category.Dasar 25",
+      "status": "pass",
+      "detail": "header=25, rendered=25, expanded=true"
+    },
+    {
+      "id": "sidebar.category.Flowchart 25",
+      "status": "pass",
+      "detail": "header=25, rendered=25, expanded=true"
+    },
+    {
+      "id": "sidebar.category.Konektor 15",
+      "status": "pass",
+      "detail": "header=15, rendered=15, expanded=true"
+    },
+    {
+      "id": "sidebar.category.UML / Class / Sequence 30",
+      "status": "pass",
+      "detail": "header=30, rendered=30, expanded=true"
+    },
+    {
+      "id": "sidebar.category.Entity Relation 10",
+      "status": "pass",
+      "detail": "header=10, rendered=10, expanded=true"
+    },
+    {
+      "id": "sidebar.category.BPMN 2.0 40",
+      "status": "pass",
+      "detail": "header=40, rendered=40, expanded=true"
+    },
+    {
+      "id": "sidebar.category.Cloud / Jaringan 30",
+      "status": "pass",
+      "detail": "header=30, rendered=30, expanded=true"
+    },
+    {
+      "id": "sidebar.category.Wireframe / Mockup 27",
+      "status": "pass",
+      "detail": "header=27, rendered=27, expanded=true"
+    },
+    {
+      "id": "sidebar.category.Organisasi 6",
+      "status": "pass",
+      "detail": "header=6, rendered=6, expanded=true"
+    },
+    {
+      "id": "sidebar.category.Mind map 7",
+      "status": "pass",
+      "detail": "header=7, rendered=7, expanded=true"
+    },
+    {
+      "id": "sidebar.category.Catatan tempel 6",
+      "status": "pass",
+      "detail": "header=6, rendered=6, expanded=true"
+    },
+    {
+      "id": "legacy.undo",
+      "status": "pass",
+      "detail": "Undo (Ctrl+Z)"
+    },
+    {
+      "id": "legacy.redo",
+      "status": "pass",
+      "detail": "Redo (Ctrl+Shift+Z)"
+    },
+    {
+      "id": "legacy.alignLeft",
+      "status": "pass",
+      "detail": "Rata kiri"
+    },
+    {
+      "id": "legacy.alignCenter",
+      "status": "pass",
+      "detail": "Rata tengah"
+    },
+    {
+      "id": "legacy.alignRight",
+      "status": "pass",
+      "detail": "Rata kanan"
+    },
+    {
+      "id": "legacy.zoomOut",
+      "status": "pass",
+      "detail": "Zoom Out"
+    },
+    {
+      "id": "legacy.zoomIn",
+      "status": "pass",
+      "detail": "Zoom In"
+    },
+    {
+      "id": "legacy.zoomPercent",
+      "status": "fail",
+      "detail": "not found"
+    },
+    {
+      "id": "legacy.import",
+      "status": "pass",
+      "detail": "Import Diagram"
+    },
+    {
+      "id": "legacy.formatPanel",
+      "status": "pass",
+      "detail": "Panel Format"
+    },
+    {
+      "id": "header.presence",
+      "status": "skip",
+      "detail": "no active collaboration in this document; showing avatars would be fake"
+    },
+    {
+      "id": "header.save-status",
+      "status": "fail",
+      "detail": "no status text"
+    },
+    {
+      "id": "inspector.no-raw-token",
+      "status": "fail",
+      "detail": "Hex Warna latar kanvas:var(--canvas)"
+    },
+    {
+      "id": "labels.no-overlap",
+      "status": "skip",
+      "detail": "one or both labels are absent from the current document"
+    },
+    {
+      "id": "menu.Berkas",
+      "status": "fail",
+      "detail": "open=true, hit=false, items=9, role=menu"
+    },
+    {
+      "id": "menu.Sunting",
+      "status": "fail",
+      "detail": "open=true, hit=false, items=2, role=menu"
+    },
+    {
+      "id": "menu.Lihat",
+      "status": "fail",
+      "detail": "open=true, hit=false, items=16, role=menu"
+    },
+    {
+      "id": "menu.Susun",
+      "status": "fail",
+      "detail": "open=true, hit=false, items=1, role=menu"
+    },
+    {
+      "id": "menu.Ekstra",
+      "status": "fail",
+      "detail": "open=true, hit=false, items=3, role=menu"
+    },
+    {
+      "id": "menu.Bantuan",
+      "status": "fail",
+      "detail": "open=true, hit=false, items=1, role=menu"
+    },
+    {
+      "id": "console.no-pageerror",
+      "status": "pass",
+      "detail": "none"
+    },
+    {
+      "id": "console.no-error",
+      "status": "fail",
+      "detail": "A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:\n\n- A server/client branch `if (typeof window !== 'undefined')`.\n- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.\n- Date formatting in a user's locale which doesn't match the server.\n- External changing data without sending a snapshot of it along with the HTML.\n- Invalid HTML tag nesting.\n\nIt can also happen if the client has a browser extension installed which messes with the HTML before React loaded.\n\n%s%s https://react.dev/link/hydration-mismatch \n\n  ...\n    <SegmentViewNode type=\"page\" pagePath=\"(app)/edit...\">\n      <SegmentTrieNode>\n      <ClientPageRoot Component={function EditorPage} serverProvidedParams={{...}}>\n        <EditorPage params={Promise} searchParams={Promise}>\n          <Suspense fallback={null}>\n            <EditorPageContent>\n              <div className={\"editor-r...\"} data-mobile-drawer={undefined}>\n                <Toolbar>\n                <div className=\"editor-mai...\">\n                  <EditorSidebar>\n                  <main className=\"editor-can...\">\n                    <div className=\"editor-can...\">\n                      <Canvas>\n                      <CanvasStatusOverlay>\n                      <FloatingToolbar>\n                      <LayersPanel>\n                      <Minimap>\n                        <div className=\"editor-min...\">\n                          <svg viewBox=\"20 20 300 616\" className=\"h-full w-full\" preserveAspectRatio=\"xMidYMid meet\">\n                            <path>\n                            <path>\n                            <rect>\n                            <rect>\n                            <rect>\n                            <rect>\n                            <rect\n                              x={0}\n                              y={0}\n+                             width={900}\n-                             width=\"1200\"\n+                             height={740}\n-                             height=\"700\"\n                              rx=\"1\"\n                              fill=\"none\"\n                              stroke=\"var(--accent)\"\n                              strokeWidth=\"1\"\n                              vectorEffect=\"non-scaling-stroke\"\n                            >\n                      ...\n                    ...\n                  ...\n    ...\n"
+    }
+  ],
+  "consoleErrors": [
+    "A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:\n\n- A server/client branch `if (typeof window !== 'undefined')`.\n- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.\n- Date formatting in a user's locale which doesn't match the server.\n- External changing data without sending a snapshot of it along with the HTML.\n- Invalid HTML tag nesting.\n\nIt can also happen if the client has a browser extension installed which messes with the HTML before React loaded.\n\n%s%s https://react.dev/link/hydration-mismatch \n\n  ...\n    <SegmentViewNode type=\"page\" pagePath=\"(app)/edit...\">\n      <SegmentTrieNode>\n      <ClientPageRoot Component={function EditorPage} serverProvidedParams={{...}}>\n        <EditorPage params={Promise} searchParams={Promise}>\n          <Suspense fallback={null}>\n            <EditorPageContent>\n              <div className={\"editor-r...\"} data-mobile-drawer={undefined}>\n                <Toolbar>\n                <div className=\"editor-mai...\">\n                  <EditorSidebar>\n                  <main className=\"editor-can...\">\n                    <div className=\"editor-can...\">\n                      <Canvas>\n                      <CanvasStatusOverlay>\n                      <FloatingToolbar>\n                      <LayersPanel>\n                      <Minimap>\n                        <div className=\"editor-min...\">\n                          <svg viewBox=\"20 20 300 616\" className=\"h-full w-full\" preserveAspectRatio=\"xMidYMid meet\">\n                            <path>\n                            <path>\n                            <rect>\n                            <rect>\n                            <rect>\n                            <rect>\n                            <rect\n                              x={0}\n                              y={0}\n+                             width={900}\n-                             width=\"1200\"\n+                             height={740}\n-                             height=\"700\"\n                              rx=\"1\"\n                              fill=\"none\"\n                              stroke=\"var(--accent)\"\n                              strokeWidth=\"1\"\n                              vectorEffect=\"non-scaling-stroke\"\n                            >\n                      ...\n                    ...\n                  ...\n    ...\n"
+  ],
+  "pageErrors": []
+}

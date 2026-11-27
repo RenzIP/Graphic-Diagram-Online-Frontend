@@ -1,0 +1,55 @@
+﻿{
+  "barOverflow": {
+    "x": "auto",
+    "y": "auto",
+    "clip": "none"
+  },
+  "barRect": {
+    "x": 452,
+    "y": 9,
+    "w": 333,
+    "h": 27
+  },
+  "dropdownRect": {
+    "x": 452,
+    "y": 42,
+    "w": 208,
+    "h": 280
+  },
+  "itemRect": {
+    "x": 457,
+    "y": 47,
+    "w": 198,
+    "h": 30
+  },
+  "hitAtItemCenter": {
+    "tag": "DIV",
+    "cls": "editor-control-group",
+    "text": ""
+  },
+  "hitAtDropdownBottom": {
+    "tag": "rect",
+    "cls": {},
+    "text": ""
+  },
+  "hitAtBar": {
+    "tag": "BUTTON",
+    "cls": "editor-menu-trigger is-open",
+    "text": "Berkas"
+  },
+  "zoomInput": [
+    {
+      "type": "text",
+      "value": "100",
+      "aria": "Tingkat zoom",
+      "cls": "editor-zoom-input tabular-nums",
+      "rect": {
+        "x": 1015,
+        "y": 34,
+        "w": 60,
+        "h": 32
+      }
+    }
+  ],
+  "presenceTexts": []
+}
