@@ -329,7 +329,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## P1/K5 — Tabrakan label edge dari satu sumber (selesai)
 
-- **Commit:** K5 (hash dicatat pada commit dokumentasi lanjutan).
+- **Commit:** `c373796`.
 - **File diubah:** `lib/utils/labelLayout.js`, `lib/utils/edgeLabelSize.js` (baru), `components/edges/EdgeRenderer.js`, `components/edges/BaseEdge.js`, `test/test-k5-label-collision.mjs` (baru), `e2e/k5-label-overlap.mjs` (baru), `e2e/k5-results.json` (baru), `PROGRESS.md`.
 - **Akar masalah:** kandidat pergeseran label memakai kotak 0×0 karena `toBox(candidate)` tidak membawa `width`/`height`, sementara offset tetap 22 px lebih kecil dari tinggi label + padding (24 px), dan fallback menyimpan kandidat terakhir yang tetap bertabrakan. Layout mengira lebar `length * 6.5 + 12`, sedangkan SVG merender `length * fontSize * 0.6 + 12`; keduanya bisa berbeda saat `labelFontSize` diubah.
 - **Perbaikan:** candidate box sekarang memakai ukuran label penuh; jarak langkah dihitung dari `height + 2 * padding` sehingga satu langkah benar-benar bebas tabrakan; bila semua kandidat terhalang node, dipilih kotak dengan total overlap terkecil, bukan kandidat terakhir. Ukuran label dipindahkan ke `getEdgeLabelSize` dan dipakai bersama oleh pas collision (`EdgeRenderer`) dan render SVG (`BaseEdge`). Fungsi tetap murni: tidak menulis balik ke dokumen, cache memoization tidak berubah.
