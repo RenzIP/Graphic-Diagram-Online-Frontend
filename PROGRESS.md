@@ -665,4 +665,22 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   5. Bagian 6 kini memuat item P7 dengan ringkasan capaian dan langkah berikutnya P8–P12.
 - **Langkah berikutnya:** P8 sesuai `gradiol-final-completion.md` — baca spesifikasi P8 dan kerjakan sub-tugas pertama dengan satu commit per sub-tugas, gerbang penuh, dan `PROGRESS.md` yang diperbarui.
 
+---
+
+## P8/B0 — Audit backend dan rencana aditif (selesai)
+
+- **Commit:** backend `c08c5a8` (`docs(backend): refresh B0 audit and additive B1-B5 plan`); hash commit dokumentasi frontend ini dicatat setelah commit. B0 awal sudah ada di backend `b36c23e` → `286a10e` → `8898ad0`; tinjauan ulang ini memperbaiki dua referensi lama dan menambah celah yang baru terpetakan.
+- **File diubah:** backend `BACKEND-CHANGES.md`; frontend `PROGRESS.md`. **Tidak ada kode backend, skema, endpoint, auth, RBAC, atau migrasi yang diubah.**
+- **Akar masalah:** rencana B0 lama memuat dua kekeliruan (`join_room_room state`, referensi `app/app.go:48-51`) dan belum merangkum celah nyata yang ditemukan audit mendalam: `VersionHistory.js` salah membaca envelope API yang sudah unwrapped dan mengabaikan `view`; PUT membuang field top-level tak dikenal; `join_room` dibalas error oleh WS; tidak ada tipe wire `move_node_order`; tidak ada `If-Match`/ETag; dan snapshot versi mengambil keadaan setelah penimpaan.
+- **Perbaikan:** `BACKEND-CHANGES.md` kini memuat peta rute + middleware, skema `documents`/`document_versions`, perilaku `JSONB` dan `UpdateDocumentReq`, semantik versi/restore, protokol WS + reconnect, auth/RBAC, jalur PUT frontend, tabel celah BLOCKED F0, dan rencana konkret B1–B5 dengan dampak/test/rollback. B3 dikunci **memakai kolom `version` yang sudah ada** agar tidak perlu migrasi; B6/B7 ditunda; komentar/unggah gambar/template per-user tidak dikerjakan. Gerbang backup `pg_dump` tetap tercantum dan **belum dipicu**.
+- **Gerbang:** `go test ./...` → lulus (3 test lama, tidak ada test baru pada tinjauan ini); `go build ./...` → lulus; `npm run lint` → 0 error, 1 warning lama; `npm run build` → sukses; `node --test test/*.mjs` → 47 file lulus; `E2E_STRICT=1` dan `E2E_BACKEND=1 node e2e/run-all.mjs` → seluruh browser test lulus, `backend-real` 12/0; `go test ./...` backend → lulus. Tidak ada perubahan skema; `pg_dump` belum diperlukan.
+- **Cara uji manual 3-5 langkah:**
+  1. Buka `BACKEND-CHANGES.md` dan cocokkan tabel rute dengan `router/router.go:26-99`; semua method/path dan middleware tercantum.
+  2. Periksa Bagian 1.3–1.6: perilaku PUT, versi, WS, dan `VersionHistory.js` sesuai kode yang terbaca, bukan dugaan.
+  3. Di Bagian 4, setiap fase B1–B5 memuat perubahan aditif, test baru di file baru, dan rollback; tidak ada rencana `DROP`/rename destruktif.
+  4. Pastikan Bagian 6 masih memuat perintah `pg_dump` dan syarat user menulis **backup selesai** sebelum migrasi apa pun.
+  5. Jalankan `go test ./...` dan `go build ./...` dari direktori backend: keduanya lulus tanpa perubahan kode.
+- **Langkah berikutnya:** B1 — kontrak data: pertahankan `content`/`view` apa adanya pada `PUT /api/documents/:id` dengan batas ukuran aman, tambah test backend baru di file baru, buktikan simpan→refresh di browser, dan commit terpisah.
+
+
 
