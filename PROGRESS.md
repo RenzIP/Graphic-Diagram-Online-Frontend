@@ -392,4 +392,38 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   3. Buka dokumen seed di dua tab Edge dengan akun `gradiol_e2e`; header kanan harus menampilkan `Live` dan jumlah presence 2 dengan avatar, bukan placeholder.
   4. Tambah satu bentuk di tab pertama; tab kedua harus menerima node yang sama tanpa refresh. Klik `Simpan`, refresh tab pertama, node tetap ada.
   5. Perbesar kanvas pada label `Email` dan `Google atau GitHub`; kotak keduanya tidak saling menimpa, lalu refresh: tidak ada field dokumen baru yang muncul.
-- **Langkah berikutnya:** P3 — shape library/kuota/kategori/registry test sesuai `gradiol-final-completion.md` dan `gradiol-editor-drawio-layout.md`; jalankan gerbang penuh sebelum pindah ke P4.
+- **Langkah berikutnya:** P3 - shape library/kuota/kategori/registry test sesuai `gradiol-final-completion.md` dan `gradiol-editor-drawio-layout.md`; jalankan gerbang penuh sebelum pindah ke P4.
+
+---
+
+## P3/a - Registry lengkap: path, ikon, ukuran, perimeter, tanpa fallback kotak (selesai)
+
+- **Commit:** hash dicatat pada commit dokumentasi lanjutan.
+- **File diubah:** `lib/utils/shapeRegistry.js`, `lib/utils/nodes.js`, `lib/utils/shapeCatalog.js` (baru), `test/test-p3-shape-registry.mjs` (baru), `PROGRESS.md`.
+- **Akar masalah:** audit terhadap 215 tipe terdaftar menemukan `input-output` dan `interface` tidak punya ikon eksplisit sehingga `Sidebar` diam-diam menggambar kotak; 36 tipe lama bergantung pada ukuran generik 120×60; tidak ada uji Node yang menyapu seluruh registry; lookup ketat untuk tipe tidak dikenal tidak tersedia.
+- **Perbaikan:** tabel ikon eksplisit (`LEGACY_ICON_PATHS`/`SHAPE_ICON_PATHS`/`getShapeIconPath`) kini mencakup semua 215 tipe, termasuk `input-output` dan `interface`. Semua ukuran default dibuat eksplisit (`LEGACY_SHAPE_SIZES` + `EXPLICIT_NODE_SIZES`) dengan nilai lama tidak berubah. `shapeCatalog.js` menyediakan `getRegisteredShapePath` yang mengembalikan `null` untuk id tidak terdaftar; renderer lama `getShapePath` sengaja mempertahankan kotak aman untuk dokumen lama, tetapi tidak ada tipe terdaftar yang jatuh ke fallback itu. Uji baru menyapu semua kategori, kuota, 48 id lama, lifeline (path garis 60×140, bukan kotak), awan generik, 26/40 marker BPMN, dan ketiadaan logo vendor.
+- **Gerbang:** `npm run lint` → 0 error, 1 warning lama `postcss.config.mjs`; `npm run build` → sukses; `go test ./...` → semua paket lulus; `node --test test/test-p3-shape-registry.mjs` → **33 lolos, 0 gagal**. Gerbang penuh frontend/backend/browser dicatat di bagian P3/b.
+- **Cara uji manual 3-5 langkah:**
+  1. Buka `/editor/demo`, cari `Input / Output` dan `Interface` di panel Bentuk: keduanya menampilkan ikon masing-masing, bukan kotak polos.
+  2. Tambah `Lifeline` dari kategori UML: bentuknya tiga garis vertical/horizontal, bukan persegi 60×140.
+  3. Tambah `XOR gateway` dan `Start Timer` dari BPMN: keduanya punya marker dalam yang berbeda dari kotak task biasa.
+  4. Buka kategori Cloud/Jaringan: 30 bentuk tampil dengan silhouette awan/generic, tanpa logo vendor.
+  5. Simpan lalu refresh: id tipe lama tidak berubah dan node masih terbuka dengan ukuran semula.
+- **Langkah berikutnya:** P3/b - pencarian nama kategori/sinonim, klik di tengah viewport, dan pratinjau drag ukuran asli.
+
+---
+
+## P3/b - Pencarian kategori, klik tengah viewport, pratinjau drag ukuran asli (selesai)
+
+- **Commit:** hash dicatat pada commit dokumentasi lanjutan.
+- **File diubah:** `lib/editor/shapeLibrary.js`, `components/editor/Sidebar.js`, `test/test-p3-shape-panel.mjs` (baru), `e2e/p3-shape-library.mjs` (baru), `e2e/p3-results.json` (baru), `CONTROLS.md`, `PROGRESS.md`.
+- **Akar masalah:** pencarian hanya memasukkan `type`, label, dan sinonim sehingga nama kategori (`Organisasi`, `Cloud / Jaringan`, `Mind Map`, `BPMN`) tidak cocok; `canvasViewport()` memakai `rect.left/top` absolute sementara `canvasStore` menyimpan pan relatif terhadap SVG, sehingga klik-tambah melenceng sebesar offset panel; belum ada uji browser yang membuktikan posisi tengah dan ukuran pratinjau drag.
+- **Perbaikan:** `SHAPE_CATEGORY_NAMES`, `SHAPE_CATEGORY_SEARCH_ALIASES`, `matchesCategoryQuery`, `resolveCategorySearch`, dan `visibleCategoriesForQuery` ditambahkan secara aditif di `shapeLibrary.js`. Sidebar menampilkan seluruh pustaka yang namanya cocok sambil mempertahankan filter label/id/sinonim untuk query biasa. `canvasViewport()` sekarang memakai origin SVG (`left:0, top:0`) agar sesuai `screenToSvg`; fungsi `getViewportCenterPoint` lama tidak diubah sehingga test F2b lama tetap lulus. Uji browser nyata memverifikasi empat query kategori, klik lifeline tepat di tengah viewport, payload drag 60×140, dan pratinjau path lifeline yang sama.
+- **Gerbang:** `npm run lint` → 0 error, 1 warning lama; `npm run build` → sukses; `go test ./...` → lulus; `E2E_BACKEND='1'; node e2e/run-all.mjs` → **29/29 file unit lulus**, `control-tour` 36/0/2, K1 30/0, K2 27/0, K3 23/0 + 1 skip, K4 10/0, K5 4/0, K6 6/0, P2 21/0, **P3 12/0**, `backend-real` **12/0**. Regresi diagram lama, DSL, simpan→refresh, dan kolaborasi dua tab terhadap backend development tetap lulus.
+- **Cara uji manual 3-5 langkah:**
+  1. Di panel Bentuk ketik `Organisasi`: kategori Organisasi terbuka dengan 6 bentuk, kategori lain kosong; hapus query untuk memulihkan semua.
+  2. Ketik `jaringan`: kategori Cloud/Jaringan terbuka dengan 30 bentuk; ketik `Mind Map` dan `BPMN` dan perhatikan hasil yang sesuai.
+  3. Klik `Lifeline` di UML: node baru muncul tepat di tengah area kanvas yang terlihat, dengan ukuran 60×140.
+  4. Seret `Lifeline` ke kanvas: bayangan berbentuk tiga garis 60×140 mengikuti kursor sebelum dilepas, bukan kotak generik.
+  5. Zoom/menggeser kanvas lalu klik lagi: node tetap muncul di tengah viewport yang terlihat, bukan di koordinat tetap 200,150.
+- **Langkah berikutnya:** P4 - interaksi inti F1/F4b (multi-seleksi, marquee, snap, smart guides, clipboard, rotasi nyata, undo per gesture) dengan gerbang penuh sebelum P5. Tidak ada migrasi/skema baru, sehingga perintah `pg_dump` dan `"backup selesai"` belum diperlukan.
