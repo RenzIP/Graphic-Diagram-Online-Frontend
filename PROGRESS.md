@@ -144,6 +144,18 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 - **Layout:** panel samping menjadi drawer sementara pada layar sempit lewat atribut `data-mobile-drawer` yang hanya ada saat drawer terbuka; preferensi desktop tidak berubah, scrim menutup drawer, Esc menutupnya. CSS mencakup breakpoint 1279/1023/767 px dan token teks editor yang lebih kuat untuk tema gelap maupun terang (token global tidak diubah).
 - **Test:** `test-u7-polish.mjs` (34/34) memeriksa registry palette/cheat sheet, serialisasi preferensi lokal tanpa field dokumen, “Dalam diagram ini” yang tetap diturunkan dari dokumen, preset gaya satu batch undo, dan wrap navigasi panah. Test lama tidak diubah.
 - **Verifikasi:** lint 0 error (1 warning lama `postcss.config.mjs`), build sukses 1 worker, semua `test/*.mjs` lulus, termasuk U7 34/34, U6 36/36, U5 28/28, F1 52/52, F4b 27/27 + 45/45, F3 55/55, F4a 56+25, F5 36/36, F2a 34/34, F2b 55/55, U1–U4 lulus. Tidak ada backend/API/route/env/auth/dependency baru, tidak ada field dokumen baru. Tidak ada verifikasi visual/screenshot/browser; tidak ada klaim terukur untuk 375/768/1024/1440 px, dark/light, atau kontras AA.
-- **Berikutnya:** CHECKPOINT C — berhenti dan tunggu kata "lanjut" sebelum F5/F6/F7 (F5 lama tetap ada, tidak diduplikasi).
+- **Berikutnya:** CHECKPOINT C selesai; F5 direkonsiliasi di bawah.
 
-## F5 / F6 / F7 — (belum, setelah CHECKPOINT C)
+## F5 — Rekonsiliasi tata letak otomatis & template (selesai)
+
+- **Commit:** `e8052fb` (F5 lama `39d3f96` tetap ada, tidak di-revert atau diduplikasi).
+- **File baru:** `test/test-f5-reconcile.mjs`.
+- **File diubah:** `components/editor/Toolbar.js`, `lib/editor/commands.js`, `lib/editor/uiPreferences.js`.
+- **Tanpa duplikasi fitur:** `autoLayout`, galeri template, dan `AUTO_LAYOUT_TYPES` lama tetap dipakai. Yang ditambahkan hanya penyatuan jalur: menu `Susun`, menu konteks kanvas, dan command palette kini memanggil `arrange.autoLayout` dari registry yang sama dengan toolbar; `file.templates` juga tetap lewat registry.
+- **Pilihan tata letak:** dropdown toolbar menyimpan tipe terpilih ke `localStorage` `gradiol-editor-ui` (kunci `layoutType`) dengan `try/catch` dan divalidasi terhadap `AUTO_LAYOUT_TYPES`; nilai rusah/kedaluwarsa jatuh ke `hierarchical-tb`. Tidak ada field dokumen/top-level baru.
+- **Gating jujur:** `arrange.autoLayout` hanya tampil bila `nodeCount >= 2` pada context baru; pemanggil lama tanpa `nodeCount` tetap berperilaku seperti sebelumnya. Toolbar sudah menonaktifkan tombol pada kondisi yang sama.
+- **Regresi:** satu `applyAutoLayout` = satu entri undo untuk semua node; data/notes, `data.visual.rotation`, ukuran, dan tipe tidak berubah; simpan/muat serta `serializeToText` → `parseDSL` tetap lulus; template tetap satu `replaceDocument` yang bisa di-undo.
+- **Verifikasi:** lint 0 error (1 warning lama `postcss.config.mjs`), build sukses 1 worker, semua `test/*.mjs` lulus, termasuk F5 lama 36/36 dan F5 rekonsiliasi 31/31, U7 34/34, U6 36/36, U5 28/28, F1 52/52, F4b 27/27 + 45/45, F3 55/55, F4a 56+25, F2a 34/34, F2b 55/55, U1–U4 lulus. Tidak ada backend/API/route/env/auth/dependency baru; test lama tidak diubah. Tidak ada verifikasi visual/screenshot/browser dan tidak ada klaim responsive/dark-light/kontras AA.
+- **Berikutnya:** F6 — berhenti dan tunggu kata "lanjut".
+
+## F6 / F7 — (belum)
