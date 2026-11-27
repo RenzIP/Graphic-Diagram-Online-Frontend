@@ -63,8 +63,19 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 - **Verifikasi:** lint 0 error (1 warning lama), build sukses 1 worker, semua test lulus (geometry 17, ascii 2 skenario, f3 55, f4a 56, color 25, duplicate 12, f4b 45, f5 36, U1 17+10, U2 19, U3 24, U4 31). Regresi DSL/save-load tercakup f3/f4a/f4b/f5 dan test U4. Tidak ada verifikasi visual/responsive/kontras AA.
 - **Berikutnya:** CHECKPOINT A — berhenti, lapor ringkas, tunggu kata "lanjut" sebelum F2a.
 
-## CHECKPOINT A — menunggu "lanjut"
+## CHECKPOINT A — selesai
 
-- Semua sub-fase U0–U4 selesai dan ter-commit. Belum ada F2a/F2b yang dikerjakan.
+- Semua sub-fase U0–U4 selesai dan ter-commit. Checkpoint dilaporkan; user meminta lanjut ke F2a.
 
-## F2a / F2b / F4b / F1 / U5 / U6 / U7 / F5 / F6 / F7 — (belum)
+## F2a — Registry + render shape existing (selesai)
+
+- **Commit:** F2a (hash final: `git log -1 --format=%h` setelah commit F2a).
+- **Lingkup:** kuota tujuh kategori yang sudah ada diisi tanpa kategori baru. Pencarian sinonim/Recent/Favorit dan kategori wireframe/org/mindmap/sticky sengaja ditunda ke F2b.
+- **File baru:** `lib/utils/shapeRegistry.js`, `lib/utils/shapePaths.js`, `test/test-f2a-shapes.mjs`.
+- **File diubah:** `lib/utils/constants.js`, `components/editor/Sidebar.js`, `lib/utils/shapes.js`, `lib/utils/nodes.js`, `lib/utils/geometry.js`, `components/nodes/ShapeNode.js`, `lib/dsl/serializer.js`, `lib/dsl/transformer.js`.
+- **Hasil:** 121 type id baru (Umum 25, Flowchart 25, UML 30, ERD 10, BPMN 40, Cloud/Jaringan 30, Konektor 15; total 169 unik). Semua id additif, type id lama tidak diganti. Tiap id punya path SVG lokal, ukuran default, ikon 24px, label Indonesia, perimeter yang memakai geometri siluet yang sudah ada, dan token DSL `\w+` yang round-trip lewat serializer/parser/transformer tanpa mengubah format data.
+- **Perbaikan render:** `star` kini memakai jari-jari horizontal/vertikal terpisah sehingga tidak keluar dari bounding box 120×60; `arrow-left`/`arrow-right` akhirnya menggambar panah blok nyata, bukan kotak. Marker dalam BPMN/ERD/UML digambar sebagai path tambahan milik shape (bukan elemen UI), jadi tidak menambah field dokumen dan tidak menyentuh selector ekspor.
+- **Verifikasi:** lint 0 error (1 warning lama `postcss.config.mjs`), build sukses 1 worker, semua test lulus (geometry 17, ascii 2 skenario, f3 55, f4a 56, color 25, duplicate 12, f4b 45, f5 36, U1 17+10, U2 19, U3 24, U4 31, F2a 34). Test F2a memeriksa kuota path/ukuran/ikon, batas bounding box,DSL round-trip 121 tipe, dan regresi token lama. Tidak ada verifikasi visual/screenshot/browser; tidak ada klaim 375/768/1024/1440px, dark/light, atau kontras AA.
+- **Catatan lingkungan:** lint pertama gagal ENOSPC pada cache npm di C:; diulang dengan cache/TEMP di `D:\gradiol-temp` dan lolos. Bukan kegagalan kode.
+
+## F2b / F4b / F1 / U5 / U6 / U7 / F5 / F6 / F7 — (belum)

@@ -6,6 +6,7 @@ import { NODE_SHAPES } from '../../lib/utils/constants.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { selectionStore } from '../../lib/stores/selection.js';
 import { createNodeFromShape, getDefaultNodeSize } from '../../lib/utils/nodes.js';
+import { EXTRA_ICON_PATHS, EXTRA_LABELS } from '../../lib/utils/shapeRegistry.js';
 import { getUIPreference, writeUIPreferences } from '../../lib/editor/uiPreferences.js';
 import { applyDefaultNodeStyle } from '../../lib/editor/stylePresets.js';
 import { buildScratchpadEntry, deriveDiagramShapes, filterShapeCategories, normalizeScratchpad, restoreScratchpadNode, SHAPE_CATEGORY_ORDER, toggleExpanded, toggleLibrary } from '../../lib/editor/shapeLibrary.js';
@@ -78,7 +79,8 @@ const SHAPE_LABELS = {
 	'Right Arrow': 'Panah kanan'
 };
 
-const displayLabel = (label) => SHAPE_LABELS[label] || label;
+const ALL_SHAPE_LABELS = { ...SHAPE_LABELS, ...EXTRA_LABELS };
+const displayLabel = (label) => ALL_SHAPE_LABELS[label] || label;
 const SHAPE_LABEL_BY_TYPE = new Map((NODE_SHAPES.all ?? []).map((shape) => [shape.type, shape.label]));
 const typeLabel = (type) => displayLabel(SHAPE_LABEL_BY_TYPE.get(type) ?? type);
 
@@ -134,6 +136,10 @@ Object.assign(SHAPE_ICONS, {
 	gateway: SHAPE_ICONS.diamond,
 	database: SHAPE_ICONS.cylinder
 });
+
+// F2a icons are local 24px paths from the additive registry, never glyphs
+// copied from a vendor set.
+Object.assign(SHAPE_ICONS, EXTRA_ICON_PATHS);
 
 function ShapeIcon({ type }) {
 	return (

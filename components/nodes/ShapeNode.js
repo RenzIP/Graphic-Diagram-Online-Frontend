@@ -1,6 +1,7 @@
 'use client';
 
 import { getShapePath } from '../../lib/utils/shapes.js';
+import { getShapeGlyphPath } from '../../lib/utils/shapeRegistry.js';
 import {
 	NODE_COLOR_STYLE_MAP,
 	resolveNodeStyle,
@@ -23,6 +24,7 @@ export default function ShapeNode({ node }) {
 	const style = resolveNodeStyle(node);
 	const cornerRadius = supportsNodeCornerRadius(node) ? style.cornerRadius : undefined;
 	const d = getShapePath(node.type, w, h, cornerRadius);
+	const glyphPath = getShapeGlyphPath(node.type, w, h);
 	const isStrokeFigure = STROKE_FIGURE_TYPES.has(node.type);
 	const fill = style.fill || fallback.fill;
 	const stroke = style.stroke || fallback.stroke;
@@ -159,6 +161,18 @@ export default function ShapeNode({ node }) {
 					/>
 				</>
 			)}
+			{glyphPath ? (
+				// F2a inner markers (BPMN/ERD/UML) are part of the shape, not UI chrome.
+				<path
+					d={glyphPath}
+					fill="none"
+					stroke={stroke}
+					strokeWidth={Math.max(1, strokeWidth - 0.5)}
+					strokeLinecap="round"
+					strokeLinejoin="round"
+					style={{ pointerEvents: 'none' }}
+				/>
+			) : null}
 			{isStrokeFigure ? (
 				// Label sits under the stick figure (UML convention)
 				<foreignObject x={0} y={isOutsideLabel ? h + 4 : h * 0.72} width={w} height={isOutsideLabel ? Math.max(20, Math.round(h * 0.4)) : h * 0.28} style={{ pointerEvents: 'none' }}>
