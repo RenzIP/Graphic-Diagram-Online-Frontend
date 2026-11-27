@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+import { resolveColorForDisplay } from '../../../lib/utils/colorDisplay.js';
 import { preferencesStore } from '../../../lib/stores/preferences.js';
 import { normalizeColor } from '../../../lib/utils/nodeStyle.js';
 import {
@@ -12,6 +14,13 @@ import {
 } from './sharedControls.js';
 
 export default function CanvasSection({ doc, canPick, preferenceValue, themeDefaults }) {
+	const storedBackground = preferenceValue('canvasBackground') || '';
+	const theme = preferenceValue('theme');
+	const [displayBackground, setDisplayBackground] = useState('');
+	useEffect(() => {
+		const style = typeof window === 'undefined' ? null : getComputedStyle(document.documentElement);
+		setDisplayBackground(resolveColorForDisplay(storedBackground, '--canvas', style));
+	}, [storedBackground, theme]);
 	return (
 		<div className="editor-property-stack">
 			<div className="editor-property-group">
@@ -42,8 +51,8 @@ export default function CanvasSection({ doc, canPick, preferenceValue, themeDefa
 			</div>
 			<div className="editor-property-group">
 				<SectionTitle>Tampilan kanvas</SectionTitle>
-				<ColorField label="Warna latar kanvas" value={preferenceValue('canvasBackground') || 'var(--canvas)'} mixed={false} onChange={(value) => { if (value === '' || normalizeColor(value)) preferencesStore.save({ canvasBackground: value }); }} canPick={canPick} />
-				<button className="editor-secondary-action mt-2" disabled={!preferenceValue('canvasBackground')} onClick={() => preferencesStore.save({ canvasBackground: '' })} aria-label="Kembalikan warna latar ke bawaan tema">Kembalikan ke bawaan</button>
+				<ColorField label="Warna latar kanvas" value={storedBackground} displayValue={displayBackground} mixed={false} onChange={(value) => { if (value === '' || normalizeColor(value)) preferencesStore.save({ canvasBackground: value }); }} canPick={canPick} />
+				<button className="editor-secondary-action mt-2" disabled={!storedBackground} onClick={() => preferencesStore.save({ canvasBackground: '' })} aria-label="Kembalikan warna latar ke bawaan tema" data-testid="editor-canvas-background-reset">Kembalikan ke bawaan</button>
 				<SharedSelect label="Tema diagram" value={themeDefaults} options={DIAGRAM_THEMES} onChange={(value) => preferencesStore.save({ diagramTheme: value })} />
 				<p className="editor-mini-label">Tema hanya mengatur nilai default render; warna yang disetel manual tidak ditimpa.</p>
 			</div>

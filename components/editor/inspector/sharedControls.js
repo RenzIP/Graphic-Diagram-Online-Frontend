@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { colorToHex } from '../../../lib/utils/colorDisplay.js';
 import { NODE_PALETTE } from '../../../lib/utils/constants.js';
 import { MIXED, normalizeColor } from '../../../lib/utils/nodeStyle.js';
 
@@ -159,24 +160,30 @@ export function SharedSlider({ label, value, mixed, min, max, step = 1, format =
 	);
 }
 
-export function ColorField({ label, value, mixed, onChange, canPick }) {
+export function ColorField({ label, value, displayValue, mixed, onChange, canPick }) {
 	const pickerRef = useRef(null);
+	const shown = displayValue === undefined ? value : displayValue;
+	const [draft, setDraft] = useState(mixed ? '' : (shown ?? ''));
+	useEffect(() => {
+		setDraft(mixed ? '' : (shown ?? ''));
+	}, [shown, mixed]);
 	return (
 		<div className="editor-color-field">
 			<input
 				ref={pickerRef}
 				type="color"
-				value={normalizeColor(value) || '#ffffff'}
-				onChange={(event) => onChange(event.target.value)}
+				value={colorToHex(shown) || normalizeColor(value) || '#ffffff'}
+				onChange={(event) => { setDraft(event.target.value); onChange(event.target.value); }}
 				className="editor-color-swatch"
 				aria-label={`Pemilih warna ${label}`}
 			/>
 			<div className="editor-color-copy">
 				<input
 					type="text"
-					value={mixed ? '' : (value ?? '')}
+					value={mixed ? '' : draft}
 					placeholder={mixed ? 'Campuran' : '#rrggbb atau token'}
-					onChange={(event) => onChange(event.target.value)}
+					onChange={(event) => { setDraft(event.target.value); onChange(event.target.value); }}
+					onBlur={() => setDraft(mixed ? '' : (shown ?? ''))}
 					className="editor-control editor-hex-input"
 					aria-label={`Hex ${label}`}
 					spellCheck={false}

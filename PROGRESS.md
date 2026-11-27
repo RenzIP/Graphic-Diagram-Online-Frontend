@@ -307,3 +307,20 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   4. Tambah dua node, tekan `Ctrl+A`: tombol rata kiri/tengah/kanan, depan, dan belakang aktif; klik masing-masing tanpa error.
   5. Klik `Import Diagram`: modal unggah muncul, `Escape` menutupnya; status `Belum disimpan` terlihat di header dan tidak mengklaim `Tersimpan`.
 - **Langkah berikutnya:** P1/K4 — resolve token warna kanvas menjadi warna tampilan tanpa mengubah nilai tersimpan, dan uji tombol "Kembalikan ke bawaan".
+
+---
+
+## P1/K4 — Warna latar kanvas menampilkan token mentah (selesai)
+
+- **Commit:** K4 (hash dicatat pada commit dokumentasi lanjutan).
+- **File diubah:** `lib/utils/colorDisplay.js` (baru), `components/editor/inspector/CanvasSection.js`, `components/editor/inspector/sharedControls.js`, `test/test-k4-color-display.mjs` (baru), `e2e/k4-canvas-color.mjs` (baru), `e2e/k4-results.json` (baru), `PROGRESS.md`.
+- **Akar masalah:** `CanvasSection` memakai `'var(--canvas)'` sebagai nilai field ketika preferensi kosong, sehingga kotak hex menampilkan token CSS, bukan warna. Swatch tidak bisa merepresentasikan token dan tombol reset mengikuti nilai tampilan, bukan nilai tersimpan.
+- **Perbaikan:** utilitas `colorToHex`/`resolveColorForDisplay` mengubah hex/rgb menjadi hex kanonik dan me-resolve `var(--...)` dari `getComputedStyle(document.documentElement)`. Nilai tersimpan tetap kosong/apa adanya; hanya tampilan yang di-resolve setelah mount (SSR dan hydration aman). `ColorField` kini menerima `displayValue` terpisah, memiliki draft lokal saat mengetik, dan swatch memakai warna hasil resolve. Tombol `Kembalikan ke bawaan` mengikuti nilai tersimpan dan tetap menghapus preferensi.
+- **Gerbang:** `npm run lint` → 0 error, 1 warning lama; `npm run build` → sukses; `npm run test:unit` → 25/25 file lulus (18 assertion baru); `node e2e/k4-canvas-color.mjs` pada Edge → **10 lolos, 0 gagal** (hex tampilan/swatch, input kustom, reset, update setelah ganti tema, tanpa page error); regresi K1 30/30, K2 27/27, K3 23/23 + 1 skip; `node e2e/control-tour.mjs` → **34 lolos, 2 gagal, 2 dilewati** — `inspector.no-raw-token` kini lulus. Dua gagal tersisa keduanya K6 (hydration/overlay). Backend tidak disentuh.
+- **Cara uji manual 3-5 langkah:**
+  1. Buka Inspector → Kanvas pada `/editor/demo`; kolom `Hex Warna latar kanvas` harus berisi `#...`, bukan `var(--canvas)`.
+  2. Ketik `#123456`, tekan `Tab`: swatch dan warna latar kanvas berubah, tombol `Kembalikan ke bawaan` aktif.
+  3. Klik `Kembalikan ke bawaan`: kolom kembali ke warna default tema, tombol redup.
+  4. Ganti tema terang/gelap dari toolbar: warna default yang tampil ikut berubah tanpa menulis preferensi latar baru.
+  5. Simpan/refresh: nilai tersimpan tidak berubah ketika hanya melihat default (tidak ada normalisasi paksa ke data dokumen).
+- **Langkah berikutnya:** P1/K5 — perbaiki tabrakan label `Email`/`Google atau GitHub` pada `Flowmap user` dengan fixture dua edge dari satu sumber.
