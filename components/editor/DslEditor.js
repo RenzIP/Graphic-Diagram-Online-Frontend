@@ -5,6 +5,7 @@ import { useStore } from '../../hooks/useStore.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { serializeToText } from '../../lib/dsl/serializer.js';
 import { mergeDSL, computeSyncStatus } from '../../lib/dsl/merger.js';
+import { DEFAULT_UI_PREFERENCES, getUIPreference, normalizeDslHeight, writeUIPreferences } from '../../lib/editor/uiPreferences.js';
 
 const SYNC_DEBOUNCE_MS = 400;
 const AUTO_APPLY_DEBOUNCE_MS = 800;
@@ -15,8 +16,9 @@ export default function DslEditor({ diagramType = 'flowchart', title = 'Untitled
 	const [syncStatus, setSyncStatus] = useState('synced');
 	const [parseError, setParseError] = useState(null);
 	const [autoApply, setAutoApply] = useState(false);
-	const [panelHeight, setPanelHeight] = useState(250);
+	const [panelHeight, setPanelHeight] = useState(DEFAULT_UI_PREFERENCES.dslHeight);
 
+	const heightRef = useRef(panelHeight);
 	const isTextEditing = useRef(false);
 	const syncTimer = useRef(null);
 	const autoApplyTimer = useRef(null);
@@ -60,6 +62,13 @@ export default function DslEditor({ diagramType = 'flowchart', title = 'Untitled
 		}, SYNC_DEBOUNCE_MS + 100);
 	}, [autoApply]); // eslint-disable-line react-hooks/exhaustive-deps
 
+	// Dock height is editor chrome: remembered locally, never in the document.
+	useEffect(() => {
+		const stored = normalizeDslHeight(getUIPreference('dslHeight'));
+		heightRef.current = stored;
+		setPanelHeight(stored);
+	}, []);
+
 	function applyDSLInternal(text) {
 		try {
 			const currentState = documentStore.get();
@@ -93,13 +102,16 @@ export default function DslEditor({ diagramType = 'flowchart', title = 'Untitled
 	function handleResizeStart(e) {
 		e.preventDefault();
 		const startY = e.clientY;
-		const startHeight = panelHeight;
+		const startHeight = heightRef.current;
 		function onMove(ev) {
-			setPanelHeight(Math.max(120, Math.min(500, startHeight - (ev.clientY - startY))));
+			const next = normalizeDslHeight(startHeight - (ev.clientY - startY));
+			heightRef.current = next;
+			setPanelHeight(next);
 		}
 		function onUp() {
 			window.removeEventListener('mousemove', onMove);
 			window.removeEventListener('mouseup', onUp);
+			writeUIPreferences({ dslHeight: heightRef.current });
 		}
 		window.addEventListener('mousemove', onMove);
 		window.addEventListener('mouseup', onUp);
@@ -123,21 +135,27 @@ export default function DslEditor({ diagramType = 'flowchart', title = 'Untitled
 
 			<div className="editor-dsl-header">
 				<div className="editor-dsl-heading">
-					<span className="editor-dsl-title">DSL EDITOR</span>
+					<span className="editor-dsl-title">Editor DSL</span>
 					<div className="editor-sync-chip">
 						<span className={`editor-sync-dot is-${status.state}`}></span>
 						<span className="editor-sync-label">{status.label}</span>
 					</div>
 				</div>
 				<div className="editor-dsl-actions">
-					<button className={`editor-dsl-action ${autoApply ? 'is-active' : ''}`} onClick={() => setAutoApply((v) => !v)} title="Auto-apply DSL changes as you type">
+					<button
+						type="button"
+						className={`editor-dsl-action ${autoApply ? 'is-active' : ''}`}
+						onClick={() => setAutoApply((v) => !v)}
+						aria-pressed={autoApply}
+						title="Terapkan otomatis saat mengetik"
+					>
 						Auto apply
 					</button>
-					<button className="editor-dsl-action is-accent" onClick={handleApply} disabled={syncStatus === 'synced'}>
+					<button type="button" className="editor-dsl-action is-accent" onClick={handleApply} disabled={syncStatus === 'synced'} title="Terapkan DSL ke kanvas">
 						Apply
 					</button>
-					<button className="editor-dsl-action" onClick={onToggle}>
-						Close
+					<button type="button" className="editor-dsl-action" onClick={onToggle} title="Tutup (Ctrl+Shift+D)">
+						Tutup
 						<svg className="editor-dsl-action-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
 							<path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
 						</svg>
