@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { documentsApi } from '../../lib/api/documents.js';
-import { documentStore } from '../../lib/stores/document.js';
+import { documentStore, fromApiDocument } from '../../lib/stores/document.js';
+import { extractVersionList, extractRestoredDocument } from '../../lib/utils/versionHistory.js';
 import Button from '../ui/Button.js';
 
 export default function VersionHistory({ visible, onClose }) {
@@ -24,12 +25,12 @@ export default function VersionHistory({ visible, onClose }) {
 		documentsApi.listVersions(id)
 			.then((res) => {
 				if (isMounted) {
-					setVersions(res.data?.data || []);
+					setVersions(extractVersionList(res));
 					setError(null);
 				}
 			})
 			.catch((err) => {
-				if (isMounted) setError(err.response?.data?.message || 'Failed to load version history');
+				if (isMounted) setError(err?.message || err?.response?.data?.message || 'Failed to load version history');
 			})
 			.finally(() => {
 				if (isMounted) setLoading(false);
@@ -46,16 +47,21 @@ export default function VersionHistory({ visible, onClose }) {
 		setRestoring(true);
 		try {
 			const res = await documentsApi.restoreVersion(id, versionNum);
-			const restoredDoc = res.data?.data;
+			const restoredDoc = extractRestoredDocument(res);
 			if (restoredDoc) {
-				// replaceDocument swaps state, resets history, and broadcasts the
-				// whole doc to collaborators via replace_document.
-				documentStore.replaceDocument({ nodes: restoredDoc.content.nodes || [], edges: restoredDoc.content.edges || [] });
+				// The backend returns content AND view. Mapping through the same
+				// pipeline as a normal load restores positions, styles, and edge
+				// routing — not just the node list. replaceDocument also sends the
+				// view along with the replace_document broadcast.
+				const next = fromApiDocument(restoredDoc.content, restoredDoc.view ?? {});
+				documentStore.replaceDocument(next, restoredDoc.view);
 				window.__gradiol_toast?.(`Restored to version ${versionNum}`, 'success');
 				onClose();
+			} else {
+				throw new Error('Restore response did not contain a document');
 			}
 		} catch (err) {
-			window.__gradiol_toast?.(err.response?.data?.message || 'Failed to restore version', 'error');
+			window.__gradiol_toast?.(err?.message || err?.response?.data?.message || 'Failed to restore version', 'error');
 		} finally {
 			setRestoring(false);
 		}

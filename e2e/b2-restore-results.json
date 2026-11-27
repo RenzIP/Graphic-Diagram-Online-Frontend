@@ -1,0 +1,67 @@
+{
+  "total": 12,
+  "passed": 12,
+  "failed": 0,
+  "checks": [
+    {
+      "id": "b2.login",
+      "status": "pass",
+      "detail": "status=200"
+    },
+    {
+      "id": "b2.load-document",
+      "status": "pass",
+      "detail": "nodes=3"
+    },
+    {
+      "id": "b2.version-with-view",
+      "status": "pass",
+      "detail": "versions=21"
+    },
+    {
+      "id": "b2.target-node",
+      "status": "pass",
+      "detail": "nodeId=user"
+    },
+    {
+      "id": "b2.put-modified-view",
+      "status": "pass",
+      "detail": "status=200"
+    },
+    {
+      "id": "b2.before-restore-view",
+      "status": "pass",
+      "detail": "user at 910,610"
+    },
+    {
+      "id": "b2.history-shows-version",
+      "status": "pass",
+      "detail": "Node: 4 · Edge: 2"
+    },
+    {
+      "id": "b2.restore-view-in-canvas",
+      "status": "pass",
+      "detail": "{\"x\":0,\"y\":0}"
+    },
+    {
+      "id": "b2.restore-content-on-server",
+      "status": "pass",
+      "detail": "nodes=4"
+    },
+    {
+      "id": "b2.restore-view-on-server",
+      "status": "pass",
+      "detail": "view keys=styles,routing,positions"
+    },
+    {
+      "id": "b2.restore-survives-refresh",
+      "status": "pass",
+      "detail": "user still at 0,0"
+    },
+    {
+      "id": "b2.no-page-errors",
+      "status": "pass",
+      "detail": "none"
+    }
+  ]
+}

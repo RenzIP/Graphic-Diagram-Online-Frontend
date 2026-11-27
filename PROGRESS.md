@@ -699,5 +699,22 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   5. Jalankan `E2E_BACKEND=1 node e2e/run-all.mjs`: `backend-real` 12/0 dan `b1-contract` 10/0; file `e2e/b1-contract-results.json` berisi bukti lengkap.
 - **Langkah berikutnya:** B2 — riwayat lengkap: perbaiki `VersionHistory.js` agar membaca envelope API yang sudah unwrapped dan memulihkan `content` **dan** `view`, tambah test unit/e2e baru, buktikan ubah posisi → simpan → restore → refresh, lalu commit terpisah.
 
+---
+
+## P8/B2 — Riwayat versi dipulihkan lengkap (selesai)
+
+- **Commit:** backend `aa5d059` (`test(backend): pin version list and restore response contract`); hash commit dokumentasi frontend ini dicatat setelah commit. Tidak ada perubahan kode server pada B2.
+- **File diubah:** frontend `lib/utils/versionHistory.js` (baru), `components/editor/VersionHistory.js`, `lib/stores/document.js`, `test/test-p8-b2-version-history.mjs` (baru), `e2e/b2-restore.mjs` (baru), `e2e/b2-restore-results.json` (baru), `e2e/run-all.mjs`, `CONTROLS.md`, `PROGRESS.md`; backend `BACKEND-CHANGES.md`, `dto/document_version_test.go` (baru). **Tidak ada skema, migrasi, endpoint, auth, atau RBAC yang diubah.**
+- **Akar masalah:** `VersionHistory.js` membaca `res.data?.data` padahal API client sudah mengembalikan body JSON tanpa lapisan tambahan, sehingga daftar versi selalu kosong dan restore tidak pernah menjalankan pemulihan. Selain itu restore hanya memakai `content.nodes/edges` dan mengabaikan `view`, jadi posisi/style/routing tidak kembali.
+- **Perbaikan:** helper murni `extractVersionList`/`extractRestoredDocument` menerima array, `{data:[...]}`, dan `{data:{data:[...]}}` serta doc telanjang/terbungkus. Restore kini memakai `fromApiDocument(content, view)` dan `documentStore.replaceDocument(next, view)`; `buildReplaceDocumentMessage` menyertakan `view` pada broadcast `replace_document` bila tersedia, sementara pemanggil lama tetap memakai bentuk pesan lama. `CONTROLS.md` menaikkan riwayat menjadi **berfungsi** dan memperbaiki selector yang tidak ada (`editor-toolbar-version-history`, `editor-history-restore-{version}`).
+- **Gerbang:** backend `go test ./...` → lulus (termasuk `dto/document_version_test.go`); `go build ./...` → lulus; frontend `npm run lint` → 0 error, 1 warning lama; `npm run build` → sukses; seluruh unit test → lulus termasuk `test-p8-b2-version-history.mjs` 15/0; `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` → semua browser test lulus, `backend-real` 12/0, `b1-contract` 10/0, `b2-restore` 12/0. Tidak ada perubahan skema; `pg_dump` belum diperlukan.
+- **Cara uji manual 3-5 langkah:**
+  1. Buka editor dokumen uji `...e204`, klik tombol **Version History**: kartu versi menampilkan `Versi <n>` dan jumlah Node/Edge, bukan daftar kosong.
+  2. Lewati API, PUT `view` dengan posisi node berbeda (mis. 910,610), lalu muat ulang editor: node bergeser ke posisi itu.
+  3. Klik **Pulihkan versi ini** pada versi yang lebih lama dan terima dialog konfirmasi: panel tertutup, node kembali ke posisi versi tersebut, dan toast sukses muncul.
+  4. Segarkan halaman: posisi hasil restore tetap ada; GET `/documents/<id>` mengembalikan `content` dan `view` yang sama persis dengan versi yang dipulihkan.
+  5. Jalankan `E2E_BACKEND=1 node e2e/run-all.mjs`: `b2-restore` 12/0 dan seluruh test lama tetap lulus; dokumen contoh dipulihkan otomatis di akhir test.
+- **Langkah berikutnya:** B3 — konkurensi: pakai kolom `version` yang sudah ada sebagai revisi opsional, terima `If-Match` tanpa memaksa klien lama, konflik `409` dengan pilihan jujur muat ulang/timpa, plus test Go dan e2e dua tab; commit terpisah.
+
 
 
