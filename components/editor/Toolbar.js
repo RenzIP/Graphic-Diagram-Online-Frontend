@@ -11,6 +11,8 @@ import ContextMenu from './ContextMenu.js';
 import PresenceBar from '../collaboration/PresenceBar.js';
 import ConnectionStatus from '../collaboration/ConnectionStatus.js';
 import MenuBar from './MenuBar.js';
+import CommandPalette from './CommandPalette.js';
+import ShortcutSheet from './ShortcutSheet.js';
 import { canvasStore } from '../../lib/stores/canvas.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { historyStore } from '../../lib/stores/history.js';
@@ -46,6 +48,7 @@ import {
 	undo
 } from '../../lib/editor/editorActions.js';
 import { ARRANGE_TOOLBAR_COMMANDS, getCommand, runCommand } from '../../lib/editor/commands.js';
+import { arrowStep, FOCUSABLE_BUTTON_SELECTOR, nextArrowIndex } from '../../lib/editor/keyboardNav.js';
 import { CLIPBOARD_KEY, readClipboard } from '../../lib/utils/clipboard.js';
 import { exportDSL, exportJPG, exportJSON, exportPNG, exportSVG, exportWebP } from '../../lib/utils/export.js';
 import { serializeToText } from '../../lib/dsl/serializer.js';
@@ -117,6 +120,8 @@ export default function Toolbar({
 	const [showImportModal, setShowImportModal] = useState(false);
 	const [showAsciiModal, setShowAsciiModal] = useState(false);
 	const [showTemplateModal, setShowTemplateModal] = useState(false);
+	const [showCommandPalette, setShowCommandPalette] = useState(false);
+	const [showShortcutSheet, setShowShortcutSheet] = useState(false);
 	const [isFullscreen, setIsFullscreen] = useState(false);
 	const [zoomInput, setZoomInput] = useState(String(Math.round(canvas.k * 100)));
 	const [openPopover, setOpenPopover] = useState(null);
@@ -142,6 +147,17 @@ export default function Toolbar({
 		return () => {
 			window.removeEventListener('gradiol:clipboard-change', refresh);
 			window.removeEventListener('storage', onStorage);
+		};
+	}, []);
+
+	useEffect(() => {
+		const openPalette = () => setShowCommandPalette(true);
+		const openSheet = () => setShowShortcutSheet(true);
+		window.addEventListener('gradiol:command-palette', openPalette);
+		window.addEventListener('gradiol:shortcut-sheet', openSheet);
+		return () => {
+			window.removeEventListener('gradiol:command-palette', openPalette);
+			window.removeEventListener('gradiol:shortcut-sheet', openSheet);
 		};
 	}, []);
 
@@ -242,6 +258,8 @@ export default function Toolbar({
 		openAsciiImport: () => setShowAsciiModal(true),
 		openExport: () => setShowExportModal(true),
 		openTemplates: () => setShowTemplateModal(true),
+		openCommandPalette: () => setShowCommandPalette(true),
+		openShortcuts: () => setShowShortcutSheet(true),
 		goDashboard: () => { window.location.href = backHref; },
 		undo,
 		redo,
@@ -345,6 +363,19 @@ export default function Toolbar({
 		return () => document.removeEventListener('contextmenu', onContextMenu);
 	}, []);
 
+	function handleToolRowKeyDown(event) {
+		if (event.target?.closest?.('input, select, textarea, [contenteditable="true"]')) return;
+		const button = event.target?.closest?.('button, [role="button"]');
+		if (!button || !event.currentTarget?.contains?.(button)) return;
+		const step = arrowStep(event.key);
+		if (step === 0) return;
+		const buttons = Array.from(event.currentTarget.querySelectorAll(FOCUSABLE_BUTTON_SELECTOR));
+		const index = buttons.indexOf(button);
+		if (index < 0) return;
+		event.preventDefault();
+		buttons[nextArrowIndex(buttons.length, index, step)]?.focus();
+	}
+
 	let saveLabel = null;
 	if (isSaving) saveLabel = 'Menyimpan...';
 	else if (isDirty) saveLabel = 'Belum disimpan';
@@ -395,7 +426,7 @@ export default function Toolbar({
 			</div>
 
 			{toolbarCollapsed ? null : (
-			<div className="editor-tool-row flex items-center justify-between gap-3 border-t">
+			<div className="editor-tool-row flex items-center justify-between gap-3 border-t" onKeyDown={handleToolRowKeyDown}>
 				<div className="editor-toolbar-center flex items-center gap-2">
 					<div className="editor-control-group">
 						<div className="editor-popover-anchor">
@@ -414,6 +445,7 @@ export default function Toolbar({
 							) : null}
 						</div>
 						<IconButton title="Panel Bentuk" onClick={() => fire('view.shapePanel')}><Icon path="M4 5h16v14H4zM9 5v14" /></IconButton>
+						<IconButton title="Command palette (Ctrl+K)" onClick={() => fire('extra.commandPalette')}><Icon path="M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12Zm5 11 4 4" /></IconButton>
 						<IconButton title="Undo (Ctrl+Z)" onClick={() => fire('edit.undo')} disabled={!history.canUndo}><Icon path="M9 10H5m0 0 3-3m-3 3 3 3m1 7a8 8 0 1 0 0-16h-1" /></IconButton>
 						<IconButton title="Redo (Ctrl+Shift+Z)" onClick={() => fire('edit.redo')} disabled={!history.canRedo}><Icon path="M15 10h4m0 0-3-3m3 3-3 3m-1 7a8 8 0 1 1 0-16h1" /></IconButton>
 						<IconButton title="Duplikat (Ctrl+D)" onClick={() => fire('edit.duplicate')} disabled={!context.state.hasSelection}><Icon path="M8 8h11v11H8zM5 16V5h11" /></IconButton>
@@ -595,6 +627,8 @@ export default function Toolbar({
 			<ImportModal open={showImportModal} onClose={() => setShowImportModal(false)} />
 			<AsciiImportModal open={showAsciiModal} onClose={() => setShowAsciiModal(false)} />
 			<TemplateGalleryModal open={showTemplateModal} onClose={() => setShowTemplateModal(false)} />
+			<CommandPalette open={showCommandPalette} context={context} onClose={() => setShowCommandPalette(false)} />
+			<ShortcutSheet open={showShortcutSheet} onClose={() => setShowShortcutSheet(false)} />
 		</div>
 	);
 }

@@ -35,6 +35,12 @@ import {
 	undo
 } from '../../../../lib/editor/editorActions.js';
 import { DEFAULT_UI_PREFERENCES, readUIPreferences, writeUIPreferences } from '../../../../lib/editor/uiPreferences.js';
+import { arrowStep, FOCUSABLE_BUTTON_SELECTOR, nextArrowIndex } from '../../../../lib/editor/keyboardNav.js';
+
+function isNarrow(maxWidth) {
+	if (typeof window === 'undefined') return false;
+	return window.matchMedia?.(`(max-width: ${maxWidth}px)`)?.matches ?? window.innerWidth <= maxWidth;
+}
 
 function EditorPageContent() {
 	const params = useParams();
@@ -49,6 +55,7 @@ function EditorPageContent() {
 	const [lastSavedAt, setLastSavedAt] = useState(null);
 	const [isApiDocument, setIsApiDocument] = useState(false);
 	const [showVersionHistory, setShowVersionHistory] = useState(false);
+	const [mobileDrawer, setMobileDrawer] = useState(null);
 	const initializedRef = useRef(false);
 	const autosaveTimer = useRef(null);
 
@@ -68,6 +75,45 @@ function EditorPageContent() {
 			writeUIPreferences({ [key]: next[key] });
 			return next;
 		});
+	}, []);
+
+	// On small screens the side panels become temporary drawers; the saved
+	// preference is untouched so the desktop layout stays exactly as chosen.
+	const toggleSidebar = useCallback(() => {
+		if (isNarrow(767)) {
+			setMobileDrawer((current) => (current === 'shape' ? null : 'shape'));
+			return;
+		}
+		toggleUI('shapePanel');
+	}, [toggleUI]);
+
+	const toggleFormat = useCallback(() => {
+		if (isNarrow(1023)) {
+			setMobileDrawer((current) => (current === 'format' ? null : 'format'));
+			return;
+		}
+		toggleUI('formatPanel');
+	}, [toggleUI]);
+
+	const handlePanelArrowKeys = useCallback((event) => {
+		if (event.target?.closest?.('input, select, textarea, [contenteditable="true"]')) return;
+		const button = event.target?.closest?.('button, [role="button"]');
+		if (!button || !event.currentTarget?.contains?.(button)) return;
+		const step = arrowStep(event.key);
+		if (step === 0) return;
+		const buttons = Array.from(event.currentTarget.querySelectorAll(FOCUSABLE_BUTTON_SELECTOR));
+		const index = buttons.indexOf(button);
+		if (index < 0) return;
+		event.preventDefault();
+		buttons[nextArrowIndex(buttons.length, index, step)]?.focus();
+	}, []);
+
+	useEffect(() => {
+		function closeDrawersOnWideScreen() {
+			if (!isNarrow(1023)) setMobileDrawer(null);
+		}
+		window.addEventListener('resize', closeDrawersOnWideScreen);
+		return () => window.removeEventListener('resize', closeDrawersOnWideScreen);
 	}, []);
 
 	const performSave = useCallback(async (docId) => {
@@ -188,8 +234,17 @@ function EditorPageContent() {
 				if (e.shiftKey) toggleUI('dslPanel');
 				else duplicateSelection();
 			}
+			if (isCtrl && key === 'k') {
+				e.preventDefault();
+				window.dispatchEvent(new CustomEvent('gradiol:command-palette'));
+			}
 			if (editable) {
 				if (key === 'escape') window.dispatchEvent(new CustomEvent('gradiol:cancel-interaction'));
+				return;
+			}
+			if (key === '?' && !e.altKey) {
+				e.preventDefault();
+				window.dispatchEvent(new CustomEvent('gradiol:shortcut-sheet'));
 				return;
 			}
 			if (isCtrl && key === 'a') {
@@ -219,6 +274,7 @@ function EditorPageContent() {
 			if (key === 'escape') {
 				window.dispatchEvent(new CustomEvent('gradiol:cancel-interaction'));
 				selectionStore.clear();
+				setMobileDrawer(null);
 			}
 			if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
 				e.preventDefault();
@@ -257,7 +313,7 @@ function EditorPageContent() {
 	}
 
 	return (
-		<div className="editor-root flex h-screen w-screen flex-col overflow-hidden">
+		<div className="editor-root relative flex h-screen w-screen flex-col overflow-hidden" data-mobile-drawer={mobileDrawer || undefined}>
 			<Toolbar
 				title={diagramTitle}
 				diagramType={diagramType}
@@ -269,21 +325,21 @@ function EditorPageContent() {
 				backHref="/dashboard"
 				onSave={handleManualSave}
 				onToggleVersionHistory={() => setShowVersionHistory((v) => !v)}
-				onToggleShapePanel={() => toggleUI('shapePanel')}
-				onToggleFormatPanel={() => toggleUI('formatPanel')}
+				onToggleShapePanel={toggleSidebar}
+				onToggleFormatPanel={toggleFormat}
 				onToggleDslPanel={() => toggleUI('dslPanel')}
 				onToggleMinimap={() => toggleUI('minimap')}
 				onToggleLayers={() => toggleUI('layersPanelOpen')}
 				onToggleToolbar={() => toggleUI('toolbarCollapsed')}
-				shapePanelOpen={uiPrefs.shapePanel}
-				formatPanelOpen={uiPrefs.formatPanel}
+				shapePanelOpen={uiPrefs.shapePanel || mobileDrawer === 'shape'}
+				formatPanelOpen={uiPrefs.formatPanel || mobileDrawer === 'format'}
 				dslPanelOpen={uiPrefs.dslPanel}
 				minimapOpen={uiPrefs.minimap}
 				layersPanelOpen={uiPrefs.layersPanelOpen}
 				toolbarCollapsed={uiPrefs.toolbarCollapsed}
 			/>
 			<div className="editor-main relative flex flex-1 overflow-hidden">
-				{uiPrefs.shapePanel ? <EditorSidebar diagramType={diagramType} /> : null}
+				{(uiPrefs.shapePanel || mobileDrawer === 'shape') ? <EditorSidebar diagramType={diagramType} onKeyDown={handlePanelArrowKeys} /> : null}
 				<main className="editor-canvas-main relative flex flex-1 flex-col">
 					<div className="editor-canvas-area relative flex-1">
 						<Canvas onSvgRef={setSvgRef}>
@@ -308,7 +364,8 @@ function EditorPageContent() {
 					<DslEditor diagramType={diagramType} title={diagramTitle} visible={uiPrefs.dslPanel} onToggle={() => toggleUI('dslPanel')} />
 					<StatusBar />
 				</main>
-				{uiPrefs.formatPanel ? <PropertyPanel /> : null}
+				{(uiPrefs.formatPanel || mobileDrawer === 'format') ? <PropertyPanel onKeyDown={handlePanelArrowKeys} /> : null}
+				{mobileDrawer ? <button type="button" className="editor-mobile-scrim" aria-label="Tutup panel" onClick={() => setMobileDrawer(null)} /> : null}
 			</div>
 		</div>
 	);

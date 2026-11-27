@@ -44,7 +44,7 @@ import { NODE_TABS, readJSON, RECENT_COLORS_KEY, STYLE_CLIPBOARD_KEY, writeJSON 
 
 const TAB_LABELS = { style: 'Gaya', text: 'Teks', arrange: 'Susun', object: 'Properti' };
 
-export default function PropertyPanel() {
+export default function PropertyPanel({ onKeyDown }) {
 	const [activeTab, setActiveTab] = useState('style');
 	const [recentColors, setRecentColors] = useState([]);
 	const [canPick, setCanPick] = useState(false);
@@ -260,7 +260,7 @@ export default function PropertyPanel() {
 
 	if (nodes.length > 0) {
 		return (
-			<div className="editor-property-panel flex h-full w-80 flex-col border-l">
+			<div className="editor-property-panel flex h-full w-80 flex-col border-l" aria-label="Panel Format" onKeyDown={onKeyDown}>
 				<div className="editor-inspector-head">
 					<p className="editor-inspector-kicker">INSPECTOR</p>
 					<h2 className="editor-inspector-title">Properti</h2>
@@ -344,7 +344,7 @@ export default function PropertyPanel() {
 
 	if (edges.length > 0) {
 		return (
-			<div className="editor-property-panel flex h-full w-80 flex-col border-l">
+			<div className="editor-property-panel flex h-full w-80 flex-col border-l" aria-label="Panel Format" onKeyDown={onKeyDown}>
 				<div className="editor-inspector-head">
 					<p className="editor-inspector-kicker">INSPECTOR</p>
 					<h2 className="editor-inspector-title">Properti</h2>
@@ -371,7 +371,7 @@ export default function PropertyPanel() {
 	}
 
 	return (
-		<div className="editor-property-panel flex h-full w-80 flex-col border-l">
+		<div className="editor-property-panel flex h-full w-80 flex-col border-l" aria-label="Panel Format" onKeyDown={onKeyDown}>
 			<div className="editor-inspector-head">
 				<p className="editor-inspector-kicker">INSPECTOR</p>
 				<h2 className="editor-inspector-title">Kanvas</h2>
