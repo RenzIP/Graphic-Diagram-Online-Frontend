@@ -1,7 +1,7 @@
 'use client';
 
 import { getShapePath } from '../../lib/utils/shapes.js';
-import { getShapeGlyphPath } from '../../lib/utils/shapeRegistry.js';
+import { getShapeDefaultFill, getShapeGlyphPath } from '../../lib/utils/shapeRegistry.js';
 import {
 	NODE_COLOR_STYLE_MAP,
 	resolveNodeStyle,
@@ -26,7 +26,8 @@ export default function ShapeNode({ node }) {
 	const d = getShapePath(node.type, w, h, cornerRadius);
 	const glyphPath = getShapeGlyphPath(node.type, w, h);
 	const isStrokeFigure = STROKE_FIGURE_TYPES.has(node.type);
-	const fill = style.fill || fallback.fill;
+	// F2b sticky colours are render-time defaults only; node.style/data stay empty.
+	const fill = style.fill || getShapeDefaultFill(node.type) || fallback.fill;
 	const stroke = style.stroke || fallback.stroke;
 	const strokeWidth = style.strokeWidth || (isStrokeFigure ? 2.5 : 2);
 	const strokeDasharray = style.strokeDasharray || 'none';

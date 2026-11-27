@@ -42,6 +42,12 @@
 	--node-tint-brick: rgba(196, 99, 91, 0.16);
 	--node-tint-slate-blue: rgba(108, 142, 191, 0.16);
 	--node-tint-ivory: rgba(236, 235, 231, 0.12);
+	--sticky-yellow: rgba(126, 104, 45, 0.52);
+	--sticky-blue: rgba(70, 103, 140, 0.52);
+	--sticky-green: rgba(67, 124, 83, 0.5);
+	--sticky-pink: rgba(139, 79, 98, 0.5);
+	--sticky-orange: rgba(142, 93, 49, 0.52);
+	--sticky-purple: rgba(95, 79, 130, 0.52);
 	--swatch-neutral: var(--text-muted);
 	--swatch-champagne: var(--accent);
 	--swatch-sage: var(--success);
@@ -96,6 +102,12 @@
 	--node-tint-brick: rgba(196, 99, 91, 0.14);
 	--node-tint-slate-blue: rgba(108, 142, 191, 0.14);
 	--node-tint-ivory: rgba(18, 18, 18, 0.06);
+	--sticky-yellow: rgba(246, 231, 168, 0.82);
+	--sticky-blue: rgba(198, 220, 240, 0.82);
+	--sticky-green: rgba(207, 234, 211, 0.82);
+	--sticky-pink: rgba(244, 213, 222, 0.82);
+	--sticky-orange: rgba(246, 221, 187, 0.82);
+	--sticky-purple: rgba(224, 214, 242, 0.82);
 
 	--shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.04);
 	--shadow-elevated: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.04);
@@ -2335,6 +2347,54 @@
 .editor-shape-button:hover {
 	background: var(--surface-hover);
 	color: var(--text);
+}
+
+/* F2b Recent/Favorit entries keep the same grid cell and add a real star. */
+.editor-shape-entry {
+	position: relative;
+}
+
+.editor-shape-favorite {
+	position: absolute;
+	top: 0.125rem;
+	right: 0.125rem;
+	display: flex;
+	width: 1rem;
+	height: 1rem;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--radius-sm);
+	color: var(--text-faint);
+	opacity: 0;
+	transition: opacity var(--duration-quiet) var(--ease-quiet);
+}
+
+.editor-shape-entry:hover .editor-shape-favorite,
+.editor-shape-favorite:focus-visible,
+.editor-shape-favorite.is-active {
+	opacity: 1;
+}
+
+.editor-shape-favorite:hover {
+	background: var(--surface-hover);
+	color: var(--text);
+}
+
+.editor-shape-favorite.is-active {
+	color: var(--accent);
+}
+
+.editor-shape-favorite svg {
+	width: 0.875rem;
+	height: 0.875rem;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.6;
+	stroke-linejoin: round;
+}
+
+.editor-shape-favorite.is-active svg {
+	fill: currentColor;
 }
 
 .editor-shape-icon {

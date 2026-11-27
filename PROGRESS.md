@@ -69,7 +69,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## F2a — Registry + render shape existing (selesai)
 
-- **Commit:** F2a (hash final: `git log -1 --format=%h` setelah commit F2a).
+- **Commit:** F2a (`572484f`).
 - **Lingkup:** kuota tujuh kategori yang sudah ada diisi tanpa kategori baru. Pencarian sinonim/Recent/Favorit dan kategori wireframe/org/mindmap/sticky sengaja ditunda ke F2b.
 - **File baru:** `lib/utils/shapeRegistry.js`, `lib/utils/shapePaths.js`, `test/test-f2a-shapes.mjs`.
 - **File diubah:** `lib/utils/constants.js`, `components/editor/Sidebar.js`, `lib/utils/shapes.js`, `lib/utils/nodes.js`, `lib/utils/geometry.js`, `components/nodes/ShapeNode.js`, `lib/dsl/serializer.js`, `lib/dsl/transformer.js`.
@@ -78,4 +78,16 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 - **Verifikasi:** lint 0 error (1 warning lama `postcss.config.mjs`), build sukses 1 worker, semua test lulus (geometry 17, ascii 2 skenario, f3 55, f4a 56, color 25, duplicate 12, f4b 45, f5 36, U1 17+10, U2 19, U3 24, U4 31, F2a 34). Test F2a memeriksa kuota path/ukuran/ikon, batas bounding box,DSL round-trip 121 tipe, dan regresi token lama. Tidak ada verifikasi visual/screenshot/browser; tidak ada klaim 375/768/1024/1440px, dark/light, atau kontras AA.
 - **Catatan lingkungan:** lint pertama gagal ENOSPC pada cache npm di C:; diulang dengan cache/TEMP di `D:\gradiol-temp` dan lolos. Bukan kegagalan kode.
 
-## F2b / F4b / F1 / U5 / U6 / U7 / F5 / F6 / F7 — (belum)
+## F2b — kategori baru + pencarian + Recent/Favorit (selesai)
+
+- **Commit:** F2b (commit ini; lihat `git log -1 --format=%h`).
+- **File baru:** `lib/utils/shapeRegistryF2b.js`, `test/test-f2b-shape-library.mjs`.
+- **File diubah:** `lib/utils/shapeRegistry.js`, `lib/utils/shapePaths.js`, `lib/utils/constants.js`, `lib/editor/shapeLibrary.js`, `lib/editor/uiPreferences.js`, `components/editor/Sidebar.js`, `components/editor/ShapeScratchpad.js`, `components/nodes/ShapeNode.js`, `app/globals.css`.
+- **Hasil:** 46 type id additif: wireframe/mockup 27, organisasi 6, mind map 7, catatan tempel 6. `NODE_SHAPES` dan `ALL_SHAPES` (169) tidak diubah; `ALL_SHAPE_REGISTRIES` hanya untuk navigasi UI. Pencarian mencakup id, token DSL, sinonim Inggris/Indonesia, dan label tampilan lintas pustaka. Recent (maks. 12) dan Favorit (maks. 24) berupa daftar id di `localStorage` dengan `try/catch`, bukan field dokumen. Klik bentuk menambah node di tengah viewport yang terlihat; drag payload membawa ukuran asli sehingga preview kanvas memakai bounding box yang sama. Warna sticky memakai token CSS saat render, tanpa menulis `style`/`data`.
+- **Verifikasi:** lint 0 error (1 warning lama `postcss.config.mjs`), build sukses 1 worker, semua test lulus (geometry 17, ascii 2 skenario, f3 55, f4a 56, color 25, duplicate 12, f4b 45, f5 36, U1 17+10, U2 19, U3 24, U4 31, F2a 34, F2b 55). Test F2b memeriksa kuota/path/batas/ikon, alias pencarian, persistensi Recent/Favorit, konversi tengah viewport, payload ukuran, round-trip save/load tanpa field baru, dan 46 token DSL. Tidak ada verifikasi visual/screenshot/browser; tidak ada klaim 375/768/1024/1440px, dark/light, atau kontras AA.
+
+## CHECKPOINT B — selesai
+
+- F2b ter-commit. Menunggu kata "lanjut" sebelum F4b.
+
+## F4b / F1 / U5 / U6 / U7 / F5 / F6 / F7 — (belum)

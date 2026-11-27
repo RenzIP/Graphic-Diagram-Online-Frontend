@@ -15,6 +15,7 @@ export default function ShapeScratchpad({ items = [], onAdd, onRemove, onCapture
 				<div className="editor-shape-grid">
 					{items.map((item, index) => {
 						const size = getDefaultNodeSize(item.type);
+						const dragItem = { ...item, width: item.width ?? size.width, height: item.height ?? size.height };
 						return (
 							<div className="editor-scratchpad-item" key={`${item.type}-${index}`}>
 								<button
@@ -22,7 +23,7 @@ export default function ShapeScratchpad({ items = [], onAdd, onRemove, onCapture
 									className="editor-shape-button"
 									onClick={() => onAdd?.(item)}
 									draggable
-									onDragStart={(event) => event.dataTransfer?.setData('application/gradiol-node', JSON.stringify(item))}
+									onDragStart={(event) => event.dataTransfer?.setData('application/gradiol-node', JSON.stringify(dragItem))}
 									title={`${item.label} — ${size.width} × ${size.height} px`}
 								>
 									<span className="editor-shape-icon">{renderIcon?.(item.type)}</span>

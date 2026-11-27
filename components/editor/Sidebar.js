@@ -2,14 +2,30 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../hooks/useStore.js';
-import { NODE_SHAPES } from '../../lib/utils/constants.js';
+import { ALL_SHAPE_REGISTRIES } from '../../lib/utils/constants.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { selectionStore } from '../../lib/stores/selection.js';
+import { canvasStore } from '../../lib/stores/canvas.js';
 import { createNodeFromShape, getDefaultNodeSize } from '../../lib/utils/nodes.js';
-import { EXTRA_ICON_PATHS, EXTRA_LABELS } from '../../lib/utils/shapeRegistry.js';
+import { EXTRA_ICON_PATHS, EXTRA_LABELS, SHAPE_ALIASES } from '../../lib/utils/shapeRegistry.js';
 import { getUIPreference, writeUIPreferences } from '../../lib/editor/uiPreferences.js';
 import { applyDefaultNodeStyle } from '../../lib/editor/stylePresets.js';
-import { buildScratchpadEntry, deriveDiagramShapes, filterShapeCategories, normalizeScratchpad, restoreScratchpadNode, SHAPE_CATEGORY_ORDER, toggleExpanded, toggleLibrary } from '../../lib/editor/shapeLibrary.js';
+import {
+	buildScratchpadEntry,
+	buildShapeDragPayload,
+	deriveDiagramShapes,
+	filterShapeCategories,
+	getViewportCenterPoint,
+	matchesShapeQuery,
+	normalizeScratchpad,
+	normalizeShapeTypes,
+	pushRecentShape,
+	restoreScratchpadNode,
+	SHAPE_CATEGORY_ORDER,
+	toggleExpanded,
+	toggleFavoriteShape,
+	toggleLibrary
+} from '../../lib/editor/shapeLibrary.js';
 import Modal from '../ui/Modal.js';
 import ShapeScratchpad from './ShapeScratchpad.js';
 
@@ -20,7 +36,11 @@ const CATEGORY_NAMES = {
 	uml: 'UML / Class / Sequence',
 	erd: 'Entity Relation',
 	bpmn: 'BPMN 2.0',
-	network: 'Cloud / Jaringan'
+	network: 'Cloud / Jaringan',
+	wireframe: 'Wireframe / Mockup',
+	org: 'Organisasi',
+	mindmap: 'Mind map',
+	sticky: 'Catatan tempel'
 };
 
 /* Display-only labels. Shape types and stored node labels are left untouched. */
@@ -81,7 +101,10 @@ const SHAPE_LABELS = {
 
 const ALL_SHAPE_LABELS = { ...SHAPE_LABELS, ...EXTRA_LABELS };
 const displayLabel = (label) => ALL_SHAPE_LABELS[label] || label;
-const SHAPE_LABEL_BY_TYPE = new Map((NODE_SHAPES.all ?? []).map((shape) => [shape.type, shape.label]));
+const ALL_SHAPE_LIST = Object.values(ALL_SHAPE_REGISTRIES).flat();
+const SHAPE_LABEL_BY_TYPE = new Map(ALL_SHAPE_LIST.map((shape) => [shape.type, shape.label]));
+const SHAPE_BY_TYPE = new Map(ALL_SHAPE_LIST.map((shape) => [shape.type, shape]));
+const VALID_SHAPE_TYPES = new Set(SHAPE_BY_TYPE.keys());
 const typeLabel = (type) => displayLabel(SHAPE_LABEL_BY_TYPE.get(type) ?? type);
 
 /* One monochrome 22px icon family drawn locally as SVG paths. */
@@ -149,6 +172,40 @@ function ShapeIcon({ type }) {
 	);
 }
 
+function ShapeEntry({ shape, favorite, onAdd, onToggleFavorite }) {
+	const size = getDefaultNodeSize(shape.type);
+	const label = displayLabel(shape.label);
+	return (
+		<div className="editor-shape-entry">
+			<button
+				type="button"
+				className="editor-shape-button"
+				onClick={() => onAdd(shape)}
+				title={`${label} — ${size.width} × ${size.height} px`}
+				draggable
+				onDragStart={(event) => event.dataTransfer?.setData('application/gradiol-node', buildShapeDragPayload(shape, size))}
+			>
+				<span className="editor-shape-icon"><ShapeIcon type={shape.type} /></span>
+				<span className="editor-shape-label">{label}</span>
+			</button>
+			{onToggleFavorite ? (
+				<button
+					type="button"
+					className={`editor-shape-favorite ${favorite ? 'is-active' : ''}`}
+					onClick={() => onToggleFavorite(shape.type)}
+					aria-pressed={Boolean(favorite)}
+					aria-label={`${favorite ? 'Hapus' : 'Tambah'} ${label} ${favorite ? 'dari' : 'ke'} Favorit`}
+					title={favorite ? 'Hapus dari Favorit' : 'Tambah ke Favorit'}
+				>
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M12 3l2.7 5.5 6 .6-4.5 4.1 1.3 6-5.5-3-5.5 3 1.3-6-4.5-4.1 6-.6Z" />
+					</svg>
+				</button>
+			) : null}
+		</div>
+	);
+}
+
 export default function EditorSidebar({ diagramType = 'flowchart' }) {
 	const doc = useStore(documentStore);
 	const searchInputRef = useRef(null);
@@ -156,11 +213,14 @@ export default function EditorSidebar({ diagramType = 'flowchart' }) {
 	const [expanded, setExpanded] = useState(() => ({ tools: false, diagram: true, general: true, [diagramType]: true, ...getUIPreference('expandedCategories', {}) }));
 	const [activeLibraries, setActiveLibraries] = useState(() => getUIPreference('activeLibraries', null));
 	const [scratchpad, setScratchpad] = useState(() => normalizeScratchpad(getUIPreference('scratchpad', [])));
+	const [recent, setRecent] = useState(() => normalizeShapeTypes(getUIPreference('recentShapes', []), VALID_SHAPE_TYPES));
+	const [favorites, setFavorites] = useState(() => normalizeShapeTypes(getUIPreference('favoriteShapes', []), VALID_SHAPE_TYPES, 24));
 	const [showLibraryModal, setShowLibraryModal] = useState(false);
 
-	const categoryKeys = useMemo(() => SHAPE_CATEGORY_ORDER.filter((key) => Array.isArray(NODE_SHAPES[key])), []);
-	const matchesShape = (shape, needle) => displayLabel(shape.label).toLowerCase().includes(needle);
-	const visibleKeys = useMemo(() => filterShapeCategories(categoryKeys, NODE_SHAPES, searchQuery, matchesShape), [categoryKeys, searchQuery]);
+	const categoryKeys = useMemo(() => SHAPE_CATEGORY_ORDER.filter((key) => Array.isArray(ALL_SHAPE_REGISTRIES[key])), []);
+	const matchesShape = (shape, needle) => matchesShapeQuery(shape, needle, SHAPE_ALIASES, (item) => item.label, (item) => displayLabel(item.label));
+	const visibleKeys = useMemo(() => filterShapeCategories(categoryKeys, ALL_SHAPE_REGISTRIES, searchQuery, matchesShape), [categoryKeys, searchQuery]);
+	// toggleLibrary stores the visible keys: null means all categories are visible.
 	const libraryKeys = activeLibraries == null ? categoryKeys : categoryKeys.filter((key) => activeLibraries.includes(key));
 	const diagramShapes = useMemo(() => deriveDiagramShapes(doc.nodes, typeLabel), [doc.nodes]);
 
@@ -191,7 +251,7 @@ export default function EditorSidebar({ diagramType = 'flowchart' }) {
 
 	function setLibraryVisible(key, visible) {
 		setActiveLibraries((current) => {
-			const next = toggleLibrary(current, key, categoryKeys, visible);
+			const next = toggleLibrary(current, key, categoryKeys, !visible);
 			writeUIPreferences({ activeLibraries: next });
 			return next;
 		});
@@ -200,14 +260,54 @@ export default function EditorSidebar({ diagramType = 'flowchart' }) {
 	const placementOffset = (doc.nodes.length % 5) * 24;
 	const placement = { x: 200 + placementOffset, y: 150 + placementOffset };
 
+	function canvasViewport() {
+		if (typeof document === 'undefined') return null;
+		const svg = document.querySelector('[role="application"][aria-label="Diagram Canvas"]');
+		if (!svg || typeof svg.getBoundingClientRect !== 'function') return null;
+		const rect = svg.getBoundingClientRect();
+		if (!rect.width || !rect.height) return null;
+		return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+	}
+
+	function centerPointFor(type) {
+		const viewport = canvasViewport();
+		if (!viewport) return placement;
+		return getViewportCenterPoint(getDefaultNodeSize(type), canvasStore.get(), viewport);
+	}
+
+	function recordRecent(type) {
+		setRecent((current) => {
+			const next = pushRecentShape(current, type, VALID_SHAPE_TYPES);
+			writeUIPreferences({ recentShapes: next });
+			return next;
+		});
+	}
+
 	function addShape(type, label) {
-		const node = applyDefaultNodeStyle(createNodeFromShape(type, label, placement), getUIPreference('defaultNodeStyle', null));
+		const node = applyDefaultNodeStyle(createNodeFromShape(type, label, centerPointFor(type)), getUIPreference('defaultNodeStyle', null));
 		documentStore.addNode(node);
+		recordRecent(type);
 	}
 
 	function addScratchpad(entry) {
-		const node = applyDefaultNodeStyle(restoreScratchpadNode(entry, placement), getUIPreference('defaultNodeStyle', null));
-		if (node) documentStore.addNode(node);
+		const node = applyDefaultNodeStyle(restoreScratchpadNode(entry, centerPointFor(entry.type)), getUIPreference('defaultNodeStyle', null));
+		if (node) {
+			documentStore.addNode(node);
+			recordRecent(entry.type);
+		}
+	}
+
+	function toggleFavorite(type) {
+		setFavorites((current) => {
+			const next = toggleFavoriteShape(current, type, VALID_SHAPE_TYPES, 24);
+			writeUIPreferences({ favoriteShapes: next });
+			return next;
+		});
+	}
+
+	function clearRecent() {
+		setRecent([]);
+		writeUIPreferences({ recentShapes: [] });
 	}
 
 	function captureSelection() {
@@ -249,6 +349,38 @@ export default function EditorSidebar({ diagramType = 'flowchart' }) {
 			<div className="custom-scrollbar flex-1 overflow-y-auto">
 				<ShapeScratchpad items={scratchpad} onCapture={captureSelection} onAdd={addScratchpad} onRemove={removeScratchpad} renderIcon={(type) => <ShapeIcon type={type} />} />
 
+				{recent.length ? (
+					<div className="editor-category">
+						<div className="editor-scratchpad-head">
+							<span>Terbaru</span>
+							<button type="button" className="editor-scratchpad-capture" onClick={clearRecent}>Kosongkan</button>
+						</div>
+						<div className="editor-shape-grid">
+							{recent.map((type) => {
+								const shape = SHAPE_BY_TYPE.get(type);
+								if (!shape) return null;
+								return <ShapeEntry key={`recent-${type}`} shape={shape} favorite={favorites.includes(type)} onAdd={addShape} onToggleFavorite={toggleFavorite} />;
+							})}
+						</div>
+					</div>
+				) : null}
+
+				{favorites.length ? (
+					<div className="editor-category">
+						<div className="editor-scratchpad-head">
+							<span>Favorit</span>
+							<span className="editor-category-count tabular-nums">{favorites.length}</span>
+						</div>
+						<div className="editor-shape-grid">
+							{favorites.map((type) => {
+								const shape = SHAPE_BY_TYPE.get(type);
+								if (!shape) return null;
+								return <ShapeEntry key={`favorite-${type}`} shape={shape} favorite onAdd={addShape} onToggleFavorite={toggleFavorite} />;
+							})}
+						</div>
+					</div>
+				) : null}
+
 				<div className="editor-category">
 					<button className="editor-category-button" onClick={() => toggleCategory('diagram')} aria-expanded={Boolean(expanded.diagram)}>
 						<span>Dalam diagram ini <span className="editor-category-count tabular-nums">{diagramShapes.length}</span></span>
@@ -288,18 +420,21 @@ export default function EditorSidebar({ diagramType = 'flowchart' }) {
 				{libraryKeys.map((catKey) => (
 					<div key={catKey} className="editor-category">
 						<button className="editor-category-button" onClick={() => toggleCategory(catKey)} aria-expanded={Boolean(expanded[catKey])}>
-							<span>{CATEGORY_NAMES[catKey] || catKey} <span className="editor-category-count tabular-nums">{NODE_SHAPES[catKey].length}</span></span>
+							<span>{CATEGORY_NAMES[catKey] || catKey} <span className="editor-category-count tabular-nums">{ALL_SHAPE_REGISTRIES[catKey].length}</span></span>
 							<svg className={`editor-chevron ${expanded[catKey] ? 'is-open' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
 								<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="m6 9 6 6 6-6" />
 							</svg>
 						</button>
 						{expanded[catKey] ? (
 							<div className="editor-shape-grid">
-								{(NODE_SHAPES[catKey] || []).filter((shape) => matchesShape(shape, searchQuery.toLowerCase())).map((shape) => (
-									<button key={`${catKey}-${shape.type}-${shape.label}`} className="editor-shape-button" onClick={() => addShape(shape.type, shape.label)} title={previewTitle(shape)} draggable onDragStart={(event) => event.dataTransfer?.setData('application/gradiol-node', JSON.stringify({ type: shape.type, label: shape.label }))}>
-										<span className="editor-shape-icon"><ShapeIcon type={shape.type} /></span>
-										<span className="editor-shape-label">{displayLabel(shape.label)}</span>
-									</button>
+								{(ALL_SHAPE_REGISTRIES[catKey] || []).filter((shape) => matchesShape(shape, searchQuery)).map((shape) => (
+									<ShapeEntry
+										key={`${catKey}-${shape.type}-${shape.label}`}
+										shape={shape}
+										favorite={favorites.includes(shape.type)}
+										onAdd={addShape}
+										onToggleFavorite={toggleFavorite}
+									/>
 								))}
 							</div>
 						) : null}
@@ -316,7 +451,7 @@ export default function EditorSidebar({ diagramType = 'flowchart' }) {
 						<label key={key} className="editor-library-row">
 							<input type="checkbox" checked={activeLibraries == null || activeLibraries.includes(key)} onChange={(event) => setLibraryVisible(key, event.target.checked)} />
 							<span>{CATEGORY_NAMES[key] || key}</span>
-							<span className="editor-category-count tabular-nums">{NODE_SHAPES[key].length}</span>
+							<span className="editor-category-count tabular-nums">{ALL_SHAPE_REGISTRIES[key].length}</span>
 						</label>
 					))}
 				</div>
