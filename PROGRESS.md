@@ -358,3 +358,20 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   4. Ubah ukuran jendela browser: kotak viewport minimap menyesuaikan tanpa error.
   5. Simpan/refresh: tidak ada preferensi atau field dokumen baru yang muncul hanya karena perbaikan ini.
 - **Langkah berikutnya:** P2 — verifikasi kerangka UI lengkap (header dua baris, toolbar, menu, status bar, dock DSL, panel bentuk/format, context menu, palette) dan tutup tabel pemetaan kontrol lama di `CONTROLS.md`.
+
+---
+
+## P2 — Kerangka UI lengkap setara draw.io (selesai)
+
+- **Commit:** P2 (hash dicatat pada commit dokumentasi lanjutan).
+- **File diubah:** `e2e/p2-shell.mjs` (baru), `e2e/p2-results.json` (baru), `e2e/run-all.mjs` (menjalankan seluruh test unit dan seluruh test browser `k*` dan `p*`), `CONTROLS.md`, `PROGRESS.md`.
+- **Ruangan yang diverifikasi:** header baris 1 (kembali, judul, chip tipe, status simpan, menu bar, koneksi/presence nyata, Ekspor, Simpan), toolbar baris 2, panel Bentuk, panel Format, dock DSL, status bar, minimap, context menu klik kanan, dan command palette `Ctrl+K`. Panel kiri/kanan dapat dibuka/ditutup dari toolbar tanpa kehilangan handler. Context menu benar-benar menjalankan perintah registry (`Pilih semua` mengubah jumlah seleksi di status bar). Palette mencari perintah dari registry yang sama dan menjalankannya dengan `Enter`. Tidak ada overflow horizontal pada 375/768/1024/1440 px.
+- **Status `CONTROLS.md`:** baris yang sudah dibuktikan ditandai **berfungsi** (K1–K6 dan P2). Item yang memang belum ada (dialog pengaturan, rename/duplicate dokumen dari menu, selectNodes/selectEdges/clearSelection, rotate90, template di Ekstra, panduan/Tentang, minimap interaktif, ekspor PDF langsung) tetap dinyatakan **belum ada** dan menjadi cakupan P3–P11. Presence dan kolaborasi dua tab tetap **belum teruji** karena backend/Docker tidak tersedia; tidak ada avatar palsu.
+- **Gerbang:** `npm run lint` → 0 error, 1 warning lama; `npm run build` → sukses; `node e2e/run-all.mjs` → 27/27 file unit lulus dan seluruh browser test lulus: `control-tour` **36 lolos, 0 gagal, 2 dilewati**, K1 30/30, K2 27/27, K3 23/23 + 1 skip, K4 10/10, K5 4/4, K6 6/6, `p2-shell` **21 lolos, 0 gagal**; backend `go test ./...` lulus. Saat gerbang P2 ditemukan `run-all.mjs` hanya menjalankan `control-tour` karena regex filter terlalu sempit (`k1-sidebar.mjs` tidak cocok); filter diperbaiki dan dijalankan ulang hingga semua skrip browser tercatat. Regresi diagram lama, DSL dua arah, dan simpan/refresh tercakup oleh test F/U lama yang tetap lulus. Kolaborasi dua tab **belum teruji**.
+- **Cara uji manual 3-5 langkah:**
+  1. Buka `/editor/demo`: baris judul/menu dan baris toolbar terlihat, status bar di bawah menampilkan `0 dipilih`, zoom, koordinat, dan status koneksi `Lokal`.
+  2. Klik tombol `Panel Bentuk` dan `Panel Format` di toolbar: masing-masing panel tampil/sembunyi; klik lagi untuk mengembalikan.
+  3. Tekan `Ctrl+Shift+D`: dock DSL muncul dengan `Auto apply`, `Apply`, `Tutup`; tutup dengan shortcut yang sama.
+  4. Klik kanan area kosong kanvas: context menu muncul; pilih `Pilih semua` dan perhatikan angka seleksi di status bar berubah.
+  5. Tekan `Ctrl+K`, ketik `Rata tengah`, tekan `Enter`: palette menutup dan perintah dijalankan; narrowkan jendela ke 375 px tanpa scroll horizontal.
+- **Langkah berikutnya:** Berhenti di checkpoint P2. Lanjut ke P3 hanya setelah perintah `lanjut` diterima; sebelum migrasi pertama, tampilkan perintah `pg_dump` dan tunggu `"backup selesai"`.

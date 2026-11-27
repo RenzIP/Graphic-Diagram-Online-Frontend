@@ -1,0 +1,112 @@
+{
+  "total": 21,
+  "passed": 21,
+  "failed": 0,
+  "checks": [
+    {
+      "id": "p2.header",
+      "status": "pass",
+      "detail": "visible=true"
+    },
+    {
+      "id": "p2.toolbar",
+      "status": "pass",
+      "detail": "visible=true"
+    },
+    {
+      "id": "p2.menu",
+      "status": "pass",
+      "detail": "visible=true"
+    },
+    {
+      "id": "p2.status",
+      "status": "pass",
+      "detail": "visible=true"
+    },
+    {
+      "id": "p2.shapeToolbar",
+      "status": "pass",
+      "detail": "visible=true"
+    },
+    {
+      "id": "p2.minimap",
+      "status": "pass",
+      "detail": "visible=true"
+    },
+    {
+      "id": "p2.canvas",
+      "status": "pass",
+      "detail": "visible=true"
+    },
+    {
+      "id": "p2.status-bar-content",
+      "status": "pass",
+      "detail": "0 dipilih100%x: 0 y: 0Lokal"
+    },
+    {
+      "id": "p2.shape-panel-toggles",
+      "status": "pass",
+      "detail": "true -> false"
+    },
+    {
+      "id": "p2.format-panel-toggles",
+      "status": "pass",
+      "detail": "true -> false"
+    },
+    {
+      "id": "p2.dsl-dock-opens",
+      "status": "pass",
+      "detail": "textarea visible"
+    },
+    {
+      "id": "p2.dsl-dock-actions",
+      "status": "pass",
+      "detail": "3 actions"
+    },
+    {
+      "id": "p2.context-menu-items",
+      "status": "pass",
+      "detail": "Pilih semuaCtrl+A, Fit ke konten, Tata letak otomatis"
+    },
+    {
+      "id": "p2.context-menu-action-runs",
+      "status": "pass",
+      "detail": "13 dipilih100%x: 1180 y: 754Lokal"
+    },
+    {
+      "id": "p2.command-palette-search",
+      "status": "pass",
+      "detail": "2 result(s)"
+    },
+    {
+      "id": "p2.command-palette-runs",
+      "status": "pass",
+      "detail": "palette closed after Enter"
+    },
+    {
+      "id": "p2.no-overflow-375",
+      "status": "pass",
+      "detail": "overflow=0px"
+    },
+    {
+      "id": "p2.no-overflow-768",
+      "status": "pass",
+      "detail": "overflow=0px"
+    },
+    {
+      "id": "p2.no-overflow-1024",
+      "status": "pass",
+      "detail": "overflow=0px"
+    },
+    {
+      "id": "p2.no-overflow-1440",
+      "status": "pass",
+      "detail": "overflow=0px"
+    },
+    {
+      "id": "p2.no-pageerror",
+      "status": "pass",
+      "detail": "none"
+    }
+  ]
+}
