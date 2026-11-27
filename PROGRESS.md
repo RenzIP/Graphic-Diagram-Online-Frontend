@@ -101,7 +101,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## F1 — interaksi inti (selesai)
 
-- **Commit:** `09dd865`.
+- **Commit:** `366b151`.
 - **File baru:** `lib/utils/snap.js`, `lib/utils/bounds.js`, `lib/utils/clipboard.js`, `components/editor/ContextMenu.js`, `components/editor/LayersPanel.js`, `test/test-f1-interactions.mjs`.
 - **File diubah:** `lib/stores/selection.js`, `lib/editor/editorActions.js`, `lib/editor/commands.js`, `lib/editor/uiPreferences.js`, `components/editor/Toolbar.js`, `components/editor/PropertyPanel.js`, `components/canvas/Canvas.js`, `components/nodes/NodeItem.js`, `components/edges/BaseEdge.js`, `app/(app)/editor/[id]/page.js`, `app/globals.css`.
 - **Seleksi & navigasi:** Ctrl/Cmd+klik kini menambah/menghapus seleksi node/edge; drag kotak pada kanvas kosong memilih node dan edge (Shift/Ctrl/Cmd untuk menambah); `Ctrl+A`, “pilih tipe yang sama”, dan `Tab`/`Shift+Tab` memakai aksi bersama. Drag multi-node memindahkan semua node tak-terkunci dalam satu history gesture, sedangkan `Esc` mengembalikan posisi dan membatalkan seleksi.
