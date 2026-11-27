@@ -109,6 +109,17 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 - **Clipboard & keyboard:** Potong/Salin/Tempel memakai payload localStorage lintas-tab dengan id baru dan offset +20; edge yang kedua ujungnya ikut disalin turut diremap. `Ctrl+D` menduplikat node beserta edge terpilih. Panah menggeser 1 px / `Shift`+panah 10 px, `Delete`/`Backspace`, `F2`/`Enter`, `Esc`, dan `Tab` kini aktif di kanvas tanpa membajak input/textarea/DSL. Tombol **Bawa ke depan** dan **Kirim ke belakang** tetap ada di inspector dan panel lapisan.
 - **Menu & panel:** registry memuat perintah Sunting baru, Snap, Panel Lapisan, dan menu konteks node/edge/kanvas yang memanggil id perintah yang sama dengan menu/toolbar. Panel Lapisan menampilkan node termasuk yang tersembunyi, dengan kendali tampil/sembunyi, kunci, naik/turun, depan/belakang; status panel disimpan lokal. Tidak ada rute/URL, backend, API, env, auth, atau dependency baru; tidak ada field dokumen/top-level baru.
 - **Verifikasi:** lint 0 error (1 warning lama `postcss.config.mjs`), build sukses 1 worker, semua `test/*.mjs` lulus, termasuk F1 52/52, F4b-reconcile 27/27, F4b 45/45, F3 55/55, F4a 56+25, F5 36/36, F2a 34/34, F2b 55/55, U1–U4 lulus. Test baru memeriksa snap/guides murni, marquee, clipboard lintas-tab, history satu gestur, registry/menu konteks, dan round-trip DSL tanpa field baru. Tidak ada verifikasi visual/screenshot/browser; tidak ada klaim responsive 375/768/1024/1440, dark/light, atau kontras AA.
-- **Berikutnya:** U5 — berhenti dan tunggu kata "lanjut".
+- **Berikutnya:** U5 selesai di bawah.
 
-## U5 / U6 / U7 / F5 / F6 / F7 — (belum)
+## U5 — affordance kanvas (selesai)
+
+- **Commit:** `40b396b`.
+- **File baru:** `lib/utils/affordance.js`, `components/editor/StatusBar.js`, `test/test-u5-affordance.mjs`.
+- **File diubah:** `components/nodes/NodeItem.js`, `components/canvas/Canvas.js`, `app/(app)/editor/[id]/page.js`, `app/globals.css`.
+- **Panah hover:** empat panah aksen muncul saat kursor di atas shape (`data-gradiol-ui="true"`); klik membuat node bertipe sama di arah itu plus edge lewat `addNode`/`addEdge` dalam satu `beginBatch`/`endBatch`; seret panah memakai `canvasStore.startConnection` sehingga edge dibuat alur koneksi yang sudah ada ke shape tujuan. Node terkunci tidak menampilkan affordance.
+- **Titik koneksi & rotasi:** titik koneksi hover aksen sudah dipakai ulang tanpa perubahan format. Handle rotasi hanya muncul pada seleksi node setelah F4b; drag handle menulis `node.data.visual.rotation` lewat `buildVisualUpdates` satu gestur, `Esc` mengembalikan sudut awal, dan handle tidak tampil untuk node terkunci.
+- **Latar/grid & status bar:** warna latar, tema, ukuran grid, dan toggle grid sudah mengikuti inspector kanvas/Lihat; tidak ada perubahan format data. Status bar 24px menampilkan jumlah seleksi, zoom, koordinat kursor (`tabular-nums`, dikirim dari kanvas lewat event `gradiol:cursor`), dan status koneksi kolaborasi.
+- **Verifikasi:** lint 0 error (1 warning lama `postcss.config.mjs`), build sukses 1 worker, semua `test/*.mjs` lulus, termasuk U5 28/28, F1 52/52, F4b-reconcile 27/27, F4b 45/45, F3 55/55, F4a 56+25, F5 36/36, F2a 34/34, F2b 55/55, U1–U4 lulus. Test baru memeriksa builder panah, satu entri undo, rotasi di `node.data.visual`, registry `view.grid`, dan round-trip DSL tanpa field baru. Tidak ada backend/API/route/env/auth/dependency baru; tidak ada verifikasi visual/screenshot/browser; tidak ada klaim responsive 375/768/1024/1440, dark/light, atau kontras AA.
+- **Berikutnya:** U6 — berhenti dan tunggu kata "lanjut".
+
+## U6 / U7 / F5 / F6 / F7 — (belum)

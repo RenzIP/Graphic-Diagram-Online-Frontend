@@ -101,6 +101,7 @@ export default function Canvas({ children, onSvgRef }) {
 			const now = Date.now();
 			if (now - lastCursorSent > 50) {
 				const { x, y } = screenToSvg(event.clientX, event.clientY);
+				window.dispatchEvent(new CustomEvent('gradiol:cursor', { detail: { x, y } }));
 				import('../../lib/ws/client.js').then(({ wsClient }) => {
 					wsClient.send({ type: 'cursor_move', x, y });
 				});

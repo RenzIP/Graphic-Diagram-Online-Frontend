@@ -12,6 +12,7 @@ import FloatingToolbar from '../../../../components/editor/FloatingToolbar.js';
 import LayersPanel from '../../../../components/editor/LayersPanel.js';
 import PropertyPanel from '../../../../components/editor/PropertyPanel.js';
 import EditorSidebar from '../../../../components/editor/Sidebar.js';
+import StatusBar from '../../../../components/editor/StatusBar.js';
 import Toolbar from '../../../../components/editor/Toolbar.js';
 import NodeRenderer from '../../../../components/nodes/NodeRenderer.js';
 import VersionHistory from '../../../../components/editor/VersionHistory.js';
@@ -305,6 +306,7 @@ function EditorPageContent() {
 						) : null}
 					</div>
 					<DslEditor diagramType={diagramType} title={diagramTitle} visible={uiPrefs.dslPanel} onToggle={() => toggleUI('dslPanel')} />
+					<StatusBar />
 				</main>
 				{uiPrefs.formatPanel ? <PropertyPanel /> : null}
 			</div>

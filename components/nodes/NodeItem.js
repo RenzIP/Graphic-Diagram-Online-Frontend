@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from '../../hooks/useStore.js';
 import { canvasStore } from '../../lib/stores/canvas.js';
 import { documentStore } from '../../lib/stores/document.js';
@@ -9,9 +9,18 @@ import { collaborationStore } from '../../lib/stores/collaboration.js';
 import { wsClient } from '../../lib/ws/client.js';
 import { selectionStore as mySelectionStore } from '../../lib/stores/selection.js';
 import { getNearestHandle } from '../../lib/utils/geometry.js';
-import { getNodeTransform } from '../../lib/utils/nodeStyle.js';
+import { getNodeTransform, resolveNodeTransform } from '../../lib/utils/nodeStyle.js';
 import { getNodeBounds, computeSnapGuides } from '../../lib/utils/bounds.js';
 import { snapDrag, snapSize } from '../../lib/utils/snap.js';
+import {
+	ARROW_DIRECTIONS,
+	arrowHandle,
+	buildAdjacentNode,
+	buildAdjacentEdge,
+	pointerAngle,
+	rotationFromDrag
+} from '../../lib/utils/affordance.js';
+import { buildVisualUpdates } from '../../lib/editor/styleUpdates.js';
 
 export default function NodeItem({ node, children, isSelected }) {
 	const canvas = useStore(canvasStore);
@@ -29,16 +38,54 @@ export default function NodeItem({ node, children, isSelected }) {
 	// For simplicity, let's just assume if it's locked and we aren't dragging it, it's locked by someone else.
 	const [drag, setDrag] = useState(null);
 	const [resize, setResize] = useState(null);
+	const [rotate, setRotate] = useState(null);
 	const [isEditing, setIsEditing] = useState(false);
+	const arrowGesture = useRef(null);
+	const nodeRef = useRef(node);
 
-	const isLocked = lockUserId && !drag && !resize && !isEditing;
+	const isLocked = lockUserId && !drag && !resize && !rotate && !isEditing;
 	const lockerUser = isLocked ? collab.users.find(u => u.id === lockUserId) : null;
+
+	const createAdjacent = useCallback((direction) => {
+		const id = nodeRef.current.id;
+		const source = documentStore.get().nodes.find((candidate) => candidate.id === id) ?? nodeRef.current;
+		const newNode = buildAdjacentNode(source, direction);
+		const edge = buildAdjacentEdge(source, newNode, direction);
+		documentStore.beginBatch();
+		try {
+			documentStore.addNode(newNode);
+			documentStore.addEdge(edge);
+		} finally {
+			documentStore.endBatch();
+		}
+		mySelectionStore.selectNodes([newNode.id]);
+	}, []);
+
+	useEffect(() => {
+		nodeRef.current = node;
+	}, [node]);
 
 	useEffect(() => {
 		function publishGuides(lines = []) {
 			window.dispatchEvent(new CustomEvent('gradiol:guides', { detail: { lines } }));
 		}
 		function onMove(event) {
+			const gesture = arrowGesture.current;
+			if (gesture && !gesture.moved && Math.hypot(event.clientX - gesture.start.x, event.clientY - gesture.start.y) > 4) {
+				gesture.moved = true;
+			}
+			if (rotate) {
+				const rect = rotate.svg?.getBoundingClientRect?.();
+				const pointer = {
+					x: (event.clientX - (rect?.left ?? 0) - canvas.x) / canvas.k,
+					y: (event.clientY - (rect?.top ?? 0) - canvas.y) / canvas.k
+				};
+				const rotation = rotationFromDrag(rotate.center, pointer, rotate.startAngle, rotate.startRotation);
+				if (rotation === rotate.startRotation && !rotate.moved) return;
+				rotate.moved = true;
+				documentStore.updateNodes(buildVisualUpdates([nodeRef.current], { rotation }));
+				return;
+			}
 			if (resize) {
 				const dx = (event.clientX - resize.start.x) / canvas.k;
 				const dy = (event.clientY - resize.start.y) / canvas.k;
@@ -67,7 +114,7 @@ export default function NodeItem({ node, children, isSelected }) {
 					&& newWidth === resize.size.width && newHeight === resize.size.height;
 				if (unchanged && !resize.moved) return;
 				resize.moved = true;
-				documentStore.updateNode(node.id, { position: { x: newX, y: newY }, width: newWidth, height: newHeight });
+				documentStore.updateNode(nodeRef.current.id, { position: { x: newX, y: newY }, width: newWidth, height: newHeight });
 				return;
 			}
 			if (!drag) return;
@@ -76,7 +123,7 @@ export default function NodeItem({ node, children, isSelected }) {
 			const primary = snapDrag(drag.nodePos, dx, dy, gridSize, snapEnabled);
 			let applyDx = primary.dx;
 			let applyDy = primary.dy;
-			const moving = getNodeBounds({ position: { x: primary.x, y: primary.y }, width: node.width, height: node.height });
+			const moving = getNodeBounds({ position: { x: primary.x, y: primary.y }, width: nodeRef.current.width, height: nodeRef.current.height });
 			const others = documentStore.get().nodes
 				.filter((item) => !drag.ids.includes(item.id))
 				.map((item) => getNodeBounds(item));
@@ -93,29 +140,44 @@ export default function NodeItem({ node, children, isSelected }) {
 			documentStore.updateNodes(updates);
 		}
 		function onUp() {
-			if (drag || resize) {
-				if ((drag && drag.moved) || (resize && resize.moved)) documentStore.endBatch();
+			const gesture = arrowGesture.current;
+			if (gesture) {
+				arrowGesture.current = null;
+				if (!gesture.moved) {
+					createAdjacent(gesture.direction);
+					canvasStore.endConnection();
+				}
+			}
+			if (drag || resize || rotate) {
+				if ((drag && drag.moved) || (resize && resize.moved) || (rotate && rotate.moved)) documentStore.endBatch();
 				else documentStore.cancelBatch();
-				(drag?.ids ?? [node.id]).forEach((id) => wsClient.send({ type: 'unlock_node', node_id: id }));
+				(drag?.ids ?? [nodeRef.current.id]).forEach((id) => wsClient.send({ type: 'unlock_node', node_id: id }));
 				publishGuides([]);
 			}
 			setDrag(null);
 			setResize(null);
+			setRotate(null);
 		}
 		function onCancel() {
-			if (drag || resize) {
+			arrowGesture.current = null;
+			canvasStore.endConnection();
+			if (drag || resize || rotate) {
 				if (drag?.moved) {
 					documentStore.updateNodes(drag.origins.map((origin) => ({ id: origin.id, data: { position: origin.position } })));
 				}
 				if (resize?.moved) {
-					documentStore.updateNode(node.id, { position: resize.nodePos, width: resize.size.width, height: resize.size.height });
+					documentStore.updateNode(nodeRef.current.id, { position: resize.nodePos, width: resize.size.width, height: resize.size.height });
+				}
+				if (rotate?.moved) {
+					documentStore.updateNodes(buildVisualUpdates([nodeRef.current], { rotation: rotate.startRotation }));
 				}
 				documentStore.cancelBatch();
-				(drag?.ids ?? [node.id]).forEach((id) => wsClient.send({ type: 'unlock_node', node_id: id }));
+				(drag?.ids ?? [nodeRef.current.id]).forEach((id) => wsClient.send({ type: 'unlock_node', node_id: id }));
 			}
 			setIsEditing(false);
 			setDrag(null);
 			setResize(null);
+			setRotate(null);
 			publishGuides([]);
 		}
 		function onEditText() {
@@ -131,7 +193,7 @@ export default function NodeItem({ node, children, isSelected }) {
 			window.removeEventListener('gradiol:cancel-interaction', onCancel);
 			window.removeEventListener('gradiol:edit-text', onEditText);
 		};
-	}, [canvas.k, drag, resize, node.id, node.width, node.height, isSelected, snapEnabled, gridSize]);
+	}, [canvas.x, canvas.y, canvas.k, drag, resize, rotate, createAdjacent, isSelected, snapEnabled, gridSize]);
 
 	function handleMouseDown(event) {
 		event.stopPropagation();
@@ -160,6 +222,38 @@ export default function NodeItem({ node, children, isSelected }) {
 			moved: false
 		});
 		draggable.forEach((id) => wsClient.send({ type: 'lock_node', node_id: id }));
+	}
+
+	function handleArrowMouseDown(event, direction) {
+		event.stopPropagation();
+		event.preventDefault();
+		if (isLocked || node.locked) return;
+		const local = arrowHandle(node, direction);
+		const handlePoint = { x: node.position.x + local.x, y: node.position.y + local.y };
+		arrowGesture.current = { direction, start: { x: event.clientX, y: event.clientY }, moved: false };
+		canvasStore.startConnection(node.id, local.handle, handlePoint);
+	}
+
+	function handleRotateMouseDown(event) {
+		event.stopPropagation();
+		event.preventDefault();
+		if (isLocked || node.locked) return;
+		const svg = event.currentTarget.ownerSVGElement;
+		const rect = svg?.getBoundingClientRect?.();
+		const pointer = {
+			x: (event.clientX - (rect?.left ?? 0) - canvas.x) / canvas.k,
+			y: (event.clientY - (rect?.top ?? 0) - canvas.y) / canvas.k
+		};
+		const center = { x: node.position.x + (node.width || 120) / 2, y: node.position.y + (node.height || 60) / 2 };
+		documentStore.beginBatch();
+		setRotate({
+			svg,
+			center,
+			startAngle: pointerAngle(center, pointer),
+			startRotation: resolveNodeTransform(node).rotation,
+			moved: false
+		});
+		wsClient.send({ type: 'lock_node', node_id: node.id });
 	}
 
 	function handleConnectorMouseDown(event, handle) {
@@ -247,6 +341,47 @@ export default function NodeItem({ node, children, isSelected }) {
 						return <rect key={handle} x={x} y={y} width={7} height={7} className={`editor-node-handle pointer-events-auto cursor-${handle}-resize fill-[var(--canvas)] stroke-[var(--accent)]`} data-gradiol-ui="true" onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); documentStore.beginBatch(); setResize({ handle, start: { x: e.clientX, y: e.clientY }, nodePos: { ...node.position }, size: { width: node.width || 120, height: node.height || 60 }, moved: false }); wsClient.send({ type: 'lock_node', node_id: node.id }); }} />;
 					}) : null}
 				</>
+			) : null}
+			{!isLocked && node.locked !== true ? (
+				<g className="editor-quick-arrows" data-gradiol-ui="true">
+					{ARROW_DIRECTIONS.map((direction) => {
+						const point = arrowHandle(node, direction);
+						const arrowPath = direction === 'top'
+							? `M${point.x - 4} ${point.y + 5} L${point.x} ${point.y - 4} L${point.x + 4} ${point.y + 5} Z`
+							: direction === 'bottom'
+								? `M${point.x - 4} ${point.y - 5} L${point.x} ${point.y + 4} L${point.x + 4} ${point.y - 5} Z`
+								: direction === 'left'
+									? `M${point.x + 5} ${point.y - 4} L${point.x - 4} ${point.y} L${point.x + 5} ${point.y + 4} Z`
+									: `M${point.x - 5} ${point.y - 4} L${point.x + 4} ${point.y} L${point.x - 5} ${point.y + 4} Z`;
+						return (
+							<g
+								key={direction}
+								className="editor-quick-arrow"
+								onMouseDown={(event) => handleArrowMouseDown(event, direction)}
+								role="button"
+								tabIndex={0}
+								aria-label={`Buat bentuk di sisi ${direction}`}
+							>
+								<circle cx={point.x} cy={point.y} r={9} className="editor-quick-arrow-hit" />
+								<path d={arrowPath} className="editor-quick-arrow-tip" />
+							</g>
+						);
+					})}
+				</g>
+			) : null}
+			{isSelected && !isLocked && node.locked !== true ? (
+				<g
+					className="editor-rotate-handle"
+					data-gradiol-ui="true"
+					onMouseDown={handleRotateMouseDown}
+					role="button"
+					tabIndex={0}
+					aria-label="Putar bentuk"
+				>
+					<line x1={(node.width || 120) / 2} y1={-4} x2={(node.width || 120) / 2} y2={-22} className="editor-rotate-stem" />
+					<circle cx={(node.width || 120) / 2} cy={-27} r={7} className="editor-rotate-knob" />
+					<circle cx={(node.width || 120) / 2} cy={-27} r={2.5} className="editor-rotate-mark" />
+				</g>
 			) : null}
 			{shapeTransform ? <g transform={shapeTransform}>{children}</g> : children}
 			{isEditing ? (
