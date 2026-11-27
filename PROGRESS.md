@@ -635,7 +635,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## P7/c — Minimap interaktif dan kendali tampilan (selesai)
 
-- **Commit:** P7/c (hash dicatat setelah commit).
+- **Commit:** P7/c `611d337`.
 - **File diubah:** `lib/utils/minimap.js` (baru), `components/canvas/Minimap.js`, `components/editor/FindBar.js`, `components/editor/CommandPalette.js`, `components/editor/ShortcutSheet.js`, `components/editor/StatusBar.js`, `app/(app)/editor/[id]/page.js`, `test/test-p7-view.mjs` (baru), `e2e/p7-view.mjs` (baru), `e2e/p7-view-results.json` (baru), `PROGRESS.md`.
 - **Akar masalah:** minimap hanya berupa pratinjau `pointer-events-none`, tidak bisa dipakai untuk memindahkan tampilan. Kontrol `Ctrl+F`, `Ctrl+K`, `?`, presentasi, layar penuh, dan status bar sudah ada tetapi belum punya bukti browser dan stabil `data-testid`-nya belum lengkap.
 - **Perbaikan:** geometri minimap diekstrak ke `lib/utils/minimap.js` (murni, tanpa DOM/doc write) untuk memetakan titik klien → koordinat dokumen, menghitung translasi pusat, dan menderivasi persegi viewport dari `canvas.x/y/k` yang sudah ada. `Minimap` sekarang menangani `pointerdown/move/up` dengan pointer capture dan memanggil `canvasStore.update` — klik/geser benar-benar menggeser kanvas. Kontrak K6 dipertahankan: konstanta SSR `{1200,700}`, ukuran diukur setelah mount memakai rumus `window-540`/`window-160`, efek dideklarasikan sebelum perhitungan viewport, dan persegi viewport tetap menjadi `<rect>` terakhir di SVG. Elemen UI diberi `data-testid` stabil (find bar + input + prev/next/close, palette search/list/item, shortcut sheet, status selection/zoom/coords/connection, exit presentasi). Tidak ada dependency baru.
@@ -647,4 +647,22 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   4. Tekan `Ctrl+K`, ketik `Mode presentasi`, jalankan perintah: mode presentasi aktif dengan tombol keluar; `Esc` mengembalikan editor.
   5. Tekan `?`: sheet pintasan menampilkan `Ctrl+F`, `Ctrl+K`, dan `?`. Klik **Layar penuh**: dokumen masuk fullscreen; keluar dengan `Esc` / API browser.
 - **Langkah berikutnya:** P7/d — tutup matriks `CONTROLS.md` untuk seluruh cakupan P7 (ekspor PDF/opsi/salin gambar, impor Mermaid/.drawio + cakupan, minimap interaktif, presentasi, cari, palette, cheat sheet, layar penuh, status bar) dengan bukti angka nyata, lalu lanjut ke P8 sesuai `gradiol-final-completion.md`.
+
+---
+
+## P7/d — Penutupan matriks kontrol P7 (selesai)
+
+- **Commit:** P7/d (hash dicatat setelah commit).
+- **File diubah:** `CONTROLS.md`, `PROGRESS.md`.
+- **Akar masalah:** setelah P7/a–P7/c, matriks `CONTROLS.md` masih menyebut PDF unduhan langsung, salin gambar, minimap interaktif, cari, palette, cheat sheet, dan status bar sebagai **belum ada** atau **teruji sebagian**, serta memakai `data-testid` yang tidak pernah dipasang (`editor-foreign-format`, `editor-minimap-hitbox`).
+- **Perbaikan:** ditambahkan paragraf **Status setelah P7** dengan angka test nyata; baris minimap dinaikkan menjadi **berfungsi** (P7/c) tanpa mengubah kontrak K6; baris ekspor dipecah menjadi opsi/PDF/salin gambar dengan testid yang benar (`editor-export-scale`, `editor-export-background`, `editor-export-margin`, `editor-export-selection-only`, `editor-export-copy-image`, `editor-export-format-pdf`) dan dicatat bahwa **Cetak / Simpan sebagai PDF** tetap dialog cetak; baris impor memakai testid yang benar (`editor-foreign-coverage`, `editor-foreign-kind`, `editor-foreign-text`, `editor-foreign-apply`, `editor-foreign-error`) dan cakupan yang dinyatakan jujur; baris find/palette/cheat sheet/presentasi/status bar dipisah menjadi **berfungsi** dengan bukti P7/c, sementara riwayat/lapisan/retry dan shortcut yang belum dibuktikan sengaja dibiarkan **belum teruji**. Bagian "Langkah berikutnya" kini memuat P7 dan menyerahkan sisa baris ke P8–P12.
+- **Gerbang:** `npm run lint` → 0 error, 1 warning lama `postcss.config.mjs`; `npm run build` → sukses; `node --test test/*.mjs` → **47 file lulus, 0 gagal**; `E2E_STRICT=1 node e2e/run-all.mjs` → seluruh browser test lulus; `E2E_BACKEND=1 node e2e/run-all.mjs` → semua lulus + `backend-real` 12/0; `go test ./...` → lulus. Tidak ada perubahan backend/skema; `pg_dump` belum diperlukan.
+- **Cara uji manual 3-5 langkah:**
+  1. Buka `CONTROLS.md`, bagian **Status setelah P7**: angka `22/0`, `11/0`, `16/0`, `8/0`, `17/0`, `14/0` tercantum dan sesuai file hasil e2e.
+  2. Di bagian 5, baris `editor-minimap` kini berstatus **berfungsi** dengan bukti `e2e/p7-view.mjs` (14/0); baris ekspor dan impor tidak lagi bertanda **belum ada**.
+  3. Periksa `data-testid` di tabel terhadap kode: `editor-export-*` dan `editor-foreign-*` benar-benar ada di `Toolbar.js` / `ForeignImportModal.js`; tidak ada `editor-foreign-format` atau `editor-minimap-hitbox`.
+  4. Baris cari/palette/cheat sheet/presentasi/status bar terbaca **berfungsi** (P7/c); baris riwayat/lapisan/retry tetap **belum teruji**, tidak dinaikkan tanpa bukti.
+  5. Bagian 6 kini memuat item P7 dengan ringkasan capaian dan langkah berikutnya P8–P12.
+- **Langkah berikutnya:** P8 sesuai `gradiol-final-completion.md` — baca spesifikasi P8 dan kerjakan sub-tugas pertama dengan satu commit per sub-tugas, gerbang penuh, dan `PROGRESS.md` yang diperbarui.
+
 
