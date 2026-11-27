@@ -18,7 +18,8 @@ import {
 import { documentStore } from '../../lib/stores/document.js';
 import { selectionStore } from '../../lib/stores/selection.js';
 import { preferencesStore, DEFAULT_PREFERENCES } from '../../lib/stores/preferences.js';
-import { normalizeEdgeMarker } from '../../lib/utils/constants.js';
+import { normalizeEdgeMarker, normalizeEdgeType } from '../../lib/utils/constants.js';
+import { getEffectiveEdgeCornerRadius } from '../../lib/utils/geometry.js';
 import {
 	MIXED,
 	addRecentColor,
@@ -40,7 +41,7 @@ import NodeArrangeSection from './inspector/NodeArrangeSection.js';
 import NodeStyleSection from './inspector/NodeStyleSection.js';
 import NodeTextSection from './inspector/NodeTextSection.js';
 import ObjectSection from './inspector/ObjectSection.js';
-import { NODE_TABS, readJSON, RECENT_COLORS_KEY, STYLE_CLIPBOARD_KEY, writeJSON } from './inspector/sharedControls.js';
+import { EDGE_HANDLES, NODE_TABS, readJSON, RECENT_COLORS_KEY, STYLE_CLIPBOARD_KEY, writeJSON } from './inspector/sharedControls.js';
 
 const TAB_LABELS = { style: 'Gaya', text: 'Teks', arrange: 'Susun', object: 'Properti' };
 
@@ -136,6 +137,17 @@ export default function PropertyPanel({ onKeyDown }) {
 	const sharedEdge = (key) => sharedValue(edges.map((edge) => edge[key]));
 	const sharedEdgeMarker = (key, fallback) => sharedValue(edges.map((edge) => normalizeEdgeMarker(edge[key] || fallback)));
 	const sharedEdgeStyle = (key) => sharedValue(edges.map((edge) => edge.style?.[key]));
+	// Radius must show what the renderer actually uses: orthogonal styles fall
+	// back to 0 even though no explicit cornerRadius is stored.
+	const effectiveEdgeRadius = sharedValue(edges.map((edge) => getEffectiveEdgeCornerRadius(edge, normalizeEdgeType(edge.type))));
+	const edgeHandleOptions = (() => {
+		const custom = nodes.flatMap((node) => (node.data?.customHandles ?? []).map((point) => ({
+			value: `custom:${point.id}`,
+			label: `${point.label || 'Titik'} (${node.label || node.id})`
+		})));
+		const byValue = new Map([...EDGE_HANDLES, ...custom].map((option) => [option.value, option]));
+		return [...byValue.values()];
+	})();
 
 	function applyNodePatch({ style, visual, data, top }) {
 		const cleanStyle = style ? Object.fromEntries(Object.entries(style).filter(([, value]) => value !== undefined)) : null;
@@ -363,6 +375,8 @@ export default function PropertyPanel({ onKeyDown }) {
 						sharedEdge={sharedEdge}
 						sharedEdgeMarker={sharedEdgeMarker}
 						sharedEdgeStyle={sharedEdgeStyle}
+						effectiveRadius={effectiveEdgeRadius}
+						edgeHandleOptions={edgeHandleOptions}
 						applyEdgePatch={applyEdgePatch}
 						rememberColor={rememberColor}
 						updateWaypoint={updateWaypoint}

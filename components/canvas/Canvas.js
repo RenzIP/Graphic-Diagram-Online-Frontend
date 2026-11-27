@@ -300,7 +300,7 @@ export default function Canvas({ children, onSvgRef }) {
 	const themeDefaults = preferencesReady ? getDiagramThemeDefaults(diagramTheme) : {};
 	const canvasStyle = preferencesReady
 		? {
-				...(canvasBackground ? { backgroundColor: canvasBackground } : {}),
+				...(canvasBackground ? { backgroundColor: canvasBackground, '--canvas': canvasBackground } : {}),
 				...(themeDefaults.fill ? { '--node-default-fill': themeDefaults.fill } : {}),
 				...(themeDefaults.stroke ? { '--node-default-stroke': themeDefaults.stroke } : {})
 			}

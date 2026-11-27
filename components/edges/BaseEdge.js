@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { getEdgeLabelSize } from '../../lib/utils/edgeLabelSize.js';
+import { getEffectiveStrokeDasharray } from '../../lib/utils/edgeVisuals.js';
 import { getEdgeGeometry } from '../../lib/utils/geometry.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { selectionStore } from '../../lib/stores/selection.js';
@@ -40,7 +41,7 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 
 	const strokeColor = isSelected ? 'var(--accent)' : edge.style?.stroke || 'var(--text-muted)';
 	const strokeWidth = (edge.style?.strokeWidth || 2) + (isSelected ? 1 : 0);
-	const strokeDasharray = edge.style?.strokeDasharray || (edge.animated ? '5,5' : 'none');
+	const strokeDasharray = getEffectiveStrokeDasharray(edge);
 	const strokeOpacity = edge.style?.opacity ?? 1;
 	const strokeLinecap = edge.style?.strokeLinecap || 'round';
 	const strokeLinejoin = edge.style?.strokeLinejoin || 'round';
@@ -169,7 +170,7 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 						width={labelWidth}
 						height={labelHeight}
 						rx="3"
-						fill="var(--surface-elevated)"
+						fill="var(--canvas)"
 						stroke="var(--border-strong)"
 						strokeWidth="1"
 					/>

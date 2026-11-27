@@ -478,3 +478,20 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   4. Jalankan `$env:E2E_BACKEND='1'; node e2e/run-all.mjs`: `backend-real` tetap 12/0 tanpa mengubah dokumen seed secara permanen.
   5. Periksa `git log -3`: tiga commit P4 memiliki hash yang tercatat di atas dan `PROGRESS.md` ikut berubah di masing-masing commit.
 - **Langkah berikutnya:** P5 - audit kelengkapan edge dan inspector (F3/F4a): routing lima gaya, waypoint, marker ujung, label geser, jump line opsional, radius/kelengkungan, serta field inspector "Campuran" satu batch undo. Gerbang penuh wajib diulang sebelum P6.
+
+---
+
+## P5/a — Routing lengkap, radius efektif, animasi, dan latar label (selesai)
+
+- **Commit:** P5/a (hash dicatat di komit dokumentasi akhir P5).
+- **File diubah:** `lib/utils/constants.js`, `lib/utils/geometry.js`, `lib/utils/edgeVisuals.js` (baru), `lib/editor/commands.js`, `components/editor/MenuBar.js`, `components/editor/Toolbar.js`, `components/editor/PropertyPanel.js`, `components/editor/inspector/EdgeSection.js`, `components/edges/BaseEdge.js`, `components/canvas/Canvas.js`, `test/test-p5-routing-visuals.mjs` (baru), `PROGRESS.md`.
+- **Akar masalah:** routing hanya ada di inspector/toolbar, bukan context menu; `Radius sudut` menampilkan 8 pada edge ortogonal yang dirender dengan radius 0; mengaktifkan `Garis bergerak` setelah pola `Solid` tersimpan sebagai `none` membuat animasi tidak terlihat; latar label memakai permukaan panel, bukan warna kanvas;dan straight legacy tidak menghindari node.
+- **Perbaikan:** gaya `straight-avoid` ditambahkan secara aditif: `straight` lama tetap garis lurus persis seperti dokumen/test lama, sementara gaya baru memakai detour A* dengan segmen lurus. Tujuh perintah routing + reset rute masuk command registry dan context menu edge, tersembunyi dari menu bar tetapi tetap ada di palette. `getEffectiveEdgeCornerRadius` menampilkan nilai yang benar-benar dirender. `getAnimatedEdgePatch` menulis `5,5` saat animasi diaktifkan, dan renderer memakai `getEffectiveStrokeDasharray` sebagai jaring pengaman. Latar label dan `--canvas` kini mengikuti warna latar kanvas kustom. Toggle `Jembatan persilangan` sudah tersimpan di `style.jumpLine` untuk dirender di P5/b.
+- **Gerbang:** `node --test test/test-p5-routing-visuals.mjs` → **28/0**; `node --test test/*.mjs` → **39 file lulus, 0 gagal**; `npm run lint` → 0 error, 1 warning lama `postcss.config.mjs`; `npm run build` → sukses; `E2E_STRICT=1 node e2e/run-all.mjs` → seluruh browser test lulus termasuk `control-tour` 36/0/2, K1–K6, P2, P3, P4 15/0 dan 14/0. Tidak ada perubahan backend atau skema, sehingga `pg_dump` belum diperlukan.
+- **Cara uji manual 3-5 langkah:**
+  1. Pilih satu edge, klik kanan: menu konteks memuat tujuh gaya routing dan `Reset rute otomatis`, tanpa duplikat di menu bar.
+  2. Ganti ke `Rute ortogonal`, lihat Inspector → Routing: `Radius sudut` menampilkan 0, sesuai bentuk siku yang dirender.
+  3. Aktifkan `Garis bergerak`: garis menjadi putus-putus bergerak walaupun sebelumnya `Pola garis` bernilai Solid.
+  4. Ubah warna latar kanvas lalu perhatikan latar label edge ikut menyatu dengan kanvas.
+  5. Pilih `Lurus hindar node` pada edge yang melewati shape lain: garis memutar dengan segmen lurus; `straight` lama tetap lurus.
+- **Langkah berikutnya:** P5/b — render jump line pada persilangan, titik koneksi tambahan pada node, dan uji unit baru untuk keduanya.

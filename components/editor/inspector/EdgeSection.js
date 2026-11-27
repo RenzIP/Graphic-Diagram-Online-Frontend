@@ -2,6 +2,7 @@
 
 import { documentStore } from '../../../lib/stores/document.js';
 import { EDGE_MARKER_TYPES, EDGE_TYPES } from '../../../lib/utils/constants.js';
+import { getAnimatedEdgePatch } from '../../../lib/utils/edgeVisuals.js';
 import { MIXED } from '../../../lib/utils/nodeStyle.js';
 import {
 	ColorField,
@@ -24,6 +25,8 @@ export default function EdgeSection({
 	sharedEdge,
 	sharedEdgeMarker,
 	sharedEdgeStyle,
+	effectiveRadius,
+	edgeHandleOptions,
 	applyEdgePatch,
 	rememberColor,
 	updateWaypoint,
@@ -32,6 +35,7 @@ export default function EdgeSection({
 }) {
 	const edgeHandles = sharedEdge('sourceHandle');
 	const edgeTargetHandles = sharedEdge('targetHandle');
+	const handleOptions = edgeHandleOptions ?? EDGE_HANDLES;
 	return (
 		<div className="editor-property-stack">
 			<div className="editor-property-group">
@@ -48,17 +52,17 @@ export default function EdgeSection({
 			</div>
 			<div className="editor-property-group">
 				<SectionTitle>Routing</SectionTitle>
-				<SharedSlider label="Radius sudut" value={sharedEdge('cornerRadius') ?? 8} mixed={sharedEdge('cornerRadius') === MIXED} min={0} max={40} onChange={(value) => applyEdgePatch({ top: { cornerRadius: value } })} ariaLabel="Radius sudut" />
+				<SharedSlider label="Radius sudut" value={effectiveRadius ?? 0} mixed={effectiveRadius === MIXED} min={0} max={40} onChange={(value) => applyEdgePatch({ top: { cornerRadius: value } })} ariaLabel="Radius sudut" />
 				<SharedSlider label="Kelengkungan" value={sharedEdge('curvature') ?? 50} mixed={sharedEdge('curvature') === MIXED} min={0} max={100} onChange={(value) => applyEdgePatch({ top: { curvature: value } })} ariaLabel="Kelengkungan" />
 				<SharedSlider label="Posisi label" value={sharedEdge('labelOffset') ?? 0.5} mixed={sharedEdge('labelOffset') === MIXED} min={0} max={1} step={0.01} format={(v) => `${Math.round(v * 100)}%`} onChange={(value) => applyEdgePatch({ top: { labelOffset: value } })} ariaLabel="Posisi label" />
 			</div>
 			<div className="editor-property-group">
 				<SectionTitle>Titik koneksi</SectionTitle>
-				<SharedSelect label="Awal" value={edgeHandles ?? 'auto'} mixed={edgeHandles === MIXED} options={EDGE_HANDLES} onChange={(value) => {
+				<SharedSelect label="Awal" value={edgeHandles ?? 'auto'} mixed={edgeHandles === MIXED} options={handleOptions} onChange={(value) => {
 					if (value === 'auto') documentStore.clearEdgeFields(selectionEdges, ['sourceHandle']);
 					else applyEdgePatch({ top: { sourceHandle: value } });
 				}} />
-				<SharedSelect label="Akhir" value={edgeTargetHandles ?? 'auto'} mixed={edgeTargetHandles === MIXED} options={EDGE_HANDLES} onChange={(value) => {
+				<SharedSelect label="Akhir" value={edgeTargetHandles ?? 'auto'} mixed={edgeTargetHandles === MIXED} options={handleOptions} onChange={(value) => {
 					if (value === 'auto') documentStore.clearEdgeFields(selectionEdges, ['targetHandle']);
 					else applyEdgePatch({ top: { targetHandle: value } });
 				}} />
@@ -95,7 +99,8 @@ export default function EdgeSection({
 				</div>
 			) : null}
 			<button className="editor-emphasis-button" onClick={() => documentStore.clearEdgeFields(selectionEdges, ['waypoints', 'waypoint'])} aria-label="Reset rute">Reset rute</button>
-			<SharedToggle label="Garis bergerak" checked={sharedEdge('animated') === true} mixed={sharedEdge('animated') === MIXED} onChange={(value) => applyEdgePatch({ top: { animated: value } })} />
+			<SharedToggle label="Jembatan persilangan" checked={sharedEdgeStyle('jumpLine') === true} mixed={sharedEdgeStyle('jumpLine') === MIXED} onChange={(value) => applyEdgePatch({ style: { jumpLine: value } })} />
+			<SharedToggle label="Garis bergerak" checked={sharedEdge('animated') === true} mixed={sharedEdge('animated') === MIXED} onChange={(value) => applyEdgePatch(getAnimatedEdgePatch(value))} />
 		</div>
 	);
 }

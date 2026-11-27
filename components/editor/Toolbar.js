@@ -385,6 +385,7 @@ export default function Toolbar({
 			canUndo: history.canUndo,
 			canRedo: history.canRedo,
 			hasSelection: selection.nodes.length > 0 || selection.edges.length > 0,
+			hasEdges: selection.edges.length > 0,
 			canStyleNodes,
 			canAlign,
 			canDistribute,

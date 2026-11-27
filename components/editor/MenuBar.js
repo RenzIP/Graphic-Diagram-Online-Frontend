@@ -12,7 +12,7 @@ export default function MenuBar({ context }) {
 
 	const groups = useMemo(() => MENU_GROUPS.map((group) => ({
 		...group,
-		items: COMMANDS.filter((command) => command.group === group.id && command.enabled(context))
+		items: COMMANDS.filter((command) => command.group === group.id && !command.menuHidden && command.enabled(context))
 	})), [context]);
 
 	const activeGroup = groups.find((group) => group.id === openGroup);
