@@ -54,6 +54,7 @@ import { exportDSL, exportJPG, exportJSON, exportPNG, exportSVG, exportWebP } fr
 import { serializeToText } from '../../lib/dsl/serializer.js';
 import { EDGE_TYPES, MAX_ZOOM, NODE_PALETTE } from '../../lib/utils/constants.js';
 import { AUTO_LAYOUT_TYPES } from '../../lib/utils/autoLayout.js';
+import { getUIPreference, normalizeLayoutType, writeUIPreferences } from '../../lib/editor/uiPreferences.js';
 
 function Icon({ path, className = 'h-4 w-4' }) {
 	return (
@@ -127,7 +128,7 @@ export default function Toolbar({
 	const [openPopover, setOpenPopover] = useState(null);
 	const [contextMenu, setContextMenu] = useState(null);
 	const [clipboardTick, setClipboardTick] = useState(0);
-	const [layoutType, setLayoutType] = useState('hierarchical-tb');
+	const [layoutType, setLayoutType] = useState(() => normalizeLayoutType(getUIPreference('layoutType')));
 	const canAlign = selection.nodes.length >= 2;
 	const canDistribute = selection.nodes.length >= 3;
 	const canStyleNodes = selection.nodes.length > 0;
@@ -325,6 +326,7 @@ export default function Toolbar({
 			canDistribute,
 			canPaste,
 			hasObjects,
+			nodeCount: doc.nodes.length,
 			shapePanelOpen,
 			formatPanelOpen,
 			dslPanelOpen,
@@ -555,7 +557,7 @@ export default function Toolbar({
 
 					<div className="editor-control-group">
 						<IconButton title="Terapkan tata letak otomatis" onClick={() => fire('arrange.autoLayout')} disabled={doc.nodes.length < 2}><Icon path="M4 6h16M4 12h10M4 18h13" /></IconButton>
-						<select className="editor-compact-select" aria-label="Jenis tata letak otomatis" value={layoutType} onChange={(event) => setLayoutType(event.target.value)}>
+						<select className="editor-compact-select" aria-label="Jenis tata letak otomatis" value={layoutType} onChange={(event) => { const next = normalizeLayoutType(event.target.value, layoutType); setLayoutType(next); writeUIPreferences({ layoutType: next }); }}>
 							{AUTO_LAYOUT_TYPES.map((type) => (
 								<option key={type.value} value={type.value}>{type.label}</option>
 							))}
