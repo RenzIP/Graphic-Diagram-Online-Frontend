@@ -110,8 +110,8 @@ try {
 	const page = await session.newPage();
 	watch(page, 'akun');
 	await page.goto(`${origin}/login`, { waitUntil: 'networkidle', timeout: 60000 });
-	await page.fill('input[placeholder="Email or Username"]', config.email);
-	await page.fill('input[placeholder="Password"]', config.password);
+	await page.fill('input[data-testid="login-identifier"]', config.email);
+	await page.fill('input[data-testid="login-password"]', config.password);
 	await page.click('button[type="submit"]');
 	await page.waitForURL(/\/dashboard(?:\?|$)/, { timeout: 30000 });
 	const token = await page.evaluate(() => localStorage.getItem('auth_token') || '');

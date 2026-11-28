@@ -1,6 +1,7 @@
 import BrandLogo from '../../components/ui/BrandLogo.js';
 import AnimatedBackground from '../../components/auth/AnimatedBackground.jsx';
 import ClientToaster from '../../components/auth/ClientToaster.jsx';
+import { WEB_COPY } from '../../lib/web/copy.js';
 
 export default function AuthLayout({ children }) {
 	return (
@@ -10,8 +11,8 @@ export default function AuthLayout({ children }) {
 
 			<div className="auth-card relative z-10 w-full max-w-[400px]">
 				<div className="mb-8 flex justify-center">
-					<a href="/">
-						<BrandLogo subtitle="Visual Diagram Studio" />
+					<a href="/" aria-label="GraDiOl - beranda">
+						<BrandLogo subtitle={WEB_COPY.auth.subtitle} />
 					</a>
 				</div>
 				{children}

@@ -231,7 +231,7 @@ Semua klaim harus bisa dirunut ke `CONTROLS.md` (status **berfungsi** setelah P1
 | W2 | Nav/jangkar/menu, hero dua kolom, mockup token, DSL serializer asli + test parse, fitur 6 kartu dari registry, 8 template thumbnail, cara kerja, FAQ, CTA/footer, `lang`/meta/OG |
 | W3 | Satu CTA, bar alat satu baris, stat hanya bila ada data, kisi + daftar + thumbnail malas, favorit, urut, filter workspace, aksi massal, dialog buat/duplikat/pindah/hapus, empty state onboarding, banner tamu, palette `Ctrl+K`, sidebar `+` |
 | W4 | Struktur delapan bagian, simpan otomatis per kontrol + toast `Tersimpan`, `Kembalikan ke bawaan`, audit konsumen otomatis, e2e ubah → efek → refresh → reset; ganti kata sandi hanya bila alurnya jelas; hapus akun/tautan akun sengaja tidak ditambahkan |
-| W5 | Tim, workspace, login/daftar: samakan bahasa, header, empty state, komponen bersama tanpa mengubah logika |
+| W5 | Selesai: halaman masuk, daftar, lupa kata sandi, Tim, dan Workspace memakai `WEB_COPY`, header/empty state/dialog dari `WebPrimitives`, testid stabil, lupa kata sandi jujur, dan `confirm()` diganti `ConfirmDialog`; lihat bagian 9 |
 | W6 | `npm run shots`, e2e penuh, a11y dasar, responsif 375/768/1024/1440, dark/light, semua baris di dokumen ini berstatus **berfungsi**, laporan jujur |
 
 Catatan regresi: `e2e/p11-regression.mjs:209-231` masih membuat dokumen lewat teks `Buat diagram baru`, `Create`, `#judul-diagram`, `#ws-select`, dan `Blank Diagram`. W3 boleh mengganti label menjadi bahasa Indonesia, tetapi harus memasang `data-testid` stabil dan memperbarui selector di test itu dengan **assertion yang sama** (tetap membuktikan pembuatan dokumen), bukan menghapus cakupan. `documentsApi.get(id)` tetap satu-satunya jalur untuk `content`/`view` pada thumbnail; tidak ada endpoint baru yang ditambahkan.
@@ -239,3 +239,20 @@ Catatan regresi: `e2e/p11-regression.mjs:209-231` masih membuat dokumen lewat te
 Status OAuth (bukan blocker Fase W): callback `http://localhost:8081/api/auth/google/callback` belum terdaftar di Google Cloud Console; callback `http://localhost:8081/api/auth/github/callback` perlu didaftarkan di GitHub OAuth App development. `8080` tidak dipakai untuk uji lokal karena backend produksi/DB produksi. Ini dicatat sebagai keterbatasan lingkungan, bukan alasan untuk mengklaim login selesai.
 
 Belum teruji: pembaca layar NVDA/JAWS/VoiceOver, perangkat sentuh fisik, skor axe/WCAG otomatis. Fase W hanya dapat membuktikan label aria, urutan fokus, keyboard, dan kontras token secara terukur.
+
+---
+
+## 9. Konsistensi halaman lain (W5, selesai)
+
+Sumber teks tunggal: `WEB_COPY.auth`, `WEB_COPY.tim`, dan `WEB_COPY.workspace` di `lib/web/copy.js`. Komponen bersama: `EmptyState`, `ConfirmDialog`, `Select`, `Skeleton` dari `components/ui/WebPrimitives.js`, serta `Card`, `Button`, `Input`, `Modal`, dan `Avatar`. Sidebar memakai `WEB_COPY.auth.subtitle`, sehingga subtitle Inggris di header aplikasi hilang.
+
+| Halaman | Kontrol / keadaan | Bukti nyata | Status |
+|---|---|---|---|
+| `/login` | `login-identifier`, `login-password`, `login-show-password`, `login-remember`, `login-submit`, `login-google`, `login-github`, `login-forgot`, `login-register`, dialog akun tidak ditemukan | `e2e/w5-consistency.mjs`: placeholder `Email atau nama pengguna`, tombol sungguh mengubah `type` input, tautan `/forgot-password` dan `/register`, tanpa `href="#"` dan tanpa kalimat Inggris | **berfungsi** |
+| `/register` | `register-name`, `register-username`, `register-email`, `register-password`, `register-show-password`, `register-strength`, `register-confirm`, `register-agreement`, `register-submit` | `e2e/w5-consistency.mjs`: label kekuatan `Sangat lemah`, `aria-invalid` saat kata sandi beda, seluruh label dan ketentuan bahasa Indonesia, tanpa tautan mati | **berfungsi** |
+| `/forgot-password` | `forgot-info`, `forgot-settings`, `forgot-back` | `e2e/w5-consistency.mjs`: pernyataan `Tidak ada tautan yang dikirim dari halaman ini.`, tidak ada klaim `Periksa email`, tombol menuju `/settings` dan `/login`; `setTimeout` pengiriman palsu dihapus | **berfungsi** |
+| `/tim` | `team-header`, `team-title`, `team-workspace-select`, `team-members-panel`, `team-add-member`, `team-invite-dialog`, `team-invite-cancel`, `team-remove-dialog`, `EmptyState`, `Skeleton` | `e2e/w5-consistency.mjs`: workspace uji dipilih lewat API nyata, anggota/peran dimuat, dialog memakai `Username atau email` dan `Batal`, peran `Pemilik`/`Editor`/`Pembaca`, bukan `Owner`/`Viewer` | **berfungsi** |
+| `/workspace/[id]` | `workspace-header`, `workspace-title`, `workspace-metrics`, `workspace-new-project`, `workspace-new-project-dialog`, `workspace-project-name`, `workspace-project-submit`, `workspace-project-delete-dialog`, `formatRelativeTime`, `ConfirmDialog` | `e2e/w5-consistency.mjs`: proyek dibuat lewat backend dev, muncul setelah refresh, waktu `baru saja`/`… lalu`, lalu dihapus dengan konfirmasi Indonesia; tidak ada `confirm()` bawaan browser | **berfungsi** |
+| Seluruh halaman W5 | Responsif 375/768/1024/1440px pada dark/light, nol error console/halaman/HTTP | `e2e/w5-consistency.mjs` 86/86; `test/test-w5-consistency.mjs` 5/5; regresi `p11-regression.mjs`, `w3-dashboard.mjs`, dan `w4-settings.mjs` memakai `data-testid` login yang stabil dengan assertion sama | **berfungsi** |
+
+Batas jujur: tombol Google/GitHub tetap menuju alur OAuth yang sudah ada, tetapi konsen penuh masih menunggu pendaftaran callback `8081` pada penyedia; halaman ini hanya menyelaraskan bahasa dan selector, bukan menambah penyedia atau endpoint baru. Tidak ada klaim visual "sudah cantik".

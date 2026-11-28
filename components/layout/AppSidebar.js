@@ -8,6 +8,7 @@ import BrandLogo, { BrandMark } from '../ui/BrandLogo.js';
 import { workspacesApi } from '../../lib/api/workspaces.js';
 import { currentUserStore, logout } from '../../lib/stores/auth.js';
 import { useStore } from '../../hooks/useStore.js';
+import { WEB_COPY } from '../../lib/web/copy.js';
 
 function SidebarIcon({ path }) {
 	return (
@@ -85,7 +86,7 @@ export default function AppSidebar() {
 					<a href="/" className="flex items-center gap-2">
 						<BrandMark className="app-brand-mark" iconClassName="h-2.5 w-2.5" />
 						<div className="app-brand-copy">
-							<BrandLogo hideMark className="gap-0" subtitle="Visual Diagram Studio" subtitleClassName="app-brand-subtitle" nameClassName="app-brand-name" />
+							<BrandLogo hideMark className="gap-0" subtitle={WEB_COPY.auth.subtitle} subtitleClassName="app-brand-subtitle" nameClassName="app-brand-name" />
 						</div>
 					</a>
 					<label className="app-sidebar-close" htmlFor="app-sidebar-toggle" aria-label="Tutup navigasi">

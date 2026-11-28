@@ -797,6 +797,11 @@
 	color: var(--text-faint);
 }
 
+.auth-ui .auth-input-wrap svg {
+	width: 1.125rem;
+	height: 1.125rem;
+}
+
 .auth-ui .auth-toggle {
 	color: var(--text-faint);
 }
