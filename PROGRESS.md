@@ -854,4 +854,5 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   3. Hapus baris tersebut, tambahkan `start "Start Request"` kedua: muncul peringatan kuning pada baris duplikat; Apply tetap berhasil dan kanvas memiliki satu node tambahan dengan id berbeda.
   4. Seret penggaris atas panel DSL atau fokuskan lalu tekan `ArrowUp`/`ArrowDown`: tinggi berubah, tersimpan di `gradiol-editor-ui`, dan tidak masuk ke dokumen saat **Simpan**.
   5. Setelah Apply, ketik satu baris node baru: chip berubah menjadi **Diubah** dan tidak kembali ke **Sinkron** oleh timer lama; jalankan `E2E_STRICT=1 node e2e/p9-dsl.mjs` untuk bukti 20/0.
-- **Langkah berikutnya:** P10 (performansi 300 node, aksesibilitas, responsif, tema/kontras AA, empty/loading/error), lalu P11 (tur akhir dan pemindaian konsol); B7 tetap tidak dikerjakan. Hash commit dicatat pada entri dokumentasi berikutnya.
+- **Langkah berikutnya:** P10 (performansi 300 node, aksesibilitas, responsif, tema/kontras AA, empty/loading/error), lalu P11 (tur akhir dan pemindaian konsol); B7 tetap tidak dikerjakan.
+- **Hash commit:** `0836af4` (`feat(dsl): harden integrity, diagnostics and sync status`).
