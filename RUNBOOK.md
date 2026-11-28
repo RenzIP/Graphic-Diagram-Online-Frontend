@@ -37,6 +37,14 @@ node e2e/run-all.mjs
 
 `E2E_BACKEND=1` menjalankan tur nyata terhadap backend development `8081` + Postgres/Redis lokal. Tanpa itu, skrip terkait skip bersih. Artefak berada di `e2e/*-results.json`.
 
+Tangkapan layar untuk penilaian visual (landing, dashboard tamu/kosong/berisi, dan pengaturan pada 375/768/1440px, dark/light):
+
+```
+npm run shots
+```
+
+Perlu frontend dan backend development sudah berjalan. Skrip memakai akun uji dari `.env.e2e.backend` untuk kondisi berisi, membuat akun uji kosong yang disimpan hanya di `e2e/screens/empty-account.json`, dan selalu membuat satu dokumen sementara berisi dua node nyata lewat API development. Dokumen itu, beserta workspace sementara bila akun belum memiliki workspace, dihapus di blok `finally`; `manifest.json` mencatat hasil pembersihannya. Semua hasil ada di `e2e/screens/` (git-ignored); tidak ada tangkapan yang dikirim ke produksi. Tangkapan hanya mencakup 375/768/1440px; bukti overflow 1024px dan interaksi berasal dari tur e2e, bukan dari berkas PNG.
+
 ## 3. Backend
 
 Dari `Graphic-Diagram-Online-Backend`:
@@ -79,7 +87,7 @@ Override memaksa `SUPABASE_DATABASE_URL`/`DATABASE_URL` ke layanan `db`, `REDIS_
 
 - `npm run lint`: **0 error, 1 warning lama** (`postcss.config.mjs`).
 - `npm run build`: sukses, Next.js 16.2.9, 12 halaman statis.
-- `npm run test:unit`: **55 file lulus, 0 gagal**, termasuk `test-p11-controls.mjs` **98/0**.
+- `npm run test:unit`: seluruh test lulus, **0 gagal**, termasuk `test-p11-controls.mjs` **98/0** dan `test-w6-shots.mjs` **5/5**.
 - `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs`: **exit 0**, seluruh tur K1–K6, P2–P11, backend B1–B6, dan OAuth 0 fail.
 - P11 akhir: `p11-regression` **50/0/0**; `p11h-conflict-reload` **15/0**; `p11h-multi-page-restore` **23/0**; `p11h-ws-queue-limit` **18/0**; `p11i-shortcuts` **23/0/0**; `p11j-menu-dialogs` **24/0/0**; `p11k-layers-retry` **27/0/0**; `p11l-control-matrix` **54/0/1 skip**; `p11m-focus-audit` **28/0/3 skip**. Console/page error nol di dua tab.
 - `go test ./...` dan `go build ./...`: lulus; `GET http://localhost:8081/api/health` → **200**.
@@ -89,8 +97,8 @@ Skip yang jujur: `p11l` hanya status `"Tersimpan"` API pada dokumen lokal `demo`
 
 ## 6. Status jujur
 
-Belum teruji: konsent penuh OAuth pada akun penyedia (**menunggu pengguna** mendaftarkan callback), login provider penuh, pembaca layar NVDA/JAWS/VoiceOver, perangkat sentuh/kapan ketik fisik, dan skor axe/WCAG. `docker compose up` dari nol termasuk `migrate setup` sudah **teruji** dengan backup yang dikonfirmasi. B7 (tombol Bagikan), komentar tersimpan, unggah gambar ke server, dan template per-user sengaja tidak dikerjakan.
+Belum teruji: alur lengkap OAuth pada akun penyedia (**menunggu pengguna** mendaftarkan callback), login provider penuh, pembaca layar NVDA/JAWS/VoiceOver, perangkat sentuh/kapan ketik fisik, dan skor axe/WCAG. `docker compose up` dari nol termasuk `migrate setup` sudah **teruji** dengan backup yang dikonfirmasi. B7 (tombol Bagikan), komentar tersimpan, unggah gambar ke server, dan template per-user sengaja tidak dikerjakan.
 
 ## 7. Commit
 
-Frontend: P9 `0836af4`/`e172d5b`, P10 `90ef0a0`/`2f3544c`, P11 `f2ed97e`/`21c2341`, penutup P11 `5132d5c`/`b632cca`. Backend tidak berubah sejak `c450665`. Branch tetap `editor-upgrade` (frontend) dan `main` (backend); `bridge/` tidak disentuh. Tidak ada push, PR, review, atau merge.
+Frontend: P9 `0836af4`/`e172d5b`, P10 `90ef0a0`/`2f3544c`, P11 `f2ed97e`/`21c2341`, penutup P11 `5132d5c`/`b632cca`. Backend tidak berubah sejak `c450665`. P11 dilakukan pada `editor-upgrade`; branch kerja saat ini `web-polish` (frontend, asal `editor-upgrade`) dan `main` (backend); `bridge/` tidak disentuh. Tidak ada push, PR, review, atau merge.

@@ -1039,3 +1039,21 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   5. Jalankan `node --test test/test-w5-consistency.mjs` dan `node e2e/w5-consistency.mjs`; regresi `p11-regression.mjs`, `w3-dashboard.mjs`, dan `w4-settings.mjs` tetap memakai testid login yang sama dengan assertion yang tidak dilemahkan.
 - **Belum teruji pada W5:** pembaca layar NVDA/JAWS/VoiceOver, perangkat sentuh/kapan ketik fisik, dan skor axe/WCAG otomatis. Konsen OAuth penuh masih menunggu pendaftaran callback `8081`. Tidak ada klaim visual "sudah cantik"; penilaian diserahkan pada tangkapan layar W6.
 - **Langkah berikutnya:** W6 — tambahkan `npm run shots`, hasilkan bukti tangkapan layar yang git-ignored, jalankan gerbang penuh terakhir, pastikan semua kontrol berstatus **berfungsi**, tulis laporan jujur, lalu berhenti tanpa push/PR/review/merge.
+
+---
+
+## W6 — Bukti visual akhir dan penutup Fase W (selesai)
+
+- **Commit:** W6 (hash dicatat menyusul dalam commit dokumentasi terpisah karena hash tidak dapat ditulis di dalam commit yang sama).
+- **File diubah:** `.gitignore`, `RUNBOOK.md`, `WEB-CONTROLS.md`, `package.json`, `e2e/shots.mjs` (baru), `test/test-w6-shots.mjs` (baru), `W6-REPORT.md` (baru), `PROGRESS.md`.
+- **Tugas:** tambahkan `npm run shots` dengan browser nyata, hasilkan 30 tangkapan landing/dashboard tamu/kosong/berisi/pengaturan pada 375/768/1440px dark/light, tutup status akhir inventaris kontrol, jalankan gerbang terakhir, tulis laporan jujur, lalu berhenti.
+- **Hasil utama:** `e2e/shots.mjs` memakai `launchBrowser()` dan API backend development `8081`, bukan data tiruan. Akun kosong dibuat sekali dan kredensialnya hanya ada di `e2e/screens/empty-account.json` (git-ignored). Untuk dashboard berisi, skrip membuat dokumen sementara berisi dua node dan satu edge lewat `POST` + `PUT /api/documents`, memastikan kartunya memuat `g.dt-node` dan bukan `rect.dt-fallback`, lalu menghapus dokumen (dan workspace bila dibuat) di `finally`; `manifest.json` mencatat `pembersihan`. Artefak `e2e/screens/` git-ignored. `WEB-CONTROLS.md` bagian 10 menjadi status akhir: kontrol yang ditampilkan **berfungsi**, dengan bukti e2e untuk assertion dan tangkapan hanya sebagai bukti visual. `W6-REPORT.md` mencatat batas yang belum teruji dan keputusan yang sengaja tidak dibuat. Tidak ada perubahan kode aplikasi, dependency, skema, atau secret.
+- **Gerbang:** `npm run lint` → 0 error, 1 warning lama `postcss.config.mjs`; `npm run build` → sukses (Next.js 16.2.9, Turbopack, 12 halaman); `npm run test:unit` → seluruh test lulus, 0 gagal, termasuk `test-w6-shots.mjs` 5/5 dan `test-w5-consistency.mjs` 5/5; `npm run shots` → 30 berkas, 0 masalah, `"masalah": []`, nol error console; `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` → exit 0, 0 gagal (`w2` 29/0, `w3` 32/0, `w4` 75/0, `w5` 86/0, regresi P11 dan backend 0 gagal); nol error console/halaman/HTTP; tanpa overflow 375/768/1024/1440px dark/light dari tur e2e. Build ulang dan restart `3000`/`3001` dilakukan sebelum gerbang akhir.
+- **Cara uji manual 3–5 langkah:**
+  1. Pastikan backend development `8081` dan frontend `3001` berjalan, lalu jalankan `npm run shots`.
+  2. Buka `e2e/screens/manifest.json`: harus ada 30 entri, `"masalah": []`, dan `pembersihan.dokumen` berstatus `dihapus`.
+  3. Periksa `e2e/screens/dashboard-berisi-berisi-1440-terang.png`: kartu dokumen uji menampilkan pratinjau dua node, bukan kotak "Diagram kosong".
+  4. Bandingkan `landing-*`, `dashboard-tamu-*`, `dashboard-kosong-*`, `dashboard-berisi-*`, dan `pengaturan-*` pada 375/768/1440px untuk gelap dan terang; nilai estetika tetap keputusan Anda.
+  5. Jalankan `node --test test/test-w6-shots.mjs` dan `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs`; regresi Fase W dan editor tetap 0 gagal.
+- **Belum teruji pada W6:** pembaca layar NVDA/JAWS/VoiceOver, perangkat sentuh/kapan ketik fisik, skor axe/WCAG otomatis, dan alur lengkap OAuth menunggu callback `8081` didaftarkan. Tangkapan tidak mencakup 1024px dan tidak menjalankan assertion interaksi; bukti tersebut berasal dari e2e. Tidak ada klaim visual "sudah cantik".
+- **Langkah berikutnya:** tidak ada. Fase W selesai; berhenti tanpa push, pull request, review, atau merge.

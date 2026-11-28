@@ -8,6 +8,7 @@ node_modules
 /build
 /.next
 /.next-e2e
+/e2e/screens/
 next-env.d.ts
 dev-server.log
 

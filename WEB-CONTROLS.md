@@ -9,7 +9,7 @@ Status:
 - **mati** — tidak ada konsumen/efek, atau mengarah ke tempat yang salah; harus diperbaiki atau dibuang di W1–W5.
 - **perlu bukti** — ada handler, tetapi belum ada test khusus Fase W yang membuktikan efek → refresh → bawaan.
 
-Semua baris ditargetkan menjadi **berfungsi** dengan bukti di W6. `data-testid` yang disebut di bawah adalah target aditif; penambahannya tidak boleh mengganti `id`, `name`, `data-*`, atau `aria-*` lama.
+Status pada tabel W0 di bawah adalah catatan awal, bukan status akhir. Status akhir untuk setiap kontrol yang ditampilkan ada di bagian 10 dan seluruhnya **berfungsi** dengan bukti. Kontrol yang sengaja tidak ditambahkan karena endpoint/alurnya tidak ada dicantumkan sebagai keputusan di laporan akhir, bukan sebagai kontrol mati yang tersembunyi. `data-testid` yang disebut di bawah adalah target aditif; penambahannya tidak mengganti `id`, `name`, `data-*`, atau `aria-*` lama.
 
 ---
 
@@ -232,7 +232,7 @@ Semua klaim harus bisa dirunut ke `CONTROLS.md` (status **berfungsi** setelah P1
 | W3 | Satu CTA, bar alat satu baris, stat hanya bila ada data, kisi + daftar + thumbnail malas, favorit, urut, filter workspace, aksi massal, dialog buat/duplikat/pindah/hapus, empty state onboarding, banner tamu, palette `Ctrl+K`, sidebar `+` |
 | W4 | Struktur delapan bagian, simpan otomatis per kontrol + toast `Tersimpan`, `Kembalikan ke bawaan`, audit konsumen otomatis, e2e ubah → efek → refresh → reset; ganti kata sandi hanya bila alurnya jelas; hapus akun/tautan akun sengaja tidak ditambahkan |
 | W5 | Selesai: halaman masuk, daftar, lupa kata sandi, Tim, dan Workspace memakai `WEB_COPY`, header/empty state/dialog dari `WebPrimitives`, testid stabil, lupa kata sandi jujur, dan `confirm()` diganti `ConfirmDialog`; lihat bagian 9 |
-| W6 | `npm run shots`, e2e penuh, a11y dasar, responsif 375/768/1024/1440, dark/light, semua baris di dokumen ini berstatus **berfungsi**, laporan jujur |
+| W6 | Selesai: `npm run shots` menghasilkan 30 tangkapan nyata, e2e penuh exit 0, status akhir semua kontrol yang ditampilkan **berfungsi** di bagian 10, laporan jujur di `W6-REPORT.md` |
 
 Catatan regresi: `e2e/p11-regression.mjs:209-231` masih membuat dokumen lewat teks `Buat diagram baru`, `Create`, `#judul-diagram`, `#ws-select`, dan `Blank Diagram`. W3 boleh mengganti label menjadi bahasa Indonesia, tetapi harus memasang `data-testid` stabil dan memperbarui selector di test itu dengan **assertion yang sama** (tetap membuktikan pembuatan dokumen), bukan menghapus cakupan. `documentsApi.get(id)` tetap satu-satunya jalur untuk `content`/`view` pada thumbnail; tidak ada endpoint baru yang ditambahkan.
 
@@ -255,4 +255,24 @@ Sumber teks tunggal: `WEB_COPY.auth`, `WEB_COPY.tim`, dan `WEB_COPY.workspace` d
 | `/workspace/[id]` | `workspace-header`, `workspace-title`, `workspace-metrics`, `workspace-new-project`, `workspace-new-project-dialog`, `workspace-project-name`, `workspace-project-submit`, `workspace-project-delete-dialog`, `formatRelativeTime`, `ConfirmDialog` | `e2e/w5-consistency.mjs`: proyek dibuat lewat backend dev, muncul setelah refresh, waktu `baru saja`/`… lalu`, lalu dihapus dengan konfirmasi Indonesia; tidak ada `confirm()` bawaan browser | **berfungsi** |
 | Seluruh halaman W5 | Responsif 375/768/1024/1440px pada dark/light, nol error console/halaman/HTTP | `e2e/w5-consistency.mjs` 86/86; `test/test-w5-consistency.mjs` 5/5; regresi `p11-regression.mjs`, `w3-dashboard.mjs`, dan `w4-settings.mjs` memakai `data-testid` login yang stabil dengan assertion sama | **berfungsi** |
 
-Batas jujur: tombol Google/GitHub tetap menuju alur OAuth yang sudah ada, tetapi konsen penuh masih menunggu pendaftaran callback `8081` pada penyedia; halaman ini hanya menyelaraskan bahasa dan selector, bukan menambah penyedia atau endpoint baru. Tidak ada klaim visual "sudah cantik".
+Batas jujur: tombol Google/GitHub tetap menuju alur OAuth yang sudah ada, tetapi alur lengkap masih menunggu pendaftaran callback `8081` pada penyedia; halaman ini hanya menyelaraskan bahasa dan selector, bukan menambah penyedia atau endpoint baru. Tidak ada klaim visual "sudah cantik".
+
+---
+
+## 10. Status akhir W6 — semua kontrol yang ditampilkan berfungsi
+
+Tabel ini adalah status akhir Fase W. Baris pada bagian 1–9 tetap dipertahankan sebagai catatan audit W0–W5; status "mati", "perlu bukti", atau "lokal saja" di sana menggambarkan kondisi awal sebelum perbaikan dan bukan status pengiriman.
+
+| Permukaan | Kontrol / keadaan yang ditampilkan | Bukti akhir | Status |
+|---|---|---|---|
+| Landing | Jangkar, menu seluler, hero, tab Kanvas/DSL, enam fitur, delapan template, langkah, FAQ, CTA, footer, metadata | `e2e/w2-landing.mjs` 29/29; `test/test-w2-landing.mjs`; cuplikan dari `serializeToText` diparse ulang. `npm run shots` hanya bukti visual, bukan pengganti assertion | **berfungsi** |
+| Dashboard tamu | Banner tamu, empty state enam template, satu CTA utama, preferensi lokal | `e2e/w3-dashboard.mjs` 32/32; `npm run shots` menghasilkan `dashboard-tamu-*` sebagai bukti visual | **berfungsi** |
+| Dashboard kosong | Empty state tanpa statistik palsu, daftar langkah dari data nyata | Akun uji kosong di backend dev `8081`; `e2e/w3-dashboard.mjs` 32/32; `npm run shots` menghasilkan `dashboard-kosong-*` sebagai bukti visual | **berfungsi** |
+| Dashboard berisi | Kisi/daftar, thumbnail malas dari `GET /api/documents/:id`, pencarian, filter, urut, favorit, aksi kartu, aksi massal, impor | `e2e/w3-dashboard.mjs` 32/32; `npm run shots` membuat dokumen sementara berisi dua node lewat API dev, mencari `g.dt-node` tanpa `rect.dt-fallback` pada kartunya, lalu menghapusnya di `finally` (`manifest.json` mencatat pembersihan) | **berfungsi** |
+| Pengaturan | Delapan bagian, 29 kunci berversi, konsumen nyata untuk tiap kunci, simpan otomatis, reset per bagian, profil, kata sandi `local`, cadangan, hapus data lokal | `test/test-w4-settings.mjs` audit konsumen; `e2e/w4-settings.mjs` 75/75; `npm run shots` menghasilkan `pengaturan-*` sebagai bukti visual | **berfungsi** |
+| Masuk, daftar, lupa kata sandi | Form, tampilkan kata sandi, kekuatan, validasi, tautan nyata, pesan jujur tanpa pengiriman palsu | `test/test-w5-consistency.mjs` 5/5; `e2e/w5-consistency.mjs` 86/86 | **berfungsi** |
+| Tim dan Workspace | Pilih workspace nyata, undang/batalkan, peran Indonesia, buat/refresh/hapus proyek, konfirmasi Indonesia | `e2e/w5-consistency.mjs` 86/86 memakai backend dev `8081` dan membersihkan data uji | **berfungsi** |
+| Editor (regresi Fase W) | DSL dua arah, save/refresh, kolaborasi, ekspor/impor, kontrol lama, urutan lapisan | `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` exit 0; `p11-regression` 50/50, `p11l-control-matrix` 54/54 + 1 skip sah, `p11m` 28/28 + 3 skip sah | **berfungsi** |
+| Responsif, tema, akses dasar | 375/768/1024/1440px, dark/light, tanpa overflow, fokus/aria/keyboard, kontras AA token | Assertion overflow 375/768/1024/1440px dan fokus/aria/keyboard ada di `p10-quality` 17/17, `p11m-focus-audit` 28/28, serta `w2`–`w5` e2e. `npm run shots` hanya menghasilkan 30 berkas visual pada 375/768/1440px tanpa assertion overflow | **berfungsi** |
+
+Keputusan yang sengaja tidak diwujudkan sebagai kontrol: sesi, akun tertaut, hapus akun self-service, warna kursor dari server, dan tombol pengiriman tautan kata sandi. Semua telah dicatat di bagian 5, 6, dan 9 karena alur/endpoint tidak ada; tidak ada tombol mati yang disamarkan. Pembaca layar NVDA/JAWS/VoiceOver, perangkat sentuh fisik, skor axe/WCAG otomatis, dan alur lengkap OAuth tetap **belum teruji** dan dilaporkan demikian.

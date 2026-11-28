@@ -1,0 +1,264 @@
+// W6: hasilkan tangkapan layar nyata untuk penilaian visual.
+// Hanya memakai browser yang sudah terpasang lewat e2e/env.mjs. Semua berkas
+// masuk e2e/screens/ yang git-ignored. Akun kosong dibuat di backend DEVELOPMENT
+// bila belum ada. Untuk kondisi berisi, skrip membuat dokumen berisi dua node
+// nyata lewat API development lalu menghapusnya (dan workspace bila dibuat)
+// di blok finally, bahkan bila tangkapan gagal di tengah.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { launchBrowser, loadE2EEnv } from './env.mjs';
+
+const config = loadE2EEnv(process.env.E2E_BACKEND_ENV_FILE || new URL('../.env.e2e.backend', import.meta.url));
+if (!config.apiUrl) throw new Error('E2E_API_URL harus diisi untuk tangkapan dashboard kosong dan berisi');
+
+const origin = new URL(config.baseUrl).origin;
+const screenDir = new URL('./screens/', import.meta.url);
+const accountFile = new URL('./empty-account.json', screenDir);
+mkdirSync(screenDir, { recursive: true });
+
+const widths = [375, 768, 1440];
+const themes = [
+	{ label: 'gelap', value: 'dark' },
+	{ label: 'terang', value: 'light' }
+];
+
+const manifest = {
+	dibuat: new Date().toISOString(),
+	asal: origin,
+	api: config.apiUrl,
+	lebar: widths,
+	tema: themes.map((item) => item.label),
+	berkas: []
+};
+const problems = [];
+let browser = null;
+let filledToken = null;
+let temporaryDocumentId = null;
+let temporaryWorkspaceId = null;
+
+function watch(page, label) {
+	page.on('pageerror', (error) => problems.push(`${label}: ${error.message || error}`));
+	page.on('console', (message) => {
+		if (message.type() === 'error') problems.push(`${label}: ${message.text()}`);
+	});
+}
+
+async function api(path, { method = 'GET', body, token } = {}) {
+	const headers = { 'Content-Type': 'application/json' };
+	if (token) headers.Authorization = `Bearer ${token}`;
+	const response = await fetch(`${config.apiUrl}${path}`, {
+		method,
+		headers,
+		body: body === undefined ? undefined : JSON.stringify(body)
+	});
+	const raw = await response.text();
+	let payload = null;
+	try {
+		payload = raw ? JSON.parse(raw) : null;
+	} catch {
+		payload = null;
+	}
+	if (!response.ok) throw new Error(`${method} ${path}: HTTP ${response.status}`);
+	return payload;
+}
+
+function tokenFrom(payload) {
+	return payload?.token || payload?.data?.token || null;
+}
+
+async function login(identifier, password) {
+	const payload = await api('/auth/login', { method: 'POST', body: { identifier, password } });
+	const token = tokenFrom(payload);
+	if (!token) throw new Error('login tidak mengembalikan token');
+	return token;
+}
+
+async function emptyAccountToken() {
+	let account = null;
+	if (existsSync(accountFile)) {
+		try {
+			account = JSON.parse(readFileSync(accountFile, 'utf8'));
+		} catch {
+			account = null;
+		}
+	}
+	if (account?.email && account?.password) {
+		try {
+			return await login(account.email, account.password);
+		} catch {
+			account = null;
+		}
+	}
+	const stamp = Date.now().toString(36);
+	account = {
+		email: `shots-kosong-${stamp}@example.test`,
+		username: `shots${stamp}`,
+		name: 'Uji Tangkapan Layar',
+		password: `Shots-${stamp}-${Math.random().toString(36).slice(2, 10)}`
+	};
+	await api('/auth/register', { method: 'POST', body: account });
+	const token = await login(account.email, account.password);
+	writeFileSync(accountFile, `${JSON.stringify(account, null, 2)}\n`);
+	return token;
+}
+
+async function filledAccountToken() {
+	if (filledToken) return filledToken;
+	if (!config.email || !config.password) throw new Error('kredensial E2E dev tidak tersedia');
+	filledToken = await login(config.email, config.password);
+	return filledToken;
+}
+
+async function makeContext(theme, token = null) {
+	const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+	if (token) {
+		await context.addCookies([{ name: 'auth_token', value: token, url: origin, sameSite: 'Lax' }]);
+	}
+	await context.addInitScript(({ themeValue, authToken }) => {
+		if (authToken) {
+			localStorage.setItem('auth_token', authToken);
+		} else {
+			localStorage.removeItem('auth_token');
+		}
+		const stored = JSON.parse(localStorage.getItem('user_settings') || '{}');
+		localStorage.setItem('user_settings', JSON.stringify({ ...stored, schemaVersion: 1, theme: themeValue }));
+	}, { themeValue: theme.value, authToken: token });
+	return context;
+}
+
+async function waitTheme(page, theme) {
+	await page.waitForFunction((expected) => {
+		const actual = document.documentElement.getAttribute('data-theme');
+		return expected === 'light' ? actual === 'light' : actual === null;
+	}, theme.value, { timeout: 20000 });
+}
+
+async function capture(page, name, state, width, theme) {
+	await page.setViewportSize({ width, height: 900 });
+	await waitTheme(page, theme);
+	await page.waitForLoadState('networkidle', { timeout: 60000 }).catch(() => {});
+	await page.waitForTimeout(180);
+	const file = `${name}-${state}-${width}-${theme.label}.png`;
+	await page.screenshot({ path: fileURLToPath(new URL(file, screenDir)), fullPage: true });
+	manifest.berkas.push({
+		berkas: `e2e/screens/${file}`,
+		halaman: name,
+		keadaan: state,
+		lebar: width,
+		tema: theme.label,
+		penuh: true
+	});
+	console.log(`Tangkapan: ${file}`);
+}
+
+async function captureSurface(name, path, ready, token = null, afterReady = null, state = name) {
+	for (const theme of themes) {
+		const context = await makeContext(theme, token);
+		try {
+			const page = await context.newPage();
+			watch(page, `${name}.${theme.label}`);
+			await page.goto(`${origin}${path}`, { waitUntil: 'networkidle', timeout: 60000 });
+			await page.getByTestId(ready).waitFor({ state: 'visible', timeout: 30000 });
+			if (afterReady) await afterReady(page);
+			for (const width of widths) await capture(page, name, state, width, theme);
+		} finally {
+			await context.close();
+		}
+	}
+}
+
+async function ensureFilledState(token) {
+	// ID dicatat segera setelah respons API diterima, sehingga pembersihan di
+	// finally tetap berjalan walaupun PUT konten atau browser gagal setelahnya.
+	const workspacesPayload = await api('/workspaces?per_page=50', { token });
+	const workspaces = Array.isArray(workspacesPayload) ? workspacesPayload : (workspacesPayload?.data ?? []);
+	let workspaceId = workspaces[0]?.id ?? null;
+	if (!workspaceId) {
+		const createdWorkspace = await api('/workspaces', {
+			method: 'POST',
+			token,
+			body: { name: `W6 Sementara ${Date.now()}`, description: 'Workspace uji tangkapan layar, dihapus setelahnya.' }
+		});
+		temporaryWorkspaceId = createdWorkspace?.id ?? createdWorkspace?.data?.id ?? null;
+		if (!temporaryWorkspaceId) throw new Error('workspace sementara tidak mengembalikan id');
+		workspaceId = temporaryWorkspaceId;
+	}
+	const created = await api('/documents', {
+		method: 'POST',
+		token,
+		body: { workspace_id: workspaceId, title: `Tangkapan W6 ${Date.now()}`, diagram_type: 'flowchart' }
+	});
+	temporaryDocumentId = created?.id ?? created?.data?.id ?? null;
+	if (!temporaryDocumentId) throw new Error('dokumen sementara tidak mengembalikan id');
+	await api(`/documents/${temporaryDocumentId}`, {
+		method: 'PUT',
+		token,
+		body: {
+			content: {
+				nodes: [
+					{ id: 'w6-mulai', type: 'process', position: { x: 0, y: 0 }, label: 'Mulai' },
+					{ id: 'w6-keputusan', type: 'decision', position: { x: 220, y: 0 }, label: 'Keputusan' }
+				],
+				edges: [{ id: 'w6-sambung', source: 'w6-mulai', target: 'w6-keputusan' }]
+			},
+			view: {}
+		}
+	});
+}
+
+try {
+	const launched = await launchBrowser();
+	browser = launched.browser;
+
+	await captureSurface('landing', '/', 'landing-features', null, null, 'landing');
+	await captureSurface('dashboard-tamu', '/dashboard', 'dashboard-guest-banner', null, null, 'tamu');
+
+	const emptyToken = await emptyAccountToken();
+	await captureSurface('dashboard-kosong', '/dashboard', 'dashboard-empty', emptyToken, null, 'kosong');
+
+	const tokenBerisi = await filledAccountToken();
+	await ensureFilledState(tokenBerisi);
+	// Bukti thumbnail benar-benar berasal dari konten: kartu dokumen sementara
+	// harus memuat node hasil render, bukan SVG placeholder "Diagram kosong".
+	const selectorKartu = `[data-testid="dashboard-card-${temporaryDocumentId}"]`;
+	await captureSurface('dashboard-berisi', '/dashboard', 'dashboard-grid', tokenBerisi, async (page) => {
+		await page.locator(selectorKartu).waitFor({ state: 'visible', timeout: 30000 });
+		await page.locator(`${selectorKartu} svg.diagram-thumbnail g.dt-node`).first().waitFor({ state: 'attached', timeout: 30000 });
+		const placeholder = await page.locator(`${selectorKartu} svg.diagram-thumbnail rect.dt-fallback`).count();
+		if (placeholder !== 0) throw new Error('thumbnail dokumen sementara masih placeholder');
+	}, 'berisi');
+
+	await captureSurface('pengaturan', '/settings', 'settings-section-tampilan', null, null, 'pengaturan');
+} catch (error) {
+	problems.push(`fatal: ${error?.message || error}`);
+} finally {
+	let dokumenBersih = false;
+	let workspaceBersih = false;
+	if (temporaryDocumentId) {
+		try {
+			await api(`/documents/${temporaryDocumentId}`, { method: 'DELETE', token: await filledAccountToken() });
+			dokumenBersih = true;
+		} catch (error) {
+			problems.push(`pembersihan dokumen: ${error?.message || error}`);
+		}
+	}
+	if (temporaryWorkspaceId) {
+		try {
+			await api(`/workspaces/${temporaryWorkspaceId}`, { method: 'DELETE', token: await filledAccountToken() });
+			workspaceBersih = true;
+		} catch (error) {
+			problems.push(`pembersihan workspace: ${error?.message || error}`);
+		}
+	}
+	manifest.pembersihan = {
+		dokumen: temporaryDocumentId ? (dokumenBersih ? 'dihapus' : 'gagal dihapus') : 'tidak dibuat',
+		workspace: temporaryWorkspaceId ? (workspaceBersih ? 'dihapus' : 'gagal dihapus') : 'tidak dibuat'
+	};
+	if (browser) await browser.close();
+	writeFileSync(new URL('./manifest.json', screenDir), `${JSON.stringify({ ...manifest, masalah: problems }, null, 2)}\n`);
+	console.log(`W6 tangkapan layar: ${manifest.berkas.length} berkas, ${problems.length} masalah`);
+	if (problems.length > 0 || manifest.berkas.length !== 30) {
+		for (const problem of problems.slice(0, 5)) console.error(problem);
+		process.exitCode = 1;
+	}
+}
