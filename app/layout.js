@@ -32,9 +32,16 @@ export const metadata = {
 	}
 };
 
+// P10: apply the saved theme before hydration so a light preference never
+// flashes dark. The inline script mirrors ThemeProvider's system resolution.
+const themeScript = `(function(){try{var p=JSON.parse(localStorage.getItem('user_settings')||'{}');var t=p.theme==='system'?(window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):p.theme;if(t==='light'){document.documentElement.setAttribute('data-theme','light')}else{document.documentElement.removeAttribute('data-theme')}}catch(e){}})();`;
+
 export default function RootLayout({ children }) {
 	return (
-		<html lang="en" className={`${inter.variable} ${instrument.variable} ${geistMono.variable}`}>
+		<html lang="id" suppressHydrationWarning className={`${inter.variable} ${instrument.variable} ${geistMono.variable}`}>
+			<head>
+				<script dangerouslySetInnerHTML={{ __html: themeScript }} />
+			</head>
 			<body>
 				<ThemeProvider>
 					<AuthInit />

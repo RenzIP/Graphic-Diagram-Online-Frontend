@@ -129,6 +129,27 @@ function EditorPageContent() {
 		return () => window.removeEventListener('resize', closeDrawersOnWideScreen);
 	}, []);
 
+	// P10: a narrow-screen drawer behaves like a dialog: it receives focus on
+	// open, is named for assistive technology, and returns focus on close.
+	useEffect(() => {
+		if (!mobileDrawer) return undefined;
+		const panel = document.querySelector(mobileDrawer === 'shape' ? '.editor-shape-sidebar' : '.editor-property-panel');
+		if (!panel) return undefined;
+		const previous = document.activeElement;
+		panel.setAttribute('tabindex', '-1');
+		panel.setAttribute('role', 'dialog');
+		panel.setAttribute('aria-modal', 'true');
+		panel.setAttribute('aria-label', mobileDrawer === 'shape' ? 'Panel Bentuk' : 'Panel Format');
+		panel.focus();
+		return () => {
+			panel.removeAttribute('tabindex');
+			panel.removeAttribute('role');
+			panel.removeAttribute('aria-modal');
+			panel.removeAttribute('aria-label');
+			if (previous instanceof HTMLElement && document.contains(previous)) previous.focus();
+		};
+	}, [mobileDrawer]);
+
 	const performSave = useCallback(async (docId, options = {}) => {
 		const ctx = saveContext.current;
 		if (savingRef.current && !options.resolveConflict) return { ok: false, skipped: true };
@@ -385,7 +406,9 @@ function EditorPageContent() {
 					window.dispatchEvent(new CustomEvent('gradiol:edit-text'));
 				}
 			}
-			if (canvasFocus && key === 'tab') {
+			// P10: Tab from the page body must reach the menu/toolbar. Only a
+			// canvas that actually owns focus cycles object selection.
+			if (canvasFocus && key === 'tab' && e.target !== document.body && e.target !== document.documentElement) {
 				const state = documentStore.get();
 				if (state.nodes.length > 0 || state.edges.length > 0) {
 					e.preventDefault();
@@ -541,7 +564,7 @@ function EditorPageContent() {
 
 export default function EditorPage() {
 	return (
-		<Suspense fallback={null}>
+		<Suspense fallback={<div className="editor-root flex h-screen w-screen items-center justify-center text-[var(--text-muted)]" role="status">Memuat editor…</div>}>
 			<EditorPageContent />
 		</Suspense>
 	);

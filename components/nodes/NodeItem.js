@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../hooks/useStore.js';
 import { canvasStore } from '../../lib/stores/canvas.js';
 import { documentStore } from '../../lib/stores/document.js';
@@ -14,6 +14,7 @@ import { isContainerCollapsed, isContainerNode } from '../../lib/utils/container
 import { getNodeBounds, computeSnapGuides } from '../../lib/utils/bounds.js';
 import { snapDrag, snapSize } from '../../lib/utils/snap.js';
 import { createFrameScheduler } from '../../lib/utils/raf.js';
+import ShapeNode from './ShapeNode.js';
 import {
 	ARROW_DIRECTIONS,
 	arrowHandle as visualArrowHandle,
@@ -46,7 +47,7 @@ function arrowTipPath(direction, point, rotation) {
 	return `M${rotated[0].x} ${rotated[0].y} L${rotated[1].x} ${rotated[1].y} L${rotated[2].x} ${rotated[2].y} Z`;
 }
 
-export default function NodeItem({ node, children, isSelected, containerChildCount = 0 }) {
+function NodeItem({ node, isSelected, containerChildCount = 0 }) {
 	const canvas = useStore(canvasStore);
 	const collab = useStore(collaborationStore);
 	const selection = useStore(mySelectionStore);
@@ -244,6 +245,9 @@ export default function NodeItem({ node, children, isSelected, containerChildCou
 
 	function handleMouseDown(event) {
 		event.stopPropagation();
+		// P10: clicking a node gives the canvas keyboard focus so the next Tab
+		// cycles objects instead of escaping to browser chrome.
+		event.currentTarget.ownerSVGElement?.focus?.({ preventScroll: true });
 		if (isLocked) return; // Prevent local interaction if locked by other
 		const additive = event.shiftKey || event.ctrlKey || event.metaKey;
 		const state = documentStore.get();
@@ -326,6 +330,44 @@ export default function NodeItem({ node, children, isSelected, containerChildCou
 		documentStore.updateNode(node.id, { data: { ...(node.data ?? {}), collapsed: !collapsed } });
 	}
 
+	// P10: controls that advertise role="button" must also be operable without
+	// a pointer. Enter/Space activate; resize handles additionally accept the
+	// arrow keys so a keyboard user can change both axes.
+	function activateWithKeyboard(event, action) {
+		if (event.key !== 'Enter' && event.key !== ' ') return;
+		event.preventDefault();
+		event.stopPropagation();
+		action();
+	}
+
+	function rotateWithKeyboard() {
+		if (isLocked || node.locked) return;
+		const current = resolveNodeTransform(node).rotation || 0;
+		documentStore.updateNode(node.id, {
+			data: {
+				...(node.data ?? {}),
+				visual: { ...(node.data?.visual ?? {}), rotation: (current + 15) % 360 }
+			}
+		});
+	}
+
+	function resizeWithKeyboard(event, handle) {
+		if (isLocked || node.locked) return;
+		const step = event.shiftKey ? 20 : 10;
+		const widthDelta = handle.includes('e') ? step : handle.includes('w') ? -step : 0;
+		const heightDelta = handle.includes('s') ? step : handle.includes('n') ? -step : 0;
+		const width = Math.max(40, (node.width || 120) + widthDelta);
+		const height = Math.max(30, (node.height || 60) + heightDelta);
+		documentStore.updateNode(node.id, {
+			position: {
+				x: node.position.x - (handle.includes('w') ? width - (node.width || 120) : 0),
+				y: node.position.y - (handle.includes('n') ? height - (node.height || 60) : 0)
+			},
+			width,
+			height
+		});
+	}
+
 	function getNearestHandleFromEvent(event) {
 		const svg = event.currentTarget.ownerSVGElement;
 		if (!svg) return 'bottom';
@@ -392,7 +434,7 @@ export default function NodeItem({ node, children, isSelected, containerChildCou
 			}}
 			className={`group outline-none ${isLocked ? 'cursor-not-allowed' : 'cursor-move'}`}
 			role="group"
-			aria-label="Node"
+			aria-label={`Node: ${node.label || node.id}`}
 		>
 			{isLocked && lockerUser ? (
 				<g className="pointer-events-none" data-gradiol-ui="true" transform={shapeTransform}>
@@ -406,7 +448,7 @@ export default function NodeItem({ node, children, isSelected, containerChildCou
 					{isSelected ? ['nw', 'ne', 'sw', 'se'].map((handle) => {
 						const x = handle.includes('w') ? -8 : node.width || 120;
 						const y = handle.includes('n') ? -8 : node.height || 60;
-						return <rect key={handle} x={x} y={y} width={7} height={7} className={`editor-node-handle pointer-events-auto cursor-${handle}-resize fill-[var(--canvas)] stroke-[var(--accent)]`} data-gradiol-ui="true" onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); documentStore.beginBatch(); setResize({ handle, start: { x: e.clientX, y: e.clientY }, nodePos: { ...node.position }, size: { width: node.width || 120, height: node.height || 60 }, moved: false }); wsClient.send({ type: 'lock_node', node_id: node.id }); }} />;
+						return <rect key={handle} x={x} y={y} width={7} height={7} className={`editor-node-handle pointer-events-auto cursor-${handle}-resize fill-[var(--canvas)] stroke-[var(--accent)]`} data-gradiol-ui="true" role="button" tabIndex={0} aria-label={`Ubah ukuran node (${handle})`} onKeyDown={(event) => { if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); event.stopPropagation(); resizeWithKeyboard(event, handle); } else activateWithKeyboard(event, () => resizeWithKeyboard(event, handle)); }} onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); documentStore.beginBatch(); setResize({ handle, start: { x: e.clientX, y: e.clientY }, nodePos: { ...node.position }, size: { width: node.width || 120, height: node.height || 60 }, moved: false }); wsClient.send({ type: 'lock_node', node_id: node.id }); }} />;
 					}) : null}
 				</g>
 			) : null}
@@ -437,6 +479,7 @@ export default function NodeItem({ node, children, isSelected, containerChildCou
 								key={direction}
 								className="editor-quick-arrow"
 								onMouseDown={(event) => handleArrowMouseDown(event, direction)}
+								onKeyDown={(event) => activateWithKeyboard(event, () => createAdjacent(direction))}
 								role="button"
 								tabIndex={0}
 								aria-label={`Buat bentuk di sisi ${direction}`}
@@ -453,16 +496,17 @@ export default function NodeItem({ node, children, isSelected, containerChildCou
 					className="editor-rotate-handle"
 					data-gradiol-ui="true"
 					onMouseDown={handleRotateMouseDown}
+					onKeyDown={(event) => activateWithKeyboard(event, rotateWithKeyboard)}
 					role="button"
 					tabIndex={0}
-					aria-label="Putar bentuk"
+					aria-label="Putar bentuk 15 derajat"
 				>
 					<line x1={rotationStemStart.x} y1={rotationStemStart.y} x2={rotationKnob.x} y2={rotationKnob.y} className="editor-rotate-stem" />
 					<circle cx={rotationKnob.x} cy={rotationKnob.y} r={7} className="editor-rotate-knob" />
 					<circle cx={rotationKnob.x} cy={rotationKnob.y} r={2.5} className="editor-rotate-mark" />
 				</g>
 			) : null}
-			{shapeTransform ? <g transform={shapeTransform}>{children}</g> : children}
+			{shapeTransform ? <g transform={shapeTransform}><ShapeNode node={node} /></g> : <ShapeNode node={node} />}
 			{isEditing ? (
 				<g transform={shapeTransform}>
 					<foreignObject x={0} y={0} width={node.width || 120} height={node.height || 60} data-gradiol-ui="true">
@@ -477,7 +521,7 @@ export default function NodeItem({ node, children, isSelected, containerChildCou
 				<foreignObject x={-6} y={-6} width={(node.width || 120) + 12} height={(node.height || 60) + 12} className="pointer-events-none overflow-visible" data-gradiol-ui="true">
 					<div className={`relative h-full w-full opacity-0 transition-opacity group-hover:opacity-100 ${isSelected ? 'opacity-100' : ''}`}>
 						{handleDots.map(({ handle, point }) => (
-							<div key={handle} className="editor-connection-dot pointer-events-auto absolute h-[7px] w-[7px] -translate-x-1/2 -translate-y-1/2 cursor-crosshair rounded-full border border-[var(--accent)] bg-[var(--canvas)] transition-transform hover:scale-125" style={{ left: point.x + 6, top: point.y + 6 }} onMouseDown={(e) => handleConnectorMouseDown(e, handle)} role="button" tabIndex={0} aria-label={`Connect ${handle}`} />
+							<div key={handle} className="editor-connection-dot pointer-events-auto absolute h-[7px] w-[7px] -translate-x-1/2 -translate-y-1/2 cursor-crosshair rounded-full border border-[var(--accent)] bg-[var(--canvas)] transition-transform hover:scale-125" style={{ left: point.x + 6, top: point.y + 6 }} onMouseDown={(e) => handleConnectorMouseDown(e, handle)} onKeyDown={(event) => activateWithKeyboard(event, () => canvasStore.startConnection(node.id, handle, getHandlePoint(node, handle)))} role="button" tabIndex={0} aria-label={`Mulai sambungan dari sisi ${handle}`} />
 						))}
 					</div>
 				</foreignObject>
@@ -485,3 +529,8 @@ export default function NodeItem({ node, children, isSelected, containerChildCou
 		</g>
 	);
 }
+
+// P10: a canvas transform or an unrelated node update must not re-render every
+// other node. Store subscriptions still deliver identity-stable snapshots, so
+// memo() keeps 300-node canvases cheap during drag and zoom.
+export default memo(NodeItem);

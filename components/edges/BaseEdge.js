@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { useGestureBatch } from '../../hooks/useGestureBatch.js';
 import { getEdgeLabelSize } from '../../lib/utils/edgeLabelSize.js';
 import { getEffectiveStrokeDasharray } from '../../lib/utils/edgeVisuals.js';
@@ -15,7 +15,7 @@ import { useStore } from '../../hooks/useStore.js';
 /** Marker viewBox and reference point so the arrow tip lands exactly on the path end. */
 const MARKER_VIEWBOX = '0 0 10 7';
 
-export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { index: 0, total: 1 }, allNodes = [], geometry: suppliedGeometry = null, labelPosition: suppliedLabelPosition = null, jumpMarks = [] }) {
+function BaseEdge({ edge, sourceNode, targetNode, bundle = { index: 0, total: 1 }, allNodes = [], geometry: suppliedGeometry = null, labelPosition: suppliedLabelPosition = null, jumpMarks = [] }) {
 	const selection = useStore(selectionStore);
 	const { waypointMode } = useStore(preferencesStore);
 	const [isEditing, setIsEditing] = useState(false);
@@ -97,7 +97,18 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 			}}
 			role="button"
 			tabIndex={0}
-			aria-label={label ? `Edge: ${label}` : 'Connection'}
+			aria-label={`Sambungan dari ${sourceNode?.label || edge.source} ke ${targetNode?.label || edge.target}${label ? `: ${label}` : ''}`}
+			onKeyDown={(event) => {
+				if (event.key === 'Enter' || event.key === ' ') {
+					event.preventDefault();
+					event.stopPropagation();
+					selectionStore.selectEdge(edge.id, event.shiftKey || event.ctrlKey || event.metaKey);
+				} else if (event.key === 'F2') {
+					event.preventDefault();
+					selectionStore.selectEdge(edge.id);
+					setIsEditing(true);
+				}
+			}}
 		>
 			{/* Hit area: UI-only and explicitly marked so export can filter it. */}
 			<path d={path} stroke="transparent" strokeWidth="18" fill="none" className="cursor-pointer" data-gradiol-ui="true" />
@@ -243,3 +254,7 @@ export default function BaseEdge({ edge, sourceNode, targetNode, bundle = { inde
 		</g>
 	);
 }
+
+// P10: EdgeRenderer hands each edge a memoised layout object. Skipping
+// unchanged edges keeps wheel/drag frames small on dense diagrams.
+export default memo(BaseEdge);

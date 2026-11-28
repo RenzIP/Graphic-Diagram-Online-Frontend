@@ -17,10 +17,11 @@ export default function Toast() {
 	}, []);
 
 	return (
-		<div className="fixed right-4 bottom-4 z-[60] space-y-2">
+		<div className="fixed right-4 bottom-4 z-[60] space-y-2" role="status" aria-live="polite" aria-label="Notifikasi">
 			{toasts.map((toast) => (
 				<div
 					key={toast.id}
+					role={toast.type === 'error' ? 'alert' : undefined}
 					className={`glass-panel min-w-[260px] rounded-[12px] px-4 py-3 text-sm text-[var(--text)] ${
 						toast.type === 'error'
 							? 'border-[var(--danger)]'

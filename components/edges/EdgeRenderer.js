@@ -8,6 +8,10 @@ import { getPageScopedState } from '../../lib/utils/pages.js';
 import { getEdgeLabelLayout } from '../../lib/utils/edgeLabelLayout.js';
 import BaseEdge from './BaseEdge';
 
+// Stable empty value: an inline `?? []` would create a new array on every
+// render and defeat BaseEdge's memoisation (P10).
+const NO_JUMP_MARKS = [];
+
 export default function EdgeRenderer() {
 	const storedDocument = useStore(documentStore);
 	const activePage = useStore(pageStore);
@@ -30,7 +34,7 @@ export default function EdgeRenderer() {
 					allNodes={document.nodes}
 					geometry={geometry}
 					labelPosition={layout.labelPositions[edge.id] ?? null}
-					jumpMarks={layout.jumpMarks.get(edge.id) ?? []}
+					jumpMarks={layout.jumpMarks.get(edge.id) ?? NO_JUMP_MARKS}
 				/>
 			))}
 		</>

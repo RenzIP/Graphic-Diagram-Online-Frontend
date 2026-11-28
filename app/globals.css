@@ -25,7 +25,8 @@
 	--border-strong: rgba(255, 255, 255, 0.14);
 	--text: #ecebe7;
 	--text-muted: #8c8c86;
-	--text-faint: #595955;
+	/* P10: raised from #595955 to meet 4.5:1 on canvas/surface. */
+	--text-faint: #8a8a84;
 	--accent: #c9a96e;
 	--accent-ink: #14110a;
 
@@ -92,9 +93,16 @@
 	--border-strong: rgba(17, 17, 17, 0.16);
 	--text: #121212;
 	--text-muted: #6b6b66;
-	--text-faint: #9a9a94;
+	/* P10: AA ratios on both #ffffff and #faf9f6 (>=4.5:1). */
+	--text-faint: #6f6f6a;
 	--accent: #8a6a2f;
 	--accent-ink: #faf9f6;
+
+	/* P10: dark-theme status colours fall below 4.5:1 on a light canvas. */
+	--success: #2f7046;
+	--warning: #8a5a11;
+	--danger: #b23b32;
+	--info: #3c5f8a;
 
 	--grid-dot: rgba(17, 17, 17, 0.06);
 	--node-tint-champagne: rgba(138, 106, 47, 0.12);
@@ -1759,7 +1767,7 @@
 
 :root[data-theme='light'] .editor-root {
 	--text-muted: #5f5f5a;
-	--text-faint: #777771;
+	--text-faint: #6f6f6a;
 }
 
 .editor-root button,
@@ -1836,9 +1844,10 @@
 
 .editor-canvas-status-retry {
 	pointer-events: auto;
+	min-height: 2.5rem;
 	border: 1px solid var(--border-strong);
 	border-radius: var(--radius-sm);
-	padding: 0.25rem 0.5rem;
+	padding: 0.25rem 0.75rem;
 	color: var(--text);
 }
 
@@ -2298,10 +2307,15 @@
 	color: var(--text);
 }
 
-.editor-context-item:hover,
+.editor-context-item:hover {
+	background: var(--surface-hover);
+}
+
+/* P10: keyboard focus must stay visible in the context menu. */
 .editor-context-item:focus-visible {
 	background: var(--surface-hover);
-	outline: none;
+	outline: 2px solid var(--accent);
+	outline-offset: -2px;
 }
 
 .editor-context-shortcut {
@@ -4415,4 +4429,35 @@ textarea.editor-control {
 	font-size: 0.6875rem;
 	line-height: 1.5;
 	color: var(--text-faint);
+}
+
+/* P10: the canvas is keyboard-focusable; keep its focus ring visible. */
+[role='application'][aria-label='Diagram Canvas']:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: -2px;
+}
+
+/* P10: touch targets on coarse-pointer devices. Desktop geometry is
+   untouched; only devices without a precise pointer get 40px controls. */
+@media (pointer: coarse) {
+	.editor-menu-trigger,
+	.editor-menu-item,
+	.editor-icon-button,
+	.editor-icon-button.is-tiny,
+	.editor-swatch,
+	.editor-category-button,
+	.editor-control,
+	.editor-secondary-action,
+	.editor-tool-button,
+	.editor-dsl-action,
+	.editor-page-tab,
+	.editor-edit-menu-list button,
+	.editor-canvas-status-retry {
+		min-width: 2.5rem;
+		min-height: 2.5rem;
+	}
+
+	label:has(> .editor-checkbox) {
+		min-height: 2.5rem;
+	}
 }

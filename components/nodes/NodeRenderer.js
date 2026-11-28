@@ -8,7 +8,6 @@ import { pageStore } from '../../lib/stores/page.js';
 import { getPageScopedState } from '../../lib/utils/pages.js';
 import { getContainerChildIds, getVisibleNodes } from '../../lib/utils/containers.js';
 import NodeItem from './NodeItem.js';
-import ShapeNode from './ShapeNode';
 
 export default function NodeRenderer() {
 	const document = useStore(documentStore);
@@ -24,9 +23,7 @@ export default function NodeRenderer() {
 	return (
 		<>
 			{nodes.map((node) => (
-				<NodeItem key={node.id} node={node} isSelected={selection.nodes.includes(node.id)} containerChildCount={childCounts.get(node.id) ?? 0}>
-					<ShapeNode node={node} />
-				</NodeItem>
+				<NodeItem key={node.id} node={node} isSelected={selection.nodes.includes(node.id)} containerChildCount={childCounts.get(node.id) ?? 0} />
 			))}
 		</>
 	);

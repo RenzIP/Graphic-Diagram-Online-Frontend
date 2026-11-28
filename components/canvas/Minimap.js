@@ -9,6 +9,7 @@ import { getPageScopedState } from '../../lib/utils/pages.js';
 import { getEdgeGeometry } from '../../lib/utils/geometry.js';
 import { getVisibleNodes } from '../../lib/utils/containers.js';
 import { svgPointFromClient, translateToCenter, visibleDocumentRect } from '../../lib/utils/minimap.js';
+import { createFrameScheduler } from '../../lib/utils/raf.js';
 
 export default function Minimap() {
 	const canvas = useStore(canvasStore);
@@ -18,6 +19,12 @@ export default function Minimap() {
 	const visibleNodes = useMemo(() => getVisibleNodes(documentState), [documentState]);
 	const svgRef = useRef(null);
 	const dragRef = useRef(null);
+	// P10: minimap drags emit one store update per frame, matching the canvas
+	// and node gesture schedulers. Without this, 300-node panning flooded the
+	// store with a write on every pointermove.
+	const scheduler = useMemo(() => createFrameScheduler(), []);
+	const pointerRef = useRef(null);
+	useEffect(() => () => scheduler.cancel(), [scheduler]);
 
 	// K6: SSR and the first client pass must render identical constants.
 	const [viewportSize, setViewportSize] = useState({ width: 1200, height: 700 });
@@ -74,24 +81,34 @@ export default function Minimap() {
 		canvasStore.update((current) => ({ ...current, ...next }));
 	}
 
+	function scheduleCenter(clientX, clientY) {
+		pointerRef.current = { x: clientX, y: clientY };
+		scheduler.schedule('minimap', () => {
+			const pointer = pointerRef.current;
+			if (pointer) centerOn(pointer.x, pointer.y);
+		});
+	}
+
 	function handlePointerDown(event) {
 		if (event.button !== 0) return;
 		event.preventDefault();
 		event.stopPropagation();
 		event.currentTarget.setPointerCapture?.(event.pointerId);
 		dragRef.current = event.pointerId;
-		centerOn(event.clientX, event.clientY);
+		scheduleCenter(event.clientX, event.clientY);
 	}
 
 	function handlePointerMove(event) {
 		if (dragRef.current !== event.pointerId) return;
 		event.preventDefault();
-		centerOn(event.clientX, event.clientY);
+		scheduleCenter(event.clientX, event.clientY);
 	}
 
 	function handlePointerUp(event) {
 		if (dragRef.current !== event.pointerId) return;
 		dragRef.current = null;
+		// Land on the final pointer position before closing the gesture.
+		scheduler.flush();
 		event.currentTarget.releasePointerCapture?.(event.pointerId);
 	}
 

@@ -121,6 +121,7 @@ export default function SettingsPage() {
 								</div>
 								<select value={settings.theme} onChange={(e) => setSettings((s) => ({ ...s, theme: e.target.value }))} className="field">
 									<option value="dark">Gelap</option>
+									<option value="light">Terang</option>
 									<option value="system">Sistem</option>
 								</select>
 							</div>

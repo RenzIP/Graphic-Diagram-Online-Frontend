@@ -55,6 +55,35 @@ export default function Canvas({ children, onSvgRef }) {
 		onSvgRef?.(svgRef.current);
 	}, [onSvgRef]);
 
+	// P10: React attaches wheel listeners as passive, so calling
+	// preventDefault() there logs a console error and lets Ctrl+wheel reach
+	// the browser. A native non-passive listener keeps zoom/pan inside the
+	// canvas without adding an application-level field or a new dependency.
+	useEffect(() => {
+		const svg = svgRef.current;
+		if (!svg) return undefined;
+		function onWheel(event) {
+			event.preventDefault();
+			const { clientX, clientY, deltaX, deltaY, ctrlKey } = event;
+			scheduler.schedule('wheel', () => {
+				if (!ctrlKey) {
+					canvasStore.pan(-deltaX, -deltaY);
+					return;
+				}
+				const rect = svgRef.current?.getBoundingClientRect();
+				if (!rect) return;
+				const center = { x: clientX - rect.left, y: clientY - rect.top };
+				const zoomFactor = deltaY > 0 ? 0.9 : 1.1;
+				canvasStore.update((t) => {
+					const newK = Math.min(Math.max(t.k * zoomFactor, MIN_ZOOM), MAX_ZOOM);
+					return { x: center.x - (center.x - t.x) * (newK / t.k), y: center.y - (center.y - t.y) * (newK / t.k), k: newK };
+				});
+			});
+		}
+		svg.addEventListener('wheel', onWheel, { passive: false });
+		return () => svg.removeEventListener('wheel', onWheel);
+	}, [scheduler]);
+
 	useEffect(() => {
 		setPreferencesReady(true);
 	}, []);
@@ -243,28 +272,13 @@ export default function Canvas({ children, onSvgRef }) {
 		}
 	}
 
-	function handleWheel(event) {
-		event.preventDefault();
-		const { clientX, clientY, deltaX, deltaY, ctrlKey } = event;
-		scheduler.schedule('wheel', () => {
-			if (!ctrlKey) {
-				canvasStore.pan(-deltaX, -deltaY);
-				return;
-			}
-			const rect = svgRef.current?.getBoundingClientRect();
-			if (!rect) return;
-			const center = { x: clientX - rect.left, y: clientY - rect.top };
-			const zoomFactor = deltaY > 0 ? 0.9 : 1.1;
-			canvasStore.update((t) => {
-				const newK = Math.min(Math.max(t.k * zoomFactor, MIN_ZOOM), MAX_ZOOM);
-				return { x: center.x - (center.x - t.x) * (newK / t.k), y: center.y - (center.y - t.y) * (newK / t.k), k: newK };
-			});
-		});
-	}
-
 	function handleMouseDown(event) {
 		const target = event.target;
 		if ((target.tagName === 'svg' || target.tagName === 'rect') && event.button === 0) {
+			// P10: the SVG owns canvas focus so Tab cycles objects after a
+			// canvas click, while Tab from the untouched page body still
+			// reaches the menu/toolbar (see the editor page key handler).
+			svgRef.current?.focus?.({ preventScroll: true });
 			const { x, y } = screenToSvg(event.clientX, event.clientY);
 			const additive = event.shiftKey || event.ctrlKey || event.metaKey;
 			const next = { active: true, start: { x, y }, current: { x, y }, additive };
@@ -310,7 +324,7 @@ export default function Canvas({ children, onSvgRef }) {
 
 	return (
 		<div className="editor-canvas-surface relative h-full w-full overflow-hidden bg-[var(--canvas)]" style={canvasStyle}>
-			<svg ref={svgRef} className={`block h-full w-full touch-none ${spacePressed || isPanning ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'}`} role="application" aria-label="Diagram Canvas" onWheel={handleWheel} onMouseDown={handleMouseDown} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}>
+			<svg ref={svgRef} className={`block h-full w-full touch-none ${spacePressed || isPanning ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'}`} role="application" aria-label="Diagram Canvas" tabIndex={0} onMouseDown={handleMouseDown} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}>
 				<Grid />
 				<g transform={`translate(${canvas.x} ${canvas.y}) scale(${canvas.k})`}>
 					{children}

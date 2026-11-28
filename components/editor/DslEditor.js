@@ -231,7 +231,7 @@ export default function DslEditor({ diagramType = 'flowchart', title = 'Untitled
 					id="editor-dsl-diagnostics"
 					className="editor-dsl-error"
 					data-testid="editor-dsl-diagnostics"
-					role="status"
+					role={parseError || visibleIssue?.severity === 'error' ? 'alert' : 'status'}
 				>
 					{parseError
 						? `Gagal mengurai: ${parseError}`
