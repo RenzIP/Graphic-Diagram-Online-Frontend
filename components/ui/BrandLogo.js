@@ -21,7 +21,7 @@ export default function BrandLogo({
 	iconClassName = 'h-3 w-3',
 	nameClassName = 'text-lg text-[var(--text)]',
 	subtitleClassName = 'text-[0.6875rem] font-normal lowercase tracking-normal text-[var(--text-faint)]',
-	subtitle = 'Visual Diagram Studio'
+	subtitle = 'Diagram visual daring'
 }) {
 	return (
 		<div className={`flex items-center gap-2 ${className}`}>

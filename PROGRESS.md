@@ -936,7 +936,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## W0 — Audit landing, dashboard, dan pengaturan (selesai)
 
-- **Commit:** W0 `6f2f1d8`.
+- **Commit:** W0 `dabc05a`.
 - **File diubah:** `WEB-CONTROLS.md` (baru), `PROGRESS.md`. **Tidak ada kode aplikasi yang diubah.**
 - **Tugas:** inventaris setiap kontrol landing, dashboard, dan pengaturan; petakan endpoint yang sudah ada; petakan field daftar dokumen dan konsumen preferensi; periksa template dan dasar klaim landing; catat kontrol mati dan rencana W1–W6.
 - **Hasil utama:** cuplikan DSL landing memakai sintaks yang tidak dikenal parser; baris bentuk pada mockup memiliki affordance hover tanpa efek; nav jangkar, tab Kanvas/DSL, template, cara kerja, FAQ, dan menu mobile belum ada. Dashboard memiliki CTA duplikat, sidebar `+` tidak membuka pembuatan workspace, statistik tampil saat kosong, belum ada kisi/thumbnail/favorit/urut/aksi massal/banner tamu, dan masih ada string Inggris. Pengaturan hanya memuat profil, tema, notifikasi, autosave, dan ukuran grid; tidak ada `schemaVersion`/migrasi, dan preferensi hanya lokal. Endpoint profil, ganti kata sandi, dokumen, workspace, project, versi, dan WebSocket sudah ada; endpoint preferensi, sesi, akun tertaut, dan hapus akun self-service tidak ada. Daftar dokumen tidak mengembalikan `content`, sehingga thumbnail W3 harus mengambil `documentsApi.get(id)` secara malas.
@@ -949,3 +949,21 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   5. Periksa tabel endpoint dan kunci preferensi di `WEB-CONTROLS.md` §4–§5 terhadap kode; semua status masih jujur, belum ada klaim selesai.
 - **Belum teruji pada W0:** pembaca layar, perangkat sentuh fisik, skor axe/WCAG, dan konsent OAuth penuh. Tidak ada perubahan UI yang dinilai secara visual pada W0.
 - **Langkah berikutnya:** W1 — kamus teks Indonesia, komponen bersama, `renderDiagramThumbnail`, `formatRelativeTime`, skema pengaturan berversi + migrasi nilai lama, dan test unit.
+
+---
+
+## W1 — Fondasi konten dan komponen bersama (selesai)
+
+- **Commit:** W1 `3d9a087`.
+- **File diubah:** `lib/web/copy.js`, `lib/web/settingsSchema.js`, `lib/web/diagramThumbnail.js`, `lib/web/formatRelativeTime.js`, `test/test-w1-foundations.mjs` (baru); `lib/stores/preferences.js`, `lib/editor/uiPreferences.js`, `components/ui/WebPrimitives.js` (baru), `components/ui/Modal.js`, `components/ui/BrandLogo.js`, `components/editor/VersionHistory.js`, `app/globals.css`, `e2e/p7-export.mjs`, `e2e/p7-view.mjs`, `WEB-CONTROLS.md`, `PROGRESS.md`.
+- **Tugas:** kamus teks Indonesia tunggal; komponen bersama `SectionHeader`, `FeatureCard`, `TemplateCard`, `EmptyState`, `Toast` (existing), `ConfirmDialog`, `SettingRow`, `SegmentedControl`, `Toggle`, `Select`, `Kbd`, `Skeleton`; util murni `renderDiagramThumbnail(content)` dan `formatRelativeTime`; skema pengaturan berversi dengan migrasi nilai lama.
+- **Hasil utama:** 29 kunci pengaturan didefinisikan sekali di `settingsSchema.js` dengan `schemaVersion: 1`, normalisasi tipe, alias nilai lama (`auto` → `system`, `default` → `quiet`, string boolean/angka), dan pelestarian kunci tak dikenal. Tiga pilihan aksen memenuhi kontras AA di dark dan light menurut test. Thumbnail memakai `getShapePath` dan `getDefaultNodeSize` yang sama dengan editor; sembilan template menghasilkan jumlah node/edge yang sama dengan data aslinya. `gradiol-editor-ui.gridVisible` yang mati dibuang, bukan dijadikan kontrol. Label tutup modal dan subtitle brand kini bahasa Indonesia; selector e2e lama diperbarui tanpa melemahkan assertion.
+- **Gerbang:** `npm run lint` → 0 error, 1 warning lama `postcss.config.mjs`; `npm run build` → sukses; `npm run test:unit` → 65/65 file lulus (10 test W1 baru); `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` → exit 0, seluruh skrip browser 0 gagal (`backend-real` 12/0, `b1` 10/0, `b2` 12/0, `b3` 16/0, `b4` 15/0, `b5` 23/0, `b6` 18/0, `p11h` 15/23/18/0, `p11i` 23/0, `p11j` 24/0, `p11k` 27/0, `p11l` 54/0/1 skip, `p11m` 28/0/3 skip, `oauth-smoke` 14/0); console/page error nol. Percobaan pertama gagal karena server frontend tidak sengaja terhenti; ini kegagalan infrastruktur uji, bukan kode, dan diulang setelah server dinyalakan kembali.
+- **Cara uji manual 3–5 langkah:**
+  1. Jalankan `node --test test/test-w1-foundations.mjs`; pastikan 10/10 lulus.
+  2. Di browser, buka editor dan modal mana pun; tombol tutup kini berlabel `Tutup` untuk pembaca layar.
+  3. Simpan `user_settings` lama berisi `{"theme":"auto","gridSize":"32"}` di `localStorage`, refresh halaman, lalu periksa nilainya menjadi `theme: "system"`, `gridSize: 32`, dan `schemaVersion: 1`.
+  4. Simpan `gradiol-editor-ui` lama berisi `gridVisible:false`; setelah editor dibuka kunci itu tidak lagi ikut terbaca, sementara `dslHeight` tetap dipertahankan.
+  5. Periksa `components/ui/WebPrimitives.js`; dua belas komponen bersama tersedia sebagai ekspor bernama untuk dipakai W2–W5.
+- **Belum teruji pada W1:** konsumen nyata untuk kunci pengaturan baru (target W3/W4), efek visual komponen pada halaman akhir, pembaca layar, perangkat sentuh fisik, skor axe/WCAG, dan konsent OAuth penuh. Belum ada klaim "sudah cantik".
+- **Langkah berikutnya:** W2 — landing dengan jangkar dan menu mobile, hero dua kolom, mockup token, DSL dari serializer asli, enam kartu fitur dari registry, delapan template thumbnail, cara kerja, FAQ, CTA/footer, dan metadata.

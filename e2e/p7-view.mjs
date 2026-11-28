@@ -76,7 +76,7 @@ try {
 	await page.locator('[data-testid="editor-shortcut-sheet"]').waitFor({ state: 'visible', timeout: 10000 });
 	const sheetText = await page.locator('[data-testid="editor-shortcut-sheet"]').textContent();
 	check('p7.view.cheat-sheet', sheetText.includes('Ctrl+F') && sheetText.includes('Ctrl+K') && sheetText.includes('?'), 'sheet lists real shortcuts');
-	await page.getByRole('button', { name: 'Close' }).click();
+	await page.getByRole('button', { name: 'Tutup' }).click();
 
 	await page.locator('[data-testid="editor-toolbar-fullscreen"]').click();
 	await page.waitForTimeout(250);

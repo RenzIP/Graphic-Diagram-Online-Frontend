@@ -96,7 +96,7 @@ export default function Modal({ open, onClose, title, children, size = 'md', onM
 							<p className="mb-0.5 text-[0.6875rem] font-normal tracking-normal text-[var(--text-faint)]">Dialog</p>
 							<h3 id={titleId} className="font-serif text-lg text-[var(--text)]">{title}</h3>
 						</div>
-						<button className="rounded-[6px] border border-[var(--border)] bg-transparent p-2 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]" onClick={onClose} aria-label="Close">
+						<button className="rounded-[6px] border border-[var(--border)] bg-transparent p-2 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]" onClick={onClose} aria-label="Tutup">
 							<svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
 								<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M6 18L18 6M6 6l12 12" />
 							</svg>

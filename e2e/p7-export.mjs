@@ -69,7 +69,7 @@ try {
 		}
 	});
 	check('p7.export.copy-image', clipboardTypes.includes('image/png'), clipboardTypes.join(','));
-	await page.getByRole('button', { name: 'Close' }).click();
+	await page.getByRole('button', { name: 'Tutup' }).click();
 	await page.locator('[data-testid="editor-export-formats"]').waitFor({ state: 'hidden', timeout: 5000 });
 
 	// Stub the dialog rather than actually printing; the command must call it.

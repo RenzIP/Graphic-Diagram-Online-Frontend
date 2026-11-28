@@ -76,7 +76,7 @@ export default function VersionHistory({ visible, onClose }) {
 					<p className="editor-inspector-kicker">Riwayat</p>
 					<h3 className="editor-history-title">Riwayat versi</h3>
 				</div>
-				<button onClick={onClose} className="editor-history-close" aria-label="Close">
+				<button onClick={onClose} className="editor-history-close" aria-label="Tutup">
 					Tutup
 				</button>
 			</div>
