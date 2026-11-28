@@ -1097,7 +1097,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## W7c - Panel shapes rapi dan payload drag konsisten (selesai)
 
-- **Commit:** W7c (hash dicatat menyusul dalam commit dokumentasi terpisah karena hash tidak dapat ditulis di dalam commit yang sama).
+- **Commit:** W7c `5cc6040` (hash dicatat menyusul dalam commit dokumentasi terpisah karena hash tidak dapat ditulis di dalam commit yang sama).
 - **File diubah:** `app/globals.css`, `components/editor/ShapeScratchpad.js`, `components/editor/Sidebar.js`, `lib/editor/shapeLibrary.js`, `test/test-w7-shapes.mjs` (baru), `e2e/w7-shapes.mjs` (baru), `e2e/w7-shapes-results.json` (baru), `PROGRESS.md`.
 - **Tugas:** rapikan tata letak dan urutan panel Bentuk, lalu samakan payload drag, ukuran preview, serta bentuk hasil drop untuk semua sumber bentuk.
 - **Hasil utama:** `buildShapeDragPayload()` sekarang dipakai pustaka, bentuk "Dalam diagram ini", alat Teks, dan Papan coret. Payload selalu berisi `type`, `label`, `width`, `height` dari `getDefaultNodeSize`/ukuran tersimpan; `style`/`data` hanya ikut untuk entri Papan coret, sehingga payload pustaka biasa tidak berubah. Semua tombol bentuk kini `draggable`, punya `data-testid` stabil, dan menampilkan ukuran asli di tooltip. Judul panel diganti dari `SHAPES` menjadi `Bentuk`; urutan bagian dibuat tetap: Papan coret → Dalam diagram ini → Alat → pustaka. CSS menambahkan pemisah atas bagian pertama, perataan baris grid, batas lebar tombol, dan line box label yang stabil. Tidak ada dependency, endpoint, skema, kredensial, atau kontrol mati baru.
