@@ -67,6 +67,14 @@ NEXT_PUBLIC_API_URL=http://localhost:8080
 NEXT_PUBLIC_WS_URL=ws://localhost:8080/ws
 ```
 
+Nilai `NEXT_PUBLIC_*` **di-inline saat build**. Menjalankan `next start -p 3001`
+tidak mengubahnya. Untuk backend dev di port 8081, set nilai di atas ke
+`http://localhost:8081` / `ws://localhost:8081/ws`, lalu jalankan ulang
+`npm run build` sebelum `npm run start`. Pastikan `BACKEND_URL` pada backend
+juga menunjuk ke port 8081 dan callback OAuth terdaftar persis di penyedia
+(`http://localhost:8081/api/auth/google/callback` serta callback GitHub app
+dev yang terpisah).
+
 ## Scripts
 
 | Script | Deskripsi |
