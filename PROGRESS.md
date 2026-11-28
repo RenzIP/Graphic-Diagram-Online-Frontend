@@ -874,4 +874,4 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   5. Pilih tema **Terang** di Pengaturan, refresh, lalu periksa 375/768/1024/1440 px: tidak ada scroll horizontal dan teks redup tetap terbaca.
 - **Belum teruji:** pembaca layar nyata, perangkat sentuh fisik dengan `(pointer: coarse)`, dan penelusuran keyboard satu per satu untuk seluruh kontrol `CONTROLS.md` (direncanakan di P11). Konsent penuh OAuth, `docker compose up` dari nol, konflik **Muat ulang** di browser, batas 200 antrean, putus adapter jaringan OS, dan restore multi-halaman tetap **belum teruji** dari fase sebelumnya. B7 sengaja tidak dikerjakan.
 - **Langkah berikutnya:** P11 — tur kontrol penuh, skenario end-to-end login sampai pulihkan versi, dan pemindaian console; berhenti di checkpoint P11 dan menunggu `"lanjut"` sebelum P12.
-- **Hash commit:** dicatat pada entri dokumentasi berikutnya.
+- **Hash commit:** `90ef0a0` (`perf(ui): improve canvas quality and accessibility`).
