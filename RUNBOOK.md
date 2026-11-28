@@ -1,74 +1,96 @@
-# RUNBOOK — GradiOl (P0)
+# RUNBOOK — GradiOl (final P12)
 
-Dokumen aturan tertinggi: `../gradiol-final-completion.md`. Catatan fase: `PROGRESS.md`. Inventaris kontrol: `CONTROLS.md`. Perubahan backend: `../Graphic-Diagram-Online-Backend/BACKEND-CHANGES.md`.
+Aturan tertinggi: `../gradiol-final-completion.md`. Inventaris kontrol final: `CONTROLS.md`. Riwayat dan hash commit: `PROGRESS.md`. Perubahan backend: `../Graphic-Diagram-Online-Backend/BACKEND-CHANGES.md`.
 
 ## 1. Lingkungan
 
-- Windows/PowerShell: jangan memakai `&&`.
-- Temp/cache: `D:\gradiol-temp` (dibuat otomatis oleh skrip e2e).
-- Bila build kehabisan memori: `$env:NODE_OPTIONS="--max-old-space-size=4096"`.
-- Browser e2e: Microsoft Edge atau Chrome yang **sudah terpasang**. `playwright-core` hanya devDependency dan tidak mengunduh browser.
+- Windows/PowerShell: jangan memakai `&&`; jalankan satu perintah per baris atau pakai `if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }`.
+- Temp/cache: `D:\gradiol-temp`. Bila build kehabisan memori: `$env:NODE_OPTIONS="--max-old-space-size=4096"`.
+- Browser e2e: Microsoft Edge/Chrome yang sudah terpasang. `playwright-core` hanya devDependency, tidak mengunduh browser.
+- Docker CLI tidak ada di `PATH`, tetapi biner tersedia di `C:\Users\Isep\AppData\Local\Programs\DockerDesktop\resources\bin\docker.exe`. Simpan ke variabel `$docker` sebelum memakai `docker compose`.
+- Jangan menampilkan atau menyimpan client id, client secret, connection string, kata sandi, atau token di dokumen/commit.
 
 ## 2. Frontend
 
-Dari folder `Graphic-Diagram-Online-Frontend`:
+Dari `Graphic-Diagram-Online-Frontend`:
 
 ```
+$env:TEMP='D:\gradiol-temp'
+$env:TMP='D:\gradiol-temp'
+$env:npm_config_cache='D:\gradiol-temp\npm-cache'
 npm install
-npm run dev
-```
-
-Rute uji tanpa login: `http://localhost:3000/editor/demo`.
-
-Gerbang:
-
-```
 npm run lint
 npm run build
 npm run test:unit
 npm run test:e2e
-npm run test:all
 ```
 
-`npm run test:all` menjalankan seluruh `test/*.mjs` lalu tur kontrol browser. Set `E2E_STRICT=1` agar tur gagal bila ada kontrol yang gagal. Hasil tur: `e2e/tour-results.json`.
+Rute demo tanpa login: `http://localhost:3000/editor/demo`. Untuk backend development nyata pakai `http://localhost:3001` dan `.env.e2e.backend` (git-ignored; contoh tanpa kata sandi ada di `.env.e2e.backend.example`). `NEXT_PUBLIC_*` di-inline saat build, sehingga frontend harus di-build ulang sebelum `next start -p 3001` bila URL API/WS berubah.
 
-Konfigurasi e2e: salin `.env.e2e.example` menjadi `.env.e2e` (git-ignored) untuk tur demo. Variabel: `E2E_BASE_URL`, `E2E_DOCUMENT_ID`, `E2E_EMAIL`, `E2E_PASSWORD`, `E2E_API_URL`, `E2E_WS_URL`, `E2E_BROWSER_PATH`, `E2E_BROWSER`, `E2E_STRICT`. Jangan memasukkan kata sandi akun asli. Untuk rute demo, email/password tidak diperlukan.
+Gerbang penuh:
 
-Untuk uji backend nyata, salin `.env.e2e.backend.example` menjadi `.env.e2e.backend` (git-ignored), isi kata sandi akun uji lokal, lalu jalankan `$env:E2E_BACKEND='1'; npm run test:all`. Berkas ini sengaja dipisah supaya tur demo tidak ikut diarahkan ke dokumen seed. `E2E_BACKEND_ENV_FILE` dapat dipakai bila lokasi berkas diubah.
+```
+$env:E2E_STRICT='1'
+$env:E2E_BACKEND='1'
+node e2e/run-all.mjs
+```
+
+`E2E_BACKEND=1` menjalankan tur nyata terhadap backend development `8081` + Postgres/Redis lokal. Tanpa itu, skrip terkait skip bersih. Artefak berada di `e2e/*-results.json`.
 
 ## 3. Backend
 
-Dari folder `Graphic-Diagram-Online-Backend`:
+Dari `Graphic-Diagram-Online-Backend`:
 
 ```
 $env:TEMP='D:\gradiol-temp'
 $env:TMP='D:\gradiol-temp'
 $env:GOCACHE='D:\gradiol-temp\go-build'
 go test ./...
-go build ./cmd/e2eseed
+go build ./...
 ```
 
-Docker Compose (Docker Desktop tersedia; CLI penuh ada di `C:\Users\Isep\AppData\Local\Programs\DockerDesktop\resources\bin\docker.exe`. Periksa dulu dengan `docker ps -a`):
+Backend development `8081` memakai DB/Redis lokal, JWT development, `GRADIOL_SKIP_AUTOMIGRATE=1`, `BACKEND_URL=http://localhost:8081`, `FRONTEND_URL=http://localhost:3001`. Backend `8080` mewarisi `SUPABASE_DATABASE_URL` produksi dan **tidak pernah dipakai untuk uji tulis**. Seed uji: `$env:E2E_SEED_PASSWORD='<kata sandi uji lokal>'` lalu `go run ./cmd/e2eseed`; idempoten dan tidak menyentuh akun asli. Jangan menjalankan `go run ./cmd/seed`, `migrate reset`, atau `migrate drop` pada data yang ingin dipertahankan.
+
+## 4. Docker verifikasi terpisah (belum selesai)
+
+Compose utama `Graphic-Diagram-Online-Backend/docker-compose.yml` memakai `env_file: .env` dan volume `postgres_data`. Untuk verifikasi dari nol, jangan memakai volume/port/container lama. Pakai proyek `gradiol-verify`, env file dan override di `D:\gradiol-temp\gradiol-verify`, serta port `15432`, `16379`, `18081`.
+
+Yang sudah dilakukan: `db` dan `redis` untuk proyek `gradiol-verify` sudah berjalan dengan volume baru `gradiol-verify_postgres_data`; `public_tables=0`. `migrate` dan `backend` **belum** dijalankan karena `migrate setup` mengubah skema dan menunggu gerbang backup.
+
+Gerbang backup (wajib, sebelum perintah schema-changing apa pun):
 
 ```
-docker compose up --build
+& 'C:\Users\Isep\AppData\Local\Programs\DockerDesktop\resources\bin\docker.exe' exec gradiol-verify-db-1 pg_dump -U gradiol_verify gradiol_verify > D:\backup-gradiol-verify-2026-11-28.sql
 ```
 
-Seed akun uji (idempoten, tidak menyentuh akun asli):
+Berhenti sampai pengguna menulis tepat **`backup selesai`**. Setelah konfirmasi:
 
 ```
-$env:E2E_SEED_PASSWORD='<kata sandi uji lokal>'
-go run ./cmd/e2eseed
+$docker = 'C:\Users\Isep\AppData\Local\Programs\DockerDesktop\resources\bin\docker.exe'
+$envFile = 'D:\gradiol-temp\gradiol-verify\verify.env'
+$base = 'D:\Document 14 september\xampp 14 sep\Gradiol Frontend\Graphic-Diagram-Online-Backend\docker-compose.yml'
+$override = 'D:\gradiol-temp\gradiol-verify\verify-override.yml'
+& $docker compose -p gradiol-verify --env-file $envFile -f $base -f $override up -d
 ```
 
-Kata sandi uji dibuat lokal dan tidak disimpan di git. Akun: `gradiol_e2e`, dokumen: `00000000-0000-0000-0000-00000000e204`. Jangan menjalankan `go run ./cmd/seed`, `migrate reset`, atau `migrate drop` pada data yang ingin dipertahankan: perintah lama itu tidak idempoten/destruktif.
+Override memaksa `SUPABASE_DATABASE_URL`/`DATABASE_URL` ke layanan `db`, `REDIS_URL` ke `redis:6379`, `GRADIOL_SKIP_AUTOMIGRATE=1`, `GRADIOL_ENV_FILE=""`, dan membiarkan hanya `migrate setup` yang membuat skema di DB kosong baru. Jangan menjalankan `docker compose down -v` pada proyek lain.
 
-Sebelum migrasi skema pertama: ikuti gerbang backup di `BACKEND-CHANGES.md` bagian 4 dan tunggu konfirmasi `backup selesai`.
+## 5. Hasil gerbang final
 
-## 4. Status verifikasi P0
+- `npm run lint`: **0 error, 1 warning lama** (`postcss.config.mjs`).
+- `npm run build`: sukses, Next.js 16.2.9, 12 halaman statis.
+- `npm run test:unit`: **55 file lulus, 0 gagal**, termasuk `test-p11-controls.mjs` **98/0**.
+- `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs`: **exit 0**, seluruh tur K1–K6, P2–P11, backend B1–B6, dan OAuth 0 fail.
+- P11 akhir: `p11-regression` **50/0/0**; `p11h-conflict-reload` **15/0**; `p11h-multi-page-restore` **23/0**; `p11h-ws-queue-limit` **18/0**; `p11i-shortcuts` **23/0/0**; `p11j-menu-dialogs` **24/0/0**; `p11k-layers-retry` **27/0/0**; `p11l-control-matrix` **54/0/1 skip**; `p11m-focus-audit` **28/0/3 skip**. Console/page error nol di dua tab.
+- `go test ./...` dan `go build ./...`: lulus; `GET http://localhost:8081/api/health` → **200**.
+- `CONTROLS.md`: 97 baris tabel, semuanya **berfungsi** dengan bukti browser nyata.
 
-- Frontend: `npm run lint`, `npm run build`, seluruh `test/*.mjs`, dan `node e2e/control-tour.mjs` dijalankan; hasil lengkap ada di `PROGRESS.md`.
-- Backend: `go test ./...` dan `go build ./cmd/e2eseed` lulus.
-- **Teruji setelah prasyarat P3:** `docker ps -a`, seed ke DB development lokal, koneksi frontend `3001` ke backend development `8081`, simpan→refresh pada dokumen nyata, dan kolaborasi dua tab (`e2e/backend-real.mjs` 12/0). Container backend `8080` memakai Supabase produksi dan tidak dipakai untuk uji tulis.
-- **Belum teruji:** `docker compose up --build` dari nol pada mesin ini (container sudah berjalan sebelum sesi), migrasi skema apa pun, dan uji produksi. Tidak ada klaim baru di luar lingkungan development.
-- Tidak ada akun asli, kata sandi, atau secret yang disimpan.
+Skip yang jujur: `p11l` hanya status `"Tersimpan"` API pada dokumen lokal `demo` (penyimpanan API dibuktikan `p11-regression`/`p11i`); `p11m` hanya pembaca layar, papan ketik fisik, dan skor axe/WCAG. Keduanya bukan baris kontrol yang gagal.
+
+## 6. Status jujur
+
+Belum teruji: konsent penuh OAuth pada akun penyedia (**menunggu pengguna** mendaftarkan callback), login provider penuh, pembaca layar NVDA/JAWS/VoiceOver, perangkat sentuh/kapan ketik fisik, skor axe/WCAG, dan `docker compose up` dari nol termasuk `migrate setup` (menunggu `backup selesai`). B7 (tombol Bagikan), komentar tersimpan, unggah gambar ke server, dan template per-user sengaja tidak dikerjakan.
+
+## 7. Commit
+
+Frontend: P9 `0836af4`/`e172d5b`, P10 `90ef0a0`/`2f3544c`, P11 `f2ed97e`/`21c2341`, penutup P11 `5132d5c`/`b632cca`. Backend tidak berubah sejak `c450665`. Branch tetap `editor-upgrade` (frontend) dan `main` (backend); `bridge/` tidak disentuh. Tidak ada push, PR, review, atau merge.
