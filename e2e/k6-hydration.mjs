@@ -17,6 +17,19 @@ page.on('pageerror', (error) => pageErrors.push(String(error)));
 try {
 	await page.goto(config.baseUrl, { waitUntil: 'networkidle', timeout: 60000 });
 	await page.waitForTimeout(900);
+	// The Minimap reads real viewport size in an effect after mount. Under a
+	// loaded runner that effect can land well after networkidle; poll instead
+	// of sampling the deterministic SSR placeholder once.
+	const expectedViewport = { width: Math.max(360, 1440 - 540), height: Math.max(260, 900 - 160) };
+	for (let attempt = 0; attempt < 40; attempt += 1) {
+		const measured = await page.evaluate(() => {
+			const rects = [...document.querySelectorAll('.editor-minimap svg rect')];
+			const rect = rects[rects.length - 1];
+			return rect ? { width: Number(rect.getAttribute('width')), height: Number(rect.getAttribute('height')) } : null;
+		});
+		if (measured && Math.abs(measured.width - expectedViewport.width) < 1 && Math.abs(measured.height - expectedViewport.height) < 1) break;
+		await page.waitForTimeout(100);
+	}
 
 	const state = await page.evaluate(() => {
 		const portal = document.querySelector('nextjs-portal');

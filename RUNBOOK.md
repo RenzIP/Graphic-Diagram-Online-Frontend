@@ -25,7 +25,7 @@ npm run test:unit
 npm run test:e2e
 ```
 
-Rute demo tanpa login: `http://localhost:3000/editor/demo`. Untuk backend development nyata pakai `http://localhost:3001` dan `.env.e2e.backend` (git-ignored; contoh tanpa kata sandi ada di `.env.e2e.backend.example`). `NEXT_PUBLIC_*` di-inline saat build, sehingga frontend harus di-build ulang sebelum `next start -p 3001` bila URL API/WS berubah.
+Rute demo tanpa login: `http://localhost:3000/editor/demo`. Untuk backend development nyata pakai `http://localhost:3001` dan `.env.e2e.backend` (git-ignored; contoh tanpa kata sandi ada di `.env.e2e.backend.example`). Backend development harus dijalankan dengan `FRONTEND_URL=http://localhost:3000,http://localhost:3001`; jika hanya `3001` yang diizinkan, login/register dari `3000` gagal dengan `Failed to fetch` akibat CORS. `NEXT_PUBLIC_*` di-inline saat build, sehingga frontend harus di-build ulang sebelum `next start -p 3001` bila URL API/WS berubah. Setelah `npm run build`, restart **semua** proses `next start` (termasuk port `3000`) agar manifest dan chunk tidak basi; proses lama yang tetap hidup dapat memicu hydration mismatch dan kegagalan tur yang berganti-ganti. `node e2e/auth-cors.mjs` (dengan `E2E_BACKEND=1`) membuktikan login dari kedua port lewat backend `8081`.
 
 Gerbang penuh:
 
@@ -35,7 +35,7 @@ $env:E2E_BACKEND='1'
 node e2e/run-all.mjs
 ```
 
-`E2E_BACKEND=1` menjalankan tur nyata terhadap backend development `8081` + Postgres/Redis lokal. Tanpa itu, skrip terkait skip bersih. Artefak berada di `e2e/*-results.json`.
+`E2E_BACKEND=1` menjalankan tur nyata terhadap backend development `8081` + Postgres/Redis lokal. Tanpa itu, skrip terkait skip bersih. Artefak tetap ditulis ke `e2e/*-results.json`, tetapi berkasnya git-ignored dan tidak terlacak agar `git status` tidak noisy setelah setiap gerbang.
 
 Tangkapan layar untuk penilaian visual (landing, dashboard tamu/kosong/berisi, dan pengaturan pada 375/768/1440px, dark/light):
 
@@ -57,7 +57,7 @@ go test ./...
 go build ./...
 ```
 
-Backend development `8081` memakai DB/Redis lokal, JWT development, `GRADIOL_SKIP_AUTOMIGRATE=1`, `BACKEND_URL=http://localhost:8081`, `FRONTEND_URL=http://localhost:3001`. Backend `8080` mewarisi `SUPABASE_DATABASE_URL` produksi dan **tidak pernah dipakai untuk uji tulis**. Seed uji: `$env:E2E_SEED_PASSWORD='<kata sandi uji lokal>'` lalu `go run ./cmd/e2eseed`; idempoten dan tidak menyentuh akun asli. Jangan menjalankan `go run ./cmd/seed`, `migrate reset`, atau `migrate drop` pada data yang ingin dipertahankan.
+Backend development `8081` memakai DB/Redis lokal, JWT development, `GRADIOL_SKIP_AUTOMIGRATE=1`, `BACKEND_URL=http://localhost:8081`, `FRONTEND_URL=http://localhost:3000,http://localhost:3001`. Backend `8080` mewarisi `SUPABASE_DATABASE_URL` produksi dan **tidak pernah dipakai untuk uji tulis**. Seed uji: `$env:E2E_SEED_PASSWORD='<kata sandi uji lokal>'` lalu `go run ./cmd/e2eseed`; idempoten dan tidak menyentuh akun asli. Jangan menjalankan `go run ./cmd/seed`, `migrate reset`, atau `migrate drop` pada data yang ingin dipertahankan.
 
 ## 4. Docker verifikasi terpisah (selesai)
 

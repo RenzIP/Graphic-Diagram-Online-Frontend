@@ -63,8 +63,15 @@ try {
 	const switched = await page.locator('.editor-menu-dropdown').getAttribute('aria-label');
 	check('k2.hover-switches-group', switched === 'Sunting', `label=${switched}`);
 	await page.locator('[role="application"]').click({ position: { x: 500, y: 400 } });
-	await page.waitForTimeout(80);
-	check('k2.outside-click-closes', await page.locator('.editor-menu-dropdown').count() === 0, 'closed');
+	let outsideClosed = false;
+	for (let attempt = 0; attempt < 12; attempt += 1) {
+		if (await page.locator('.editor-menu-dropdown').count() === 0) {
+			outsideClosed = true;
+			break;
+		}
+		await page.waitForTimeout(60);
+	}
+	check('k2.outside-click-closes', outsideClosed, 'closed');
 
 	await triggers.nth(2).focus();
 	await page.keyboard.press('ArrowDown');

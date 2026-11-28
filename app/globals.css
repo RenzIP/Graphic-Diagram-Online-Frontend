@@ -4810,8 +4810,11 @@ html[data-reduced-motion='true'] *::after {
 /* W8: manual edge routing points. The larger transparent circle keeps
    mouse and touch targets comfortable without appearing in exports. */
 .editor-edge-waypoint-group,
-.editor-edge-waypoint-add {
+.editor-edge-waypoint-add,
+[data-testid="editor-edge-label-drag"],
+[data-testid="editor-edge-canvas-reset-route"] {
 	outline: none;
+	touch-action: none;
 }
 
 .editor-edge-waypoint-group:hover .editor-edge-waypoint,

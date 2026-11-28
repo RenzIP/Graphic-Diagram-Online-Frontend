@@ -82,13 +82,17 @@ try {
 		const surface = document.querySelector('[role="application"][aria-label="Diagram Canvas"]');
 		if (!surface) return { frames: [], transform: '' };
 		const frames = [];
-		let previous = performance.now();
+		let previous = 0;
 		let running = true;
 		function tick(now) {
-			frames.push(now - previous);
+			if (previous > 0) frames.push(now - previous);
 			previous = now;
 			if (running) requestAnimationFrame(tick);
 		}
+		// Warm up two frames before sampling so a slow first paint after the
+		// 300-node DSL apply does not dominate a two-frame median.
+		await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+		previous = performance.now();
 		requestAnimationFrame(tick);
 		for (let index = 0; index < 60; index += 1) {
 			surface.dispatchEvent(new WheelEvent('wheel', {
@@ -101,7 +105,7 @@ try {
 				deltaY: index % 2 === 0 ? -6 : 6
 			}));
 		}
-		await new Promise((resolve) => setTimeout(resolve, 800));
+		await new Promise((resolve) => setTimeout(resolve, 1600));
 		running = false;
 		return {
 			frames,

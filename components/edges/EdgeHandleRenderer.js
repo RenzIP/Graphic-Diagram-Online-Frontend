@@ -55,29 +55,49 @@ function writeWaypoint(edgeId, index, point) {
 }
 
 function startWaypointDrag(event, edgeId, index) {
-	if (event.button !== 0) return;
+	if (event.button != null && event.button !== 0) return;
+	const pointerId = event.pointerId;
 	event.stopPropagation();
 	event.preventDefault();
 	const context = getEdgeContext(edgeId);
 	if (!context) return;
+	const target = event.currentTarget;
+	target?.setPointerCapture?.(pointerId);
 	const snapshot = Array.isArray(context.edge.waypoints) ? context.edge.waypoints.map((point) => ({ ...point })) : [];
 	documentStore.beginBatch();
 	let moved = false;
 	let finished = false;
 
 	function cleanup() {
-		window.removeEventListener('mousemove', handleMove);
-		window.removeEventListener('mouseup', finish);
+		window.removeEventListener('pointermove', handleMove);
+		window.removeEventListener('pointerup', handlePointerUp);
+		window.removeEventListener('pointercancel', handlePointerCancel);
 		window.removeEventListener('blur', cancel);
 		window.removeEventListener('gradiol:cancel-interaction', cancel);
+		try {
+			if (pointerId != null && target?.hasPointerCapture?.(pointerId)) target.releasePointerCapture(pointerId);
+		} catch {
+			// Capture can already be gone when the pointer leaves the window.
+		}
 	}
 
 	function handleMove(moveEvent) {
+		if (pointerId != null && moveEvent.pointerId !== pointerId) return;
 		if (moveEvent.buttons === 0) return;
 		const point = clientToDiagram(moveEvent.clientX, moveEvent.clientY);
 		if (!point) return;
 		moved = true;
 		writeWaypoint(edgeId, index, { x: point.x - context.offset.x, y: point.y - context.offset.y });
+	}
+
+	function handlePointerUp(upEvent) {
+		if (pointerId != null && upEvent.pointerId !== pointerId) return;
+		finish();
+	}
+
+	function handlePointerCancel(cancelEvent) {
+		if (pointerId != null && cancelEvent.pointerId !== pointerId) return;
+		cancel();
 	}
 
 	function finish() {
@@ -96,8 +116,9 @@ function startWaypointDrag(event, edgeId, index) {
 		documentStore.cancelBatch();
 	}
 
-	window.addEventListener('mousemove', handleMove);
-	window.addEventListener('mouseup', finish);
+	window.addEventListener('pointermove', handleMove);
+	window.addEventListener('pointerup', handlePointerUp);
+	window.addEventListener('pointercancel', handlePointerCancel);
 	window.addEventListener('blur', cancel);
 	window.addEventListener('gradiol:cancel-interaction', cancel);
 }
@@ -123,30 +144,50 @@ function deleteWaypoint(event, edgeId, index) {
 }
 
 function startLabelDrag(event, edgeId) {
-	if (event.button !== 0) return;
+	if (event.button != null && event.button !== 0) return;
+	const pointerId = event.pointerId;
 	event.stopPropagation();
 	event.preventDefault();
 	const context = getEdgeContext(edgeId);
 	if (!context) return;
+	const target = event.currentTarget;
+	target?.setPointerCapture?.(pointerId);
 	const originalOffset = context.edge.labelOffset;
 	documentStore.beginBatch();
 	let moved = false;
 	let finished = false;
 
 	function cleanup() {
-		window.removeEventListener('mousemove', handleMove);
-		window.removeEventListener('mouseup', finish);
+		window.removeEventListener('pointermove', handleMove);
+		window.removeEventListener('pointerup', handlePointerUp);
+		window.removeEventListener('pointercancel', handlePointerCancel);
 		window.removeEventListener('blur', cancel);
 		window.removeEventListener('gradiol:cancel-interaction', cancel);
+		try {
+			if (pointerId != null && target?.hasPointerCapture?.(pointerId)) target.releasePointerCapture(pointerId);
+		} catch {
+			// Capture can already be gone when the pointer leaves the window.
+		}
 	}
 
 	function handleMove(moveEvent) {
+		if (pointerId != null && moveEvent.pointerId !== pointerId) return;
 		if (moveEvent.buttons === 0) return;
 		const point = clientToDiagram(moveEvent.clientX, moveEvent.clientY);
 		if (!point) return;
 		const ratio = getPolylineRatioAtPoint(context.geometry.points, point);
 		moved = true;
 		documentStore.updateEdge(edgeId, { labelOffset: Math.round(ratio * 1000) / 1000 });
+	}
+
+	function handlePointerUp(upEvent) {
+		if (pointerId != null && upEvent.pointerId !== pointerId) return;
+		finish();
+	}
+
+	function handlePointerCancel(cancelEvent) {
+		if (pointerId != null && cancelEvent.pointerId !== pointerId) return;
+		cancel();
 	}
 
 	function finish() {
@@ -168,8 +209,9 @@ function startLabelDrag(event, edgeId) {
 		documentStore.cancelBatch();
 	}
 
-	window.addEventListener('mousemove', handleMove);
-	window.addEventListener('mouseup', finish);
+	window.addEventListener('pointermove', handleMove);
+	window.addEventListener('pointerup', handlePointerUp);
+	window.addEventListener('pointercancel', handlePointerCancel);
 	window.addEventListener('blur', cancel);
 	window.addEventListener('gradiol:cancel-interaction', cancel);
 }
@@ -238,7 +280,7 @@ export default function EdgeHandleRenderer() {
 									role="button"
 									tabIndex={0}
 									aria-label={`Sisipkan titik rute pada segmen ${index + 1}`}
-									onMouseDown={(event) => addWaypoint(event, edgeId, insertion)}
+									onPointerDown={(event) => addWaypoint(event, edgeId, insertion)}
 									onKeyDown={(event) => {
 										if (event.key === 'Enter' || event.key === ' ') addWaypoint(event, edgeId, insertion);
 									}}
@@ -263,7 +305,7 @@ export default function EdgeHandleRenderer() {
 									role="button"
 									tabIndex={0}
 									aria-label={`Geser waypoint ${index + 1}`}
-									onMouseDown={(event) => startWaypointDrag(event, edgeId, index)}
+									onPointerDown={(event) => startWaypointDrag(event, edgeId, index)}
 									onKeyDown={(event) => {
 										if (event.key === 'Delete' || event.key === 'Backspace') deleteWaypoint(event, edgeId, index);
 										else if (event.key === 'Enter' || event.key === ' ') {
@@ -297,7 +339,7 @@ export default function EdgeHandleRenderer() {
 								data-testid="editor-edge-label-drag"
 								data-edge-id={edgeId}
 								aria-label="Geser label edge sepanjang garis"
-								onMouseDown={(event) => startLabelDrag(event, edgeId)}
+								onPointerDown={(event) => startLabelDrag(event, edgeId)}
 							>
 								<rect
 									x={labelPoint.x - 26 * scale}
@@ -322,7 +364,7 @@ export default function EdgeHandleRenderer() {
 								role="button"
 								tabIndex={0}
 								aria-label="Reset rute"
-								onMouseDown={(event) => resetRoute(event, edgeId)}
+								onPointerDown={(event) => resetRoute(event, edgeId)}
 								onKeyDown={(event) => {
 									if (event.key === 'Enter' || event.key === ' ') resetRoute(event, edgeId);
 								}}

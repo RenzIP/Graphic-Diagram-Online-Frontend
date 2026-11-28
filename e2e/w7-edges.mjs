@@ -40,6 +40,21 @@ async function waitFor(checkFn, timeout = 10000) {
   return false;
 }
 
+// The canvas paints a subset of nodes before the whole document is mounted.
+// Sample a stable count so addShape() does not compare against a half-drawn
+// document and wait for a node total that will never occur.
+async function settleNodes() {
+  let previous = -1;
+  let stable = 0;
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    const count = (await nodeIds()).length;
+    if (count > 0 && count === previous) stable += 1;
+    else { stable = 0; previous = count; }
+    if (stable >= 3) return;
+    await page.waitForTimeout(100);
+  }
+}
+
 async function addShape() {
   const before = await nodeIds();
   const header = page.locator('[data-testid="editor-shape-category-flowchart"]');
@@ -66,6 +81,7 @@ async function moveNode(id, x, y) {
 try {
   await page.goto(config.baseUrl, { waitUntil: 'networkidle', timeout: 60000 });
   await page.locator('[role="application"][aria-label="Diagram Canvas"]').waitFor({ state: 'visible', timeout: 15000 });
+  await settleNodes();
   check('w7.halaman.editor-muat', !(await page.locator('body').innerText()).includes('Application error'), 'demo editor terbuka');
 
   const sourceId = await addShape();

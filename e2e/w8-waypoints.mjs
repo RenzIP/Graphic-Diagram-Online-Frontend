@@ -13,7 +13,11 @@ const check = (id, pass, detail = '') => checks.push({
 });
 
 const { browser, config } = await launchBrowser();
-const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+const context = await browser.newContext({
+	viewport: { width: 1440, height: 900 },
+	acceptDownloads: true,
+	permissions: ['clipboard-read', 'clipboard-write']
+});
 const page = await context.newPage();
 const consoleErrors = [];
 const pageErrors = [];
@@ -74,9 +78,10 @@ async function downloadFormat(format, label) {
 	if (format === 'png') signature = buffer.subarray(0, 8).toString('hex');
 	if (format === 'jpg') signature = buffer.subarray(0, 3).toString('hex');
 	if (format === 'webp') signature = `${buffer.subarray(0, 4).toString('latin1')}${buffer.subarray(8, 12).toString('latin1')}`;
+	if (format === 'pdf') signature = buffer.subarray(0, 5).toString('latin1');
 	if (format === 'svg') signature = buffer.toString('utf8').includes('<svg') ? 'svg' : '';
 	check(label, buffer.length > 200 && signature.length > 0, `${download.suggestedFilename()} / ${buffer.length} byte / ${signature.slice(0, 24)}`);
-	return format === 'svg' ? buffer.toString('utf8') : null;
+	return format === 'svg' ? buffer.toString('utf8') : buffer;
 }
 
 try {
@@ -130,6 +135,13 @@ try {
 
 	await clickEdge(edgeId, 0.4);
 	check('w8.waypoint.handle-setelah-reload', await page.locator(`[data-testid="editor-edge-waypoint-drag-1"][data-edge-id="${edgeId}"]`).count() === 1, 'stored point has one drag handle');
+	const selectHandle = page.locator(`[data-testid="editor-edge-waypoint-drag-1"][data-edge-id="${edgeId}"]`).first();
+	await selectHandle.focus();
+	const focused = await page.evaluate(() => ({
+		testid: document.activeElement?.getAttribute('data-testid') || '',
+		aria: document.activeElement?.getAttribute('aria-label') || ''
+	}));
+	check('w8.waypoint.dipilih', focused.testid === 'editor-edge-waypoint-drag-1' && focused.aria.startsWith('Geser waypoint'), `${focused.testid} / ${focused.aria}`);
 	const deleteHandle = page.locator(`[data-testid="editor-edge-waypoint-drag-2"][data-edge-id="${edgeId}"]`).first();
 	await deleteHandle.focus();
 	await deleteHandle.press('Delete');
@@ -185,6 +197,37 @@ try {
 		const background = /<rect[^>]*data-gradiol-export-background="true"[^>]*>/.exec(svgText)?.[0] || '';
 		const fill = /fill="([^"]+)"/.exec(background)?.[1] || '';
 		check('w8.ekspor.svg-latar-opak', Boolean(fill) && fill !== 'transparent' && !fill.startsWith('var('), `fill=${fill || 'kosong'}`);
+	}
+
+	await openExport();
+	await downloadFormat('pdf', 'w8.ekspor.pdf-diunduh');
+	await openExport();
+	await page.locator('[data-testid="editor-export-copy-image"]').click();
+	await page.waitForTimeout(800);
+	const clipboard = await page.evaluate(async () => {
+		try {
+			const items = await navigator.clipboard.read();
+			const pngItem = items.find((item) => item.types.includes('image/png'));
+			if (!pngItem) return { png: false, alpha: -1, width: 0, height: 0 };
+			const blob = await pngItem.getType('image/png');
+			const bitmap = await createImageBitmap(blob);
+			const width = bitmap.width;
+			const height = bitmap.height;
+			const canvas = document.createElement('canvas');
+			canvas.width = width;
+			canvas.height = height;
+			const context2d = canvas.getContext('2d');
+			context2d.drawImage(bitmap, 0, 0);
+			const alpha = context2d.getImageData(0, 0, 1, 1).data[3];
+			bitmap.close?.();
+			return { png: true, alpha, width, height };
+		} catch (error) {
+			return { png: false, alpha: -1, width: 0, height: 0, error: String(error) };
+		}
+	});
+	check('w8.ekspor.clipboard-opak', clipboard.png && clipboard.alpha === 255, `png=${clipboard.png} alpha=${clipboard.alpha} ${clipboard.width}x${clipboard.height} ${clipboard.error || ''}`);
+	if (await page.locator('[data-testid="editor-export-formats"]').isVisible()) {
+		await page.getByRole('button', { name: 'Tutup' }).click();
 	}
 
 	for (const theme of ['dark', 'light']) {

@@ -1128,3 +1128,85 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   5. Buka `/settings` pada 375/768/1024/1440 px di dark dan light; area gulir tetap ada tetapi tidak ada ekor kosong panjang atau gulir horizontal.
 - **Belum teruji pada W8:** pembaca layar NVDA/JAWS/VoiceOver, perangkat sentuh/kapan ketik fisik, skor axe/WCAG otomatis, perbandingan pixel-for-pixel dengan draw.io, dan alur OAuth penuh. Tidak ada klaim setara draw.io atau “sudah cantik” tanpa bukti tersebut.
 - **Langkah berikutnya:** tidak ada; lihat `W8-REPORT.md`. Berhenti tanpa push, PR, review, atau merge.
+---
+
+## W9 - Lanjutan W8: CORS dua port, drag pointer, dan gerbang anti-flap (selesai)
+
+- **File diubah (frontend):** `RUNBOOK.md`, `app/globals.css`, `components/edges/EdgeHandleRenderer.js`, `e2e/auth-cors.mjs` (baru), `e2e/auth-cors-results.json` (baru), `e2e/control-tour.mjs`, `e2e/k2-menu.mjs`, `e2e/k6-hydration.mjs`, `e2e/p10-quality.mjs`, `e2e/p11j-menu-dialogs.mjs`, `e2e/run-all.mjs`, `e2e/w7-edges.mjs`, `e2e/w8-waypoints.mjs`, `e2e/w8-waypoints-results.json`, `test/test-w8-waypoints.mjs`.
+- **File diubah (backend):** `.env.example`, `README.md` - contoh `FRONTEND_URL` mengizinkan `3000` dan `3001`, serta `BACKEND_URL` development `8081`.
+- **Masalah yang ditutup:** backend development `8081` sebelumnya hanya mengizinkan origin `http://localhost:3001`. Dari `http://localhost:3000`, preflight `OPTIONS /api/auth/register` balas 204 tanpa `Access-Control-Allow-Origin`, sehingga browser mengubahnya menjadi `TypeError: Failed to fetch` saat login/register. Backend development direstart dengan `FRONTEND_URL=http://localhost:3000,http://localhost:3001`; kedua origin kini menerima header CORS yang benar. Ini konfigurasi lingkungan, bukan perubahan kode atau skema.
+- **Hasil utama:** drag waypoint dan label sambungan dipindah dari `mousemove`/`mouseup` ke `pointermove`/`pointerup`/`pointercancel` dengan `setPointerCapture`, sehingga target sentuh nyata tidak lagi bergantung pada event mouse. CSS menambah `touch-action: none` pada handle. Bukti browser W8 bertambah: waypoint benar-benar menerima fokus dengan `aria-label` `Geser waypoint ...`, PDF diunduh dengan tanda tangan `%PDF`, dan **Salin gambar** menghasilkan PNG dengan alpha piksel 255. `e2e/auth-cors.mjs` menjadi regression guard baru: login dari `3000` dan `3001` harus sampai `/dashboard` tanpa `Failed to fetch`, dan register dengan email yang sudah ada harus sampai ke backend (422) tanpa `Failed to fetch`; kredensial dibaca dari `.env.e2e.backend` dan tidak pernah dicetak.
+- **Perapian gerbang:** beberapa tur lama mengambil snapshot sebelum kanvas selesai ter-hydrate (jumlah node bertahap 4 lalu 7) atau sebelum label header sempat mount, sehingga gerbang penuh sesekali gagal berganti-ganti tur. `p10-quality`, `k2-menu`, `k6-hydration`, `p11j-menu-dialogs`, `w7-edges`, dan `control-tour` kini menunggu kondisi stabil, bukan tidur tetap. Akar flakiness lain ditemukan: proses `next start` lama pada port `3000` masih memakai manifest sebelum `npm run build` ditimpa, menghasilkan hydration mismatch; kedua server produksi direstart setelah build sebelum gerbang dijalankan.
+- **Gerbang:** `npm run lint` - 0 error, 1 warning lama `postcss.config.mjs`; `npm run build` - sukses, 12 halaman, hanya warning deprecation middleware; `npm run test:unit` - 94 assertion, 0 gagal, termasuk `test-w8-waypoints.mjs` 39/0 dan `test-w8-shapes.mjs` 14/0; `node e2e/w8-waypoints.mjs` - 39/0; `node e2e/auth-cors.mjs` - 4/0; `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` - exit 0, seluruh tur 0 gagal (`auth-cors` 4/0, `w8` 39/0, `p11j` 24/0/0, `p11l` 54/0/1 skip, `oauth-smoke` 14/0). Verifikasi browser nyata: login dari `3000` dan `3001` keduanya redirect ke `/dashboard` dengan 0 error console; register dari kedua port menghasilkan 422 validasi (bukan `Failed to fetch`).
+- **Belum teruji pada W9:** NVDA/JAWS/VoiceOver, papan ketik/perangkat sentuh fisik, skor axe/WCAG otomatis, pixel-for-pixel draw.io, alur OAuth penuh sampai konsent penyedia, dan inferensi bahwa semua flakiness hilang pada mesin lain. Perbaikan ini tidak membuktikan "sudah cantik" atau aksesibilitas universal.
+- **Langkah berikutnya:** tidak ada dalam lingkup ini; lihat `W9-REPORT.md`. Berhenti tanpa push, PR, review, atau merge.
+
+---
+
+## W9 - Catatan berhenti rapi hari ini
+
+### Yang selesai
+
+- CORS backend development diperbaiki: `FRONTEND_URL=http://localhost:3000,http://localhost:3001`, sehingga login/register dari kedua port tidak lagi menghasilkan `Failed to fetch`. Contoh `.env.example`, README backend, dan RUNBOOK frontend diselaraskan. Backend dijalankan ulang pada `8081` dengan DB/Redis lokal dan `GRADIOL_SKIP_AUTOMIGRATE=1`.
+- Drag waypoint dan label sambungan memakai pointer events + `setPointerCapture`; `touch-action: none` ditambahkan pada handle.
+- Bukti browser W8 diperluas: fokus/aria waypoint, signature PDF, dan alpha PNG clipboard = 255 (latar opak). `e2e/auth-cors.mjs` ditambahkan sebagai regression guard login/register dua port.
+- Tur yang mengambil snapshot terlalu awal (`p10`, `k2`, `k6`, `p11j`, `w7-edges`, `control-tour`) diubah menunggu kondisi stabil. Penyebab flakiness lain: proses `next start` lama setelah `npm run build`; kedua frontend direstart setelah build.
+- Gerbang terakhir: `npm run lint` 0 error / 1 warning lama, `npm run build` sukses 12 halaman, `npm run test:unit` 94/0, `node e2e/w8-waypoints.mjs` 39/0, `node e2e/auth-cors.mjs` 4/0, `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` exit 0 dengan seluruh tur 0 gagal. Tidak ada commit hari ini; tidak ada push/PR/review/merge.
+
+### Yang tertunda (file sedang diubah, belum di-commit)
+
+- Frontend - sumber perilaku: `app/globals.css`, `components/edges/EdgeHandleRenderer.js`.
+- Frontend - pengujian: `test/test-w8-waypoints.mjs`; `e2e/auth-cors.mjs` (baru), `e2e/control-tour.mjs`, `e2e/k2-menu.mjs`, `e2e/k6-hydration.mjs`, `e2e/p10-quality.mjs`, `e2e/p11j-menu-dialogs.mjs`, `e2e/run-all.mjs`, `e2e/w7-edges.mjs`, `e2e/w8-waypoints.mjs`.
+- Frontend - dokumentasi: `PROGRESS.md`, `RUNBOOK.md`, `W9-REPORT.md` (baru).
+- Frontend - artefak hasil uji yang ikut berubah setiap gerbang: seluruh `e2e/*-results.json` yang terlacak, plus belum terlacak `e2e/auth-cors-results.json`, `e2e/w2-landing-results.json`, `e2e/w3-dashboard-results.json`, `e2e/w4-settings-results.json`, `e2e/w5-consistency-results.json`. Perlu dikurasi/dikecualikan sebelum commit agar working tree tidak noisy.
+- Backend - dokumentasi: `.env.example`, `README.md`.
+
+### Langkah berikutnya
+
+1. Kurasi artefak `e2e/*-results.json`: simpan hanya bukti yang dibutuhkan atau pindahkan ke evidence yang git-ignored, lalu hapus hasil `w2`-`w5` yang tidak terlacak.
+2. Jalankan ulang lint/build/unit/gerbang penuh dari server yang baru direstart, lalu commit perubahan di atas jika masih hijau. Jangan commit kode yang gagal lint atau build.
+3. Baru setelah itu lanjut ke pekerjaan terpisah (belum dimulai hari ini): skor axe/WCAG otomatis, uji papan ketik/perangkat sentuh fisik, font/outline ekspor SVG lintas OS, dan alur OAuth penuh. Tidak ada klaim "sudah cantik" atau setara draw.io tanpa bukti tersebut.
+
+### Perintah menyalakan server dev
+
+```powershell
+# 1. Dependensi lokal backend (Postgres 5432 + Redis 6379)
+cd "D:\Document 14 september\xampp 14 sep\Gradiol Frontend\Graphic-Diagram-Online-Backend"
+docker compose up -d db redis
+
+# 2. Backend development 8081 (kredensial/OAuth disuntikkan skrip, tidak dicetak)
+powershell -NoProfile -ExecutionPolicy Bypass -File D:\gradiol-temp\start-dev-api-both.ps1
+# Skrip menetapkan FRONTEND_URL=http://localhost:3000,http://localhost:3001,
+# BACKEND_URL=http://localhost:8081, GRADIOL_SKIP_AUTOMIGRATE=1.
+
+# 3. Frontend: build dulu, lalu nyalakan KEDUA port dari build yang sama
+cd "D:\Document 14 september\xampp 14 sep\Gradiol Frontend\Graphic-Diagram-Online-Frontend"
+npm run build
+npx next start -p 3000
+npx next start -p 3001
+# Setelah build, restart semua proses next start yang lama agar manifest tidak basi.
+
+# 4. Cek kesehatan lalu gerbang
+Invoke-WebRequest http://localhost:8081/api/health   # harus 200
+$env:E2E_STRICT='1'; $env:E2E_BACKEND='1'; node e2e/run-all.mjs
+```
+
+---
+
+## W9 - Kurasi bukti dan penutup gerbang (lanjutan)
+
+### Yang selesai
+
+- Melanjutkan "Langkah berikutnya" di atas: artefak `e2e/*-results.json` dikecualikan lewat `.gitignore` dan tidak lagi terlacak di git, tetapi tetap dihasilkan lokal sebagai bukti. Empat hasil lama `w2`–`w5` yang tidak terlacak dihapus.
+- Backend development `8081` beserta Postgres/Redis lokal dihidupkan ulang; `GET http://localhost:8081/api/health` → 200. Frontend di-build ulang, lalu `next start` pada port `3000` dan `3001` direstart dari build yang sama; keduanya balas 200 untuk `/login` dan `/editor/demo`. Backend `8080` dan database produksi tidak disentuh.
+- Gerbang diulang setelah kurasi: `npm run lint` → 0 error, 1 warning lama; `npm run build` → sukses 12 halaman; `npm run test:unit` → 94/0; `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` → exit 0, seluruh tur 0 gagal (`auth-cors` 4/0, `w8-waypoints` 39/0, `p11l` 54/0/1 skip, `p11m` 28/0/3 skip, `oauth-smoke` 14/0).
+- Commit dibuat hanya setelah lint, build, unit, dan gerbang penuh hijau. Tidak ada push, PR, review, atau merge.
+
+### Yang tertunda
+
+- Belum teruji: NVDA/JAWS/VoiceOver, papan ketik dan perangkat sentuh fisik, skor axe/WCAG otomatis, font/outline ekspor SVG lintas OS, alur OAuth sampai konsent penyedia, serta klaim estetika atau kesetaraan pixel-for-pixel dengan draw.io.
+
+### Langkah berikutnya
+
+1. Setelah commit W9, lanjut ke pekerjaan terpisah yang belum dimulai: skor axe/WCAG otomatis, uji papan ketik/sentuh fisik, font/outline ekspor SVG lintas OS, dan alur OAuth penuh.
+2. Ulangi gerbang penuh setelah perubahan kode apa pun; hasil `e2e/*-results.json` tetap lokal dan git-ignored.

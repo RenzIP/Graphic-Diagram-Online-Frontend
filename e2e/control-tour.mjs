@@ -22,6 +22,9 @@ page.on('pageerror', (error) => pageErrors.push(String(error)));
 
 try {
 	await page.goto(config.baseUrl, { waitUntil: 'networkidle', timeout: 60000 });
+	// The save-state label mounts with the hydrated header. Under a loaded
+	// runner the fixed sleep can sample before it exists, so wait explicitly.
+	await page.locator('.editor-save-state').waitFor({ state: 'attached', timeout: 15000 }).catch(() => {});
 	await page.waitForTimeout(900);
 
 	const snapshot = await page.evaluate(() => {

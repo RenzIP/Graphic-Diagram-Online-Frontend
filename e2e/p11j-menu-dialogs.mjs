@@ -41,7 +41,18 @@ async function openMenu(group, id) {
 async function ready() {
 	await page.waitForSelector('[data-testid="editor-menu-bar"]', { timeout: 30000 });
 	await page.waitForSelector('[data-gradiol-node-id]', { timeout: 30000 });
-	await page.waitForTimeout(150);
+	// The canvas hydrates progressively: the first painted nodes can be a
+	// subset of the document. Wait for a stable count before taking a snapshot,
+	// otherwise before/after comparisons race hydration after navigation.
+	let previous = -1;
+	let stable = 0;
+	for (let attempt = 0; attempt < 40; attempt += 1) {
+		const count = await page.locator('[data-gradiol-node-id]').count();
+		if (count > 0 && count === previous) stable += 1;
+		else { stable = 0; previous = count; }
+		if (stable >= 3) break;
+		await page.waitForTimeout(100);
+	}
 }
 
 const nodeIds = () => page.evaluate(() => [...document.querySelectorAll('[data-gradiol-node-id]')]

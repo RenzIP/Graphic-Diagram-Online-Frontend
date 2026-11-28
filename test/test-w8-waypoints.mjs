@@ -90,6 +90,7 @@ console.log('W8 components keep stable waypoint and quality hooks');
 	const baseEdgeSource = read('components/edges/BaseEdge.js');
 	const panelSource = read('components/editor/PropertyPanel.js');
 	const settingsCss = read('app/settings.css');
+	const globalsCss = read('app/globals.css');
 	const shots = read('e2e/shots.mjs');
 	const exportSource = read('lib/utils/export.js');
 
@@ -98,6 +99,9 @@ console.log('W8 components keep stable waypoint and quality hooks');
 	assert(rendererSource.includes('data-testid={`editor-edge-waypoint-drag-${index + 1}`}'), 'drag handles have stable test ids');
 	assert(rendererSource.includes('data-testid={`editor-edge-waypoint-add-${index + 1}`}'), 'add handles have stable test ids');
 	assert(rendererSource.includes("gradiol:cancel-interaction"), 'a drag can be cancelled by the app');
+	assert(rendererSource.includes("onPointerDown={(event) => startWaypointDrag"), 'waypoint drag uses pointer events');
+	assert(rendererSource.includes("window.addEventListener('pointercancel'"), 'touch cancellation restores the route');
+	assert(globalsCss.includes('touch-action: none'), 'interactive edge handles disable touch scrolling');
 	assert(rendererSource.includes("event.key === 'Delete' || event.key === 'Backspace'"), 'keyboard deletion is wired');
 	assert(baseEdgeSource.includes('getWaypointInsertion(geometry, point'), 'canvas clicks use the shared insertion helper');
 	assert(baseEdgeSource.includes('data-gradiol-interaction="true"'), 'handles are not swallowed by click-to-add');
@@ -107,6 +111,8 @@ console.log('W8 components keep stable waypoint and quality hooks');
 	assert(shots.includes('fullPage: false'), 'shell screenshots do not capture blank page tails');
 	assert(exportSource.includes('function resolveCloneTheme'), 'standalone exports resolve theme tokens');
 	assert(exportSource.includes('function measureLabelText'), 'export labels are measured with the export font');
+	assert(exportSource.includes('rasterToCanvas(preparedSvg, width, height, settings, settings.background || "#ffffff")'), 'PDF raster uses the resolved opaque background');
+	assert(exportSource.includes('rasterToCanvas(preparedSvg, width, height, settings, settings.background)'), 'clipboard raster uses the resolved background');
 }
 
 console.log(`\nW8 waypoints unit test: ${passed} pass, ${failed} fail`);
