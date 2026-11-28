@@ -1074,3 +1074,21 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   4. Untuk akun lokal, buka **Akun dan keamanan**; dua kolom kata sandi sejajar dengan baris lain. Pada 375px, semua kolom menjadi satu kolom.
 - **Belum teruji pada W7a:** pembaca layar NVDA/JAWS/VoiceOver, perangkat sentuh/kapan ketik fisik, dan skor axe/WCAG otomatis. Tidak ada klaim visual "sudah cantik".
 - **Langkah berikutnya:** W7b - buat rute garis ortogonal bersudut bulat sebagai bawaan baru dan pastikan garis dihitung ulang mengikuti node saat digeser.
+
+---
+
+## W7b - Rute sambungan ortogonal bersudut bulat (selesai)
+
+- **Commit:** W7b (hash dicatat menyusul dalam commit dokumentasi terpisah karena hash tidak dapat ditulis di dalam commit yang sama).
+- **File diubah:** `components/canvas/Canvas.js`, `components/nodes/NodeItem.js`, `lib/utils/constants.js`, `lib/utils/geometry.js`, `test/test-w7-edges.mjs` (baru), `e2e/w7-edges.mjs` (baru), `e2e/w7-edges-results.json` (baru), `PROGRESS.md`.
+- **Tugas:** jadikan sambungan baru sebagai rute ortogonal dengan sudut bulat seperti draw.io, samakan preview dengan hasil akhir, dan pastikan rute dihitung ulang dari geometri node hidup saat node digeser.
+- **Hasil utama:** `getNewEdgeFields()` menjadi satu-satunya sumber tipe, radius, dan penanda untuk edge baru. Jalur pembuatan dari dot koneksi maupun panah cepat kini memakai helper itu; tipe lama, `normalizeEdgeType`, dan data lama tidak berubah. Preview koneksi memakai gaya edge yang disunting bila sedang menyambung ulang, otherwise gaya bawaan baru. `orthogonal-rounded` memakai radius 12 px penuh pada tikungan yang cukup ruang; klamp lama ~1 px sengaja dipertahankan untuk `step`/`orthogonal`/`entity-relation` agar dokumen lama identik. Saat A* menaruh waypoint dekat pegangan, tikungan mengikuti ruang yang ada dan tidak pernah melewati batas segmen; unit test membuktikan radius penuh 12 px bila geometri memungkinkan. Rute selalu dihitung ulang dari posisi node saat render, tanpa menulis waypoint otomatis ke dokumen. Tidak ada dependency, endpoint, skema, atau kredensial baru.
+- **Gerbang:** `npm run lint` → 0 error, 1 warning lama `postcss.config.mjs`; `npm run build` → sukses, 12 halaman; `npm run test:unit` → 91 file lulus, 0 gagal, termasuk `test-w7-edges.mjs` 20/0 dan U5 28/0 yang tetap memakai kontrak lama; `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` → exit 0 dengan `w7-edges` 23/0, `w4-settings` 88/0, dan seluruh tur lama 0 gagal. Bukti browser mencakup drag sambungan nyata, preview ortogonal, dua tikungan `Q`, radius yang terklamp aman, perubahan `d` saat node digeser, nol error console/halaman/HTTP, serta tanpa overflow horizontal 375/768/1024/1440 px pada dark dan light. Backend dev `8081` dan frontend `3000`/`3001` direstart/dibangun ulang sebelum gerbang.
+- **Cara uji manual 3-5 langkah:**
+  1. Buka `/editor/demo`, tambahkan dua bentuk, arahkan ke salah satunya, lalu tarik titik sambungan ke bentuk kedua.
+  2. Garis pratinjau dan hasil akhir harus sama-sama ortogonal dengan tikungan bulat, bukan kurva bezier.
+  3. Geser salah satu node; garis harus langsung mengikuti posisi baru tanpa waypoint tersimpan.
+  4. Ubah routing edge lama ke `Step` atau `Orthogonal`; tampilannya tetap seperti sebelum W7.
+  5. Ulangi pada 375/768/1024/1440 px serta dark/light, lalu jalankan `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs`.
+- **Belum teruji pada W7b:** pembaca layar NVDA/JAWS/VoiceOver, perangkat sentuh/kapan ketik fisik, skor axe/WCAG otomatis, dan perbandingan pixel-for-pixel dengan draw.io. Tidak ada klaim visual "sudah cantik".
+- **Langkah berikutnya:** W7c - rapikan panel shapes dan samakan payload drag, ukuran, serta bentuk hasil drop.

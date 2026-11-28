@@ -26,6 +26,7 @@ import {
 	visualHandle
 } from '../../lib/utils/affordance.js';
 import { buildVisualUpdates } from '../../lib/editor/styleUpdates.js';
+import { getNewEdgeFields } from '../../lib/utils/constants.js';
 
 /** Arrow tip follows the node's visual rotation instead of staying horizontal. */
 function arrowTipPath(direction, point, rotation) {
@@ -80,7 +81,9 @@ function NodeItem({ node, isSelected, containerChildCount = 0 }) {
 		const id = nodeRef.current.id;
 		const source = documentStore.get().nodes.find((candidate) => candidate.id === id) ?? nodeRef.current;
 		const newNode = visualBuildAdjacentNode(source, direction);
-		const edge = visualBuildAdjacentEdge(source, newNode, direction);
+		// The U5 builder keeps its historical contract; W7 decides the routing
+		// style only when a new edge is actually persisted.
+		const edge = { ...visualBuildAdjacentEdge(source, newNode, direction), ...getNewEdgeFields() };
 		documentStore.beginBatch();
 		try {
 			documentStore.addNode(newNode);
@@ -424,9 +427,8 @@ function NodeItem({ node, isSelected, containerChildCount = 0 }) {
 							target: node.id,
 							sourceHandle,
 							targetHandle,
-							// Default bezier looks cleaner between diagram shapes
-							type: 'default',
-							markerEnd: 'arrow'
+							// W7: new connections follow the shared orthogonal-rounded default.
+							...getNewEdgeFields()
 						});
 					}
 					canvasStore.endConnection();

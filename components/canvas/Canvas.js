@@ -9,10 +9,10 @@ import { pageStore } from '../../lib/stores/page.js';
 import { preferencesStore } from '../../lib/stores/preferences.js';
 import { presenceVisibility } from '../../lib/web/settingsEffects.js';
 import { getPageScopedState } from '../../lib/utils/pages.js';
-import { getBestHandle, getBorderPoint, getHandlePoint, getNearestHandle, getNodeCenter, getShapeConnectionPoint, getSmoothPath } from '../../lib/utils/geometry.js';
+import { getBestHandle, getBorderPoint, getEffectiveEdgeCornerRadius, getHandlePoint, getNearestHandle, getNodeCenter, getOrthogonalPath, getShapeConnectionPoint, getSmoothPath } from '../../lib/utils/geometry.js';
 import { collaborationStore } from '../../lib/stores/collaboration.js';
 import { createNodeFromShape, getDefaultNodeSize } from '../../lib/utils/nodes.js';
-import { MAX_ZOOM, MIN_ZOOM } from '../../lib/utils/constants.js';
+import { DEFAULT_EDGE_TYPE, MAX_ZOOM, MIN_ZOOM } from '../../lib/utils/constants.js';
 import { getDiagramThemeDefaults } from '../../lib/utils/nodeStyle.js';
 import { applyDefaultNodeStyle } from '../../lib/editor/stylePresets.js';
 import { getUIPreference } from '../../lib/editor/uiPreferences.js';
@@ -21,6 +21,16 @@ import { snapPoint } from '../../lib/utils/snap.js';
 import { createFrameScheduler } from '../../lib/utils/raf.js';
 import ShapeNode from '../nodes/ShapeNode.js';
 import Grid from './Grid';
+
+// The connection preview follows the style the finished edge will actually
+// have: the new W7 default, or the existing type when re-attaching an end.
+function getConnectionPreviewPath(start, end, sourceHandle, targetHandle, edge) {
+	const type = edge?.type || DEFAULT_EDGE_TYPE;
+	if (type === 'default' || type === 'bezier') return getSmoothPath(start, end, sourceHandle, targetHandle);
+	if (type === 'straight' || type === 'straight-avoid') return `M ${start.x} ${start.y} L ${end.x} ${end.y}`;
+	const radius = getEffectiveEdgeCornerRadius(edge, type);
+	return getOrthogonalPath(start, end, sourceHandle, targetHandle, [], { index: 0, total: 1 }, radius, type === 'orthogonal-rounded');
+}
 
 export default function Canvas({ children, onSvgRef }) {
 	const svgRef = useRef(null);
@@ -308,6 +318,7 @@ export default function Canvas({ children, onSvgRef }) {
 		: conn?.mousePos;
 	const previewTargetHandle = candidateNode && conn?.mousePos ? getNearestHandle(candidateNode, conn.mousePos) : 'top';
 	const previewSourceHandle = conn?.sourceHandle || 'bottom';
+	const previewEdge = conn?.modifyingEdgeId ? document.edges.find((edge) => edge.id === conn.modifyingEdgeId) : null;
 	const boxX = Math.min(selectionBox.start.x, selectionBox.current.x);
 	const boxY = Math.min(selectionBox.start.y, selectionBox.current.y);
 	const boxW = Math.abs(selectionBox.current.x - selectionBox.start.x);
@@ -332,7 +343,7 @@ export default function Canvas({ children, onSvgRef }) {
 					{children}
 					{conn && startPos && previewTarget ? (
 						<path
-							d={getSmoothPath(startPos, previewTarget, previewSourceHandle, previewTargetHandle)}
+							d={getConnectionPreviewPath(startPos, previewTarget, previewSourceHandle, previewTargetHandle, previewEdge)}
 							className="editor-connection-preview pointer-events-none stroke-[var(--accent)]"
 							strokeDasharray="6 4"
 							data-gradiol-ui="true"

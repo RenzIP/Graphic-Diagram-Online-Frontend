@@ -1,0 +1,122 @@
+{
+  "total": 23,
+  "passed": 23,
+  "failed": 0,
+  "checks": [
+    {
+      "id": "w7.halaman.editor-muat",
+      "status": "pass",
+      "detail": "demo editor terbuka"
+    },
+    {
+      "id": "w7.node.dua-bentuk-baru",
+      "status": "pass",
+      "detail": "e75fa558-c79c-411f-8631-e997a12b55ed -> 9879f867-47a1-41fa-a6bb-012dcb3f7f39"
+    },
+    {
+      "id": "w7.node.posisi-berbeda",
+      "status": "pass",
+      "detail": "{\"x\":396,\"y\":356.875} / {\"x\":640,\"y\":399}"
+    },
+    {
+      "id": "w7.preview.ortogonal",
+      "status": "pass",
+      "detail": "M 456 356.875 L 456 362.34375 Q 456 367.8125 461.46875 367.8125 L 688 367.8125 Q 700 367.8125 700 379.8125 L 700 426.75"
+    },
+    {
+      "id": "w7.edge.sambungan-baru",
+      "status": "pass",
+      "detail": "edges 6 -> 7"
+    },
+    {
+      "id": "w7.edge.tanpa-bezier",
+      "status": "pass",
+      "detail": "M 456 356.875 L 456 352.15625 Q 456 347.4375 460.71875 347.4375 L 688 347.4375 Q 700 347.4375 700 359.4375 L 700 386"
+    },
+    {
+      "id": "w7.edge.sudut-membulat",
+      "status": "pass",
+      "detail": "M 456 356.875 L 456 352.15625 Q 456 347.4375 460.71875 347.4375 L 688 347.4375 Q 700 347.4375 700 359.4375 L 700 386"
+    },
+    {
+      "id": "w7.edge.radius-membulat",
+      "status": "pass",
+      "detail": "radius=4.71875px"
+    },
+    {
+      "id": "w7.edge.mengikuti-node-saat-digeser",
+      "status": "pass",
+      "detail": "M 456 356.875 L 456 352.15625 Q 456 347.4375 460.71875 347.4 -> M 456 356.875 L 456 421.9375 Q 456 433.9375 468 433.9375 L 8"
+    },
+    {
+      "id": "w7.node.berpindah",
+      "status": "pass",
+      "detail": "{\"x\":640,\"y\":399} -> {\"x\":800,\"y\":572}"
+    },
+    {
+      "id": "w7.edge.sudut-tetap-bulat-saat-digeser",
+      "status": "pass",
+      "detail": "M 456 356.875 L 456 421.9375 Q 456 433.9375 468 433.9375 L 848 433.9375 Q 860 433.9375 860 445.9375 L 860 559"
+    },
+    {
+      "id": "w7.tema.light",
+      "status": "pass",
+      "detail": "data-theme=light"
+    },
+    {
+      "id": "w7.tanpa-overflow.light.375",
+      "status": "pass",
+      "detail": "overflow=0px"
+    },
+    {
+      "id": "w7.tanpa-overflow.light.768",
+      "status": "pass",
+      "detail": "overflow=0px"
+    },
+    {
+      "id": "w7.tanpa-overflow.light.1024",
+      "status": "pass",
+      "detail": "overflow=0px"
+    },
+    {
+      "id": "w7.tanpa-overflow.light.1440",
+      "status": "pass",
+      "detail": "overflow=0px"
+    },
+    {
+      "id": "w7.tema.dark",
+      "status": "pass",
+      "detail": "data-theme=tidak ada"
+    },
+    {
+      "id": "w7.tanpa-overflow.dark.375",
+      "status": "pass",
+      "detail": "overflow=0px"
+    },
+    {
+      "id": "w7.tanpa-overflow.dark.768",
+      "status": "pass",
+      "detail": "overflow=0px"
+    },
+    {
+      "id": "w7.tanpa-overflow.dark.1024",
+      "status": "pass",
+      "detail": "overflow=0px"
+    },
+    {
+      "id": "w7.tanpa-overflow.dark.1440",
+      "status": "pass",
+      "detail": "overflow=0px"
+    },
+    {
+      "id": "w7.konsol.nol-error",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "id": "w7.halaman.nol-error",
+      "status": "pass",
+      "detail": ""
+    }
+  ]
+}
