@@ -5,7 +5,9 @@ import { useStore } from '../../hooks/useStore.js';
 import { canvasStore, setLastPointer } from '../../lib/stores/canvas.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { selectionStore } from '../../lib/stores/selection.js';
+import { pageStore } from '../../lib/stores/page.js';
 import { preferencesStore } from '../../lib/stores/preferences.js';
+import { getPageScopedState } from '../../lib/utils/pages.js';
 import { getBestHandle, getBorderPoint, getHandlePoint, getNearestHandle, getNodeCenter, getShapeConnectionPoint, getSmoothPath } from '../../lib/utils/geometry.js';
 import { collaborationStore } from '../../lib/stores/collaboration.js';
 import { createNodeFromShape, getDefaultNodeSize } from '../../lib/utils/nodes.js';
@@ -159,7 +161,7 @@ export default function Canvas({ children, onSvgRef }) {
 				if (w < 2 && h < 2) {
 					if (!additive) selectionStore.clear();
 				} else {
-					const currentDocument = documentStore.get();
+					const currentDocument = getPageScopedState(documentStore.get(), pageStore.get());
 					const nodeIds = nodesInRectangle(currentDocument.nodes, rect);
 					const edgeIds = edgesInRectangle(currentDocument.edges, currentDocument.nodes, rect);
 					if (additive) {

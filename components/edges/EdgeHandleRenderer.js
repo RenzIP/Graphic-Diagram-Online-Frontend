@@ -5,6 +5,8 @@ import { useStore } from '../../hooks/useStore.js';
 import { canvasStore } from '../../lib/stores/canvas.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { selectionStore } from '../../lib/stores/selection.js';
+import { pageStore } from '../../lib/stores/page.js';
+import { getPageScopedState } from '../../lib/utils/pages.js';
 import { getEdgeLabelLayout } from '../../lib/utils/edgeLabelLayout.js';
 import { getEdgeBundleIndex, getEdgeGeometry, getPolylineRatioAtPoint } from '../../lib/utils/geometry.js';
 
@@ -119,9 +121,11 @@ function resetRoute(event, edgeId) {
 
 export default function EdgeHandleRenderer() {
 	const canvas = useStore(canvasStore);
-	const document = useStore(documentStore);
+	const storedDocument = useStore(documentStore);
 	const selection = useStore(selectionStore);
+	const activePage = useStore(pageStore);
 	const scale = 1 / (canvas.k || 1);
+	const document = useMemo(() => getPageScopedState(storedDocument, activePage), [storedDocument, activePage]);
 	const allEdges = document.edges;
 	const allNodes = document.nodes;
 	// Same collision pass as EdgeRenderer: the "Geser"/"Reset rute" handles sit

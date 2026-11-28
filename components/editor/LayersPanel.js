@@ -3,15 +3,18 @@
 import { useStore } from '../../hooks/useStore.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { selectionStore } from '../../lib/stores/selection.js';
+import { pageStore } from '../../lib/stores/page.js';
+import { getPageScopedState } from '../../lib/utils/pages.js';
 import { hideSelected, lockSelected, moveSelected, stepSelected } from '../../lib/editor/editorActions.js';
 import { getNodeGroupId, isNodeHidden } from '../../lib/utils/nodeStyle.js';
 
 export default function LayersPanel({ visible, onClose }) {
 	const doc = useStore(documentStore);
 	const selection = useStore(selectionStore);
+	const activePage = useStore(pageStore);
 	if (!visible) return null;
 
-	const rows = [...doc.nodes].reverse();
+	const rows = [...getPageScopedState(doc, activePage).nodes].reverse();
 
 	function withNode(id, action) {
 		selectionStore.selectNode(id);

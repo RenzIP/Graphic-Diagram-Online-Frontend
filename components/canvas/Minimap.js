@@ -4,13 +4,17 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../hooks/useStore.js';
 import { canvasStore } from '../../lib/stores/canvas.js';
 import { documentStore } from '../../lib/stores/document.js';
+import { pageStore } from '../../lib/stores/page.js';
+import { getPageScopedState } from '../../lib/utils/pages.js';
 import { getEdgeGeometry } from '../../lib/utils/geometry.js';
 import { getVisibleNodes } from '../../lib/utils/containers.js';
 import { svgPointFromClient, translateToCenter, visibleDocumentRect } from '../../lib/utils/minimap.js';
 
 export default function Minimap() {
 	const canvas = useStore(canvasStore);
-	const documentState = useStore(documentStore);
+	const storedDocument = useStore(documentStore);
+	const activePage = useStore(pageStore);
+	const documentState = useMemo(() => getPageScopedState(storedDocument, activePage), [storedDocument, activePage]);
 	const visibleNodes = useMemo(() => getVisibleNodes(documentState), [documentState]);
 	const svgRef = useRef(null);
 	const dragRef = useRef(null);

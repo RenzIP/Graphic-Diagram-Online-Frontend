@@ -86,7 +86,13 @@ export default function DslEditor({ diagramType = 'flowchart', title = 'Untitled
 			// state, pushes history, and broadcasts replace_document.
 			// Keep the canvas store shape exactly { nodes, edges }; metadata
 			// travels through the editor state instead of the DSL document body.
-			documentStore.replaceDocument({ nodes: merged.nodes, edges: merged.edges });
+			// B6: pages are opaque to the DSL, so carry them over unchanged;
+			// nodes introduced by the DSL land on the currently active page.
+			documentStore.replaceDocument({
+				nodes: merged.nodes,
+				edges: merged.edges,
+				...(currentState.pages ? { pages: currentState.pages } : {})
+			});
 			// Legacy DSL without a header keeps the current metadata; it must
 			// not silently reset an old diagram to flowchart/Untitled.
 			const nextType = hasHeader ? merged.diagramType : diagramType;

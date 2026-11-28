@@ -20,6 +20,8 @@ import { documentStore } from '../../lib/stores/document.js';
 import { historyStore } from '../../lib/stores/history.js';
 import { preferencesStore } from '../../lib/stores/preferences.js';
 import { selectionStore } from '../../lib/stores/selection.js';
+import { pageStore } from '../../lib/stores/page.js';
+import { getPageScopedState } from '../../lib/utils/pages.js';
 import {
 	alignSelected,
 	applyAutoLayout,
@@ -233,7 +235,9 @@ export default function Toolbar({
 	}
 
 	function handleExport(format) {
-		const full = documentStore.get();
+		// B6: exports mirror the visible canvas — the active page only. Legacy
+		// documents are returned untouched by getPageScopedState.
+		const full = getPageScopedState(documentStore.get(), pageStore.get());
 		const subset = exportSelectionOnly ? selectionExportState(full, selection) : null;
 		const state = subset ? subset.state : full;
 		const filter = subset ? subset.selection : null;
@@ -253,7 +257,7 @@ export default function Toolbar({
 
 	async function handleCopyImage() {
 		if (!svgRef) return;
-		const full = documentStore.get();
+		const full = getPageScopedState(documentStore.get(), pageStore.get());
 		const subset = exportSelectionOnly ? selectionExportState(full, selection) : null;
 		const ok = await copyImageToClipboard(
 			svgRef,

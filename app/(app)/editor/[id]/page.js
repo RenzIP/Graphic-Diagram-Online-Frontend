@@ -11,6 +11,7 @@ import EdgeRenderer from '../../../../components/edges/EdgeRenderer.js';
 import DslEditor from '../../../../components/editor/DslEditor.js';
 import FloatingToolbar from '../../../../components/editor/FloatingToolbar.js';
 import LayersPanel from '../../../../components/editor/LayersPanel.js';
+import PageTabs from '../../../../components/editor/PageTabs.js';
 import PropertyPanel from '../../../../components/editor/PropertyPanel.js';
 import EditorSidebar from '../../../../components/editor/Sidebar.js';
 import StatusBar from '../../../../components/editor/StatusBar.js';
@@ -20,6 +21,7 @@ import VersionHistory from '../../../../components/editor/VersionHistory.js';
 import { DIAGRAM_TEMPLATES } from '../../../../lib/utils/templates.js';
 import { canvasStore } from '../../../../lib/stores/canvas.js';
 import { documentStore } from '../../../../lib/stores/document.js';
+import { pageStore } from '../../../../lib/stores/page.js';
 import { getPreferences } from '../../../../lib/stores/preferences.js';
 import { selectionStore } from '../../../../lib/stores/selection.js';
 import { wsClient } from '../../../../lib/ws/client.js';
@@ -195,6 +197,7 @@ function EditorPageContent() {
 		setLoading(true);
 		setLoadError(null);
 		setLoadRetryable(false);
+		pageStore.reset();
 
 		const initLocalDocument = () => {
 			const localKey = `diagram-${id}`;
@@ -478,6 +481,7 @@ function EditorPageContent() {
 			<div className="editor-main relative flex flex-1 overflow-hidden">
 				{(uiPrefs.shapePanel || mobileDrawer === 'shape') ? <EditorSidebar diagramType={diagramType} onKeyDown={handlePanelArrowKeys} /> : null}
 				<main className="editor-canvas-main relative flex flex-1 flex-col">
+					<PageTabs />
 					<div className="editor-canvas-area relative flex-1">
 						<Canvas onSvgRef={setSvgRef}>
 							<EdgeRenderer />

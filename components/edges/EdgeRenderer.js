@@ -3,11 +3,15 @@
 import { useMemo } from 'react';
 import { useStore } from '../../hooks/useStore.js';
 import { documentStore } from '../../lib/stores/document.js';
+import { pageStore } from '../../lib/stores/page.js';
+import { getPageScopedState } from '../../lib/utils/pages.js';
 import { getEdgeLabelLayout } from '../../lib/utils/edgeLabelLayout.js';
 import BaseEdge from './BaseEdge';
 
 export default function EdgeRenderer() {
-	const document = useStore(documentStore);
+	const storedDocument = useStore(documentStore);
+	const activePage = useStore(pageStore);
+	const document = useMemo(() => getPageScopedState(storedDocument, activePage), [storedDocument, activePage]);
 
 	// One layout pass is shared with EdgeHandleRenderer so the visible label and
 	// its drag handle always agree, including after collision avoidance shifted

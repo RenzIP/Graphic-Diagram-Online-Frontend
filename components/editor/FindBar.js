@@ -4,15 +4,21 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../hooks/useStore.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { selectionStore } from '../../lib/stores/selection.js';
+import { pageStore } from '../../lib/stores/page.js';
+import { getPageScopedState } from '../../lib/utils/pages.js';
 import { nextArrowIndex } from '../../lib/editor/keyboardNav.js';
 import { searchObjects } from '../../lib/editor/search.js';
 
 export default function FindBar({ open = false, onClose }) {
 	const doc = useStore(documentStore);
+	const activePage = useStore(pageStore);
 	const [query, setQuery] = useState('');
 	const [active, setActive] = useState(0);
 	const inputRef = useRef(null);
-	const matches = useMemo(() => searchObjects(doc, query), [doc, query]);
+	const matches = useMemo(
+		() => searchObjects(getPageScopedState(doc, activePage), query),
+		[doc, activePage, query]
+	);
 
 	useEffect(() => {
 		if (!open) return undefined;

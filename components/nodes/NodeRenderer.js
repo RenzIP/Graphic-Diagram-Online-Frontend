@@ -4,6 +4,8 @@ import { useMemo } from 'react';
 import { useStore } from '../../hooks/useStore.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { selectionStore } from '../../lib/stores/selection.js';
+import { pageStore } from '../../lib/stores/page.js';
+import { getPageScopedState } from '../../lib/utils/pages.js';
 import { getContainerChildIds, getVisibleNodes } from '../../lib/utils/containers.js';
 import NodeItem from './NodeItem.js';
 import ShapeNode from './ShapeNode';
@@ -11,12 +13,14 @@ import ShapeNode from './ShapeNode';
 export default function NodeRenderer() {
 	const document = useStore(documentStore);
 	const selection = useStore(selectionStore);
-	const nodes = useMemo(() => getVisibleNodes(document), [document]);
+	const activePage = useStore(pageStore);
+	const scoped = useMemo(() => getPageScopedState(document, activePage), [document, activePage]);
+	const nodes = useMemo(() => getVisibleNodes(scoped), [scoped]);
 	const childCounts = useMemo(() => {
 		const counts = new Map();
-		for (const node of nodes) counts.set(node.id, getContainerChildIds(document.nodes, node.id).length);
+		for (const node of nodes) counts.set(node.id, getContainerChildIds(scoped.nodes, node.id).length);
 		return counts;
-	}, [document.nodes, nodes]);
+	}, [scoped, nodes]);
 	return (
 		<>
 			{nodes.map((node) => (

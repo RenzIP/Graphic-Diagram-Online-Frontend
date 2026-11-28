@@ -2315,6 +2315,52 @@
 	background: var(--border);
 }
 
+.editor-page-tabs {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+	min-height: 2.25rem;
+	overflow-x: auto;
+	border-bottom: 1px solid var(--border);
+	padding: 0.25rem 0.5rem;
+	background: var(--surface);
+}
+
+.editor-page-tab {
+	display: inline-flex;
+	min-width: 5rem;
+	align-items: center;
+	justify-content: center;
+	border: 1px solid transparent;
+	border-radius: 6px;
+	padding: 0.25rem 0.6rem;
+	color: var(--text-muted);
+	font-size: 0.75rem;
+	white-space: nowrap;
+}
+
+.editor-page-tab.is-active {
+	border-color: var(--accent);
+	background: var(--surface-hover);
+	color: var(--text);
+}
+
+.editor-page-name-input {
+	width: 6rem;
+	border: 1px solid var(--border-strong);
+	border-radius: 4px;
+	background: var(--canvas);
+	padding: 0.1rem 0.3rem;
+	font-size: 0.75rem;
+}
+
+.editor-page-actions {
+	display: flex;
+	align-items: center;
+	gap: 0.15rem;
+	margin-left: auto;
+}
+
 .editor-layers-panel {
 	position: absolute;
 	top: 0.75rem;

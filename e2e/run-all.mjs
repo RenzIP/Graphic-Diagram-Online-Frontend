@@ -30,4 +30,5 @@ if (process.env.E2E_BACKEND === '1') {
 	run(process.execPath, ['e2e/b3-conflict.mjs']);
 	run(process.execPath, ['e2e/b4-diagram-type.mjs']);
 	run(process.execPath, ['e2e/b5-collaboration.mjs']);
+	run(process.execPath, ['e2e/b6-pages.mjs']);
 }
