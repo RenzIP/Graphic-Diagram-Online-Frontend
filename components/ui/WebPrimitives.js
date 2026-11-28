@@ -27,16 +27,17 @@ export function FeatureCard({ icon, title, description, featured = false, childr
 	);
 }
 
-export function TemplateCard({ name, description, thumbnail, href, onSelect, meta, ...props }) {
+export function TemplateCard({ name, description, thumbnail, href, onSelect, meta, namePrefix, ...props }) {
 	const body = (
 		<>
+			{namePrefix ? <span className="sr-only">{namePrefix}</span> : null}
 			<span className="web-template-preview" aria-hidden="true">
 				{typeof thumbnail === 'string' ? <span dangerouslySetInnerHTML={{ __html: thumbnail }} /> : thumbnail}
 			</span>
 			<span className="web-template-copy">
 				<span className="web-card-title">{name}</span>
-				{meta ? <span className="web-template-meta">{meta}</span> : null}
-				{description ? <span className="web-card-description">{description}</span> : null}
+				{meta ? <span className="web-template-meta">{` ${meta}`}</span> : null}
+				{description ? <span className="web-card-description">{` ${description}`}</span> : null}
 			</span>
 		</>
 	);

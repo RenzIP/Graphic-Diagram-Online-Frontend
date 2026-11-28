@@ -1204,9 +1204,29 @@ $env:E2E_STRICT='1'; $env:E2E_BACKEND='1'; node e2e/run-all.mjs
 
 ### Yang tertunda
 
-- Belum teruji: NVDA/JAWS/VoiceOver, papan ketik dan perangkat sentuh fisik, skor axe/WCAG otomatis, font/outline ekspor SVG lintas OS, alur OAuth sampai konsent penyedia, serta klaim estetika atau kesetaraan pixel-for-pixel dengan draw.io.
+- Belum teruji: NVDA/JAWS/VoiceOver, papan ketik dan perangkat sentuh fisik, skor axe/WCAG otomatis (ditutup di W10 di bawah), font/outline ekspor SVG lintas OS, alur OAuth sampai konsent penyedia, serta klaim estetika atau kesetaraan pixel-for-pixel dengan draw.io.
 
 ### Langkah berikutnya
 
-1. Setelah commit W9, lanjut ke pekerjaan terpisah yang belum dimulai: skor axe/WCAG otomatis, uji papan ketik/sentuh fisik, font/outline ekspor SVG lintas OS, dan alur OAuth penuh.
+1. Setelah commit W9, lanjut ke pekerjaan terpisah yang belum dimulai: skor axe/WCAG otomatis (selesai di W10), uji papan ketik/sentuh fisik, font/outline ekspor SVG lintas OS, dan alur OAuth penuh.
 2. Ulangi gerbang penuh setelah perubahan kode apa pun; hasil `e2e/*-results.json` tetap lokal dan git-ignored.
+
+---
+
+## W10 - Audit WCAG otomatis dengan axe-core (selesai)
+
+### Yang selesai
+
+- Menambah devDependency eksak `@axe-core/playwright@4.14.1` dan `axe-core@4.14.1` (MPL-2.0; `playwright-core` 1.65.1 sudah ada). Tidak ada dependency runtime aplikasi baru; keduanya hanya dipakai skrip di `e2e/`.
+- `e2e/w10-axe.mjs` memindai delapan kombinasi: `/` 375 light dan 1440 dark, `/login` 1280 light, `/register` 1280 dark, `/settings` 375 light dan 1440 dark, `/editor/demo` 1440 light dan 375 dark. Tag yang diuji: `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`. Pelanggaran `serious`/`critical` menggagalkan gerbang; konsol/page error dan overflow horizontal > 1 px juga menggagalkan. Artefak `e2e/w10-axe-results.json` git-ignored seperti artefak lain.
+- Axe menemukan pelanggaran nyata, semuanya diperbaiki di akar masalah tanpa menonaktifkan aturan: nama aksesibel pada kartu template, logo auth, judul dokumen, pemicu DSL, dan tombol reset latar kini memuat teks terlihat; `role="tablist"` hanya berisi tab (tombol aksi dipindah ke luar); `aria-label` pada `<label>` sidebar dihapus; tautan "Masuk" pada teks pengaturan diberi underline; header editor pada 375px membungkus bilah menu ke baris sendiri sehingga tidak lagi menimpa tombol aksen "Simpan". `e2e/w2-landing.mjs` diselaraskan untuk membaca nama aksesibel dari konten, bukan atribut `aria-label` yang sudah dihapus.
+- Hasil audit terakhir: **32 pass, 0 fail**; tidak ada pelanggaran `serious`/`critical`, 0 error konsol, 0 overflow horizontal pada delapan kombinasi. Item `incomplete` tetap dicatat sebagai perlu peninjauan manusia.
+
+### Yang tertunda
+
+- `incomplete` axe (mis. kontras yang bergantung gambar/animasi) belum ditinjau manual. NVDA/JAWS/VoiceOver, papan ketik/perangkat sentuh fisik, font/outline ekspor SVG lintas OS, alur OAuth penuh, dan klaim estetika atau pixel-for-pixel draw.io masih belum teruji.
+
+### Langkah berikutnya
+
+1. Tinjau item `incomplete` secara manual bila diperlukan, lalu lanjut ke uji papan ketik/sentuh fisik atau font/outline SVG lintas OS bila prasyarat perangkat/akun tersedia.
+2. Gerbang penuh diulang setelah perubahan ini; lihat `W10-REPORT.md`. Tetap tanpa push, PR, review, atau merge.

@@ -52,7 +52,7 @@ export default function CanvasSection({ doc, canPick, preferenceValue, themeDefa
 			<div className="editor-property-group">
 				<SectionTitle>Tampilan kanvas</SectionTitle>
 				<ColorField label="Warna latar kanvas" value={storedBackground} displayValue={displayBackground} mixed={false} onChange={(value) => { if (value === '' || normalizeColor(value)) preferencesStore.save({ canvasBackground: value }); }} canPick={canPick} />
-				<button className="editor-secondary-action mt-2" disabled={!storedBackground} onClick={() => preferencesStore.save({ canvasBackground: '' })} aria-label="Kembalikan warna latar ke bawaan tema" data-testid="editor-canvas-background-reset">Kembalikan ke bawaan</button>
+				<button className="editor-secondary-action mt-2" disabled={!storedBackground} onClick={() => preferencesStore.save({ canvasBackground: '' })} data-testid="editor-canvas-background-reset">Kembalikan ke bawaan</button>
 				<SharedSelect label="Tema diagram" value={themeDefaults} options={DIAGRAM_THEMES} onChange={(value) => preferencesStore.save({ diagramTheme: value })} />
 				<p className="editor-mini-label">Tema hanya mengatur nilai default render; warna yang disetel manual tidak ditimpa.</p>
 			</div>

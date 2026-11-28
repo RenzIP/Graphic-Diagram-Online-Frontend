@@ -553,7 +553,7 @@ function EditorPageContent() {
 						<VersionHistory visible={showVersionHistory} onClose={() => setShowVersionHistory(false)} />
 						{!uiPrefs.dslPanel ? (
 							<div className="editor-dsl-dock absolute right-0 bottom-0 left-0 z-20">
-								<button className="editor-dsl-trigger" onClick={() => toggleUI('dslPanel')} aria-label="Buka Editor DSL">
+								<button className="editor-dsl-trigger" onClick={() => toggleUI('dslPanel')}>
 									<span className="editor-dsl-trigger-mark">DSL</span>
 									<span className="editor-dsl-trigger-label">Editor DSL</span>
 									<span className="editor-dsl-trigger-action">Buka</span>

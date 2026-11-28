@@ -249,7 +249,7 @@ export default function LandingPage() {
 									thumbnail={item.thumbnail}
 									href={item.href}
 									data-testid={`template-${item.key}`}
-									aria-label={`${copy.template.buka}: ${item.label}`}
+									namePrefix={`${copy.template.buka}: `}
 								/>
 							))}
 						</div>

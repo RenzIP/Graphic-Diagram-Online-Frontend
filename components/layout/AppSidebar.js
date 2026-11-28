@@ -74,7 +74,7 @@ export default function AppSidebar() {
 	return (
 		<>
 			<input id="app-sidebar-toggle" type="checkbox" className="app-sidebar-toggle" aria-label="Buka navigasi" />
-			<label className="app-sidebar-handle" htmlFor="app-sidebar-toggle" aria-label="Buka navigasi">
+			<label className="app-sidebar-handle" htmlFor="app-sidebar-toggle">
 				<svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
 					<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M4 7h16M4 12h16M4 17h16" />
 				</svg>
@@ -89,7 +89,7 @@ export default function AppSidebar() {
 							<BrandLogo hideMark className="gap-0" subtitle={WEB_COPY.auth.subtitle} subtitleClassName="app-brand-subtitle" nameClassName="app-brand-name" />
 						</div>
 					</a>
-					<label className="app-sidebar-close" htmlFor="app-sidebar-toggle" aria-label="Tutup navigasi">
+					<label className="app-sidebar-close" htmlFor="app-sidebar-toggle">
 						<svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
 							<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M6 18L18 6M6 6l12 12" />
 						</svg>

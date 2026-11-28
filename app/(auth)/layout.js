@@ -11,7 +11,8 @@ export default function AuthLayout({ children }) {
 
 			<div className="auth-card relative z-10 w-full max-w-[400px]">
 				<div className="mb-8 flex justify-center">
-					<a href="/" aria-label="GraDiOl - beranda">
+					<a href="/">
+						<span className="sr-only">Beranda: </span>
 						<BrandLogo subtitle={WEB_COPY.auth.subtitle} />
 					</a>
 				</div>

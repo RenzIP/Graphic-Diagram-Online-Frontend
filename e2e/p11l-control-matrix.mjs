@@ -744,7 +744,7 @@ try {
 		check('p11l.inspector.canvas-diagram-theme', diagramTheme === 'blueprint' && reloadedTheme === 'blueprint',
 			`diagramTheme=${diagramTheme} -> reload ${reloadedTheme}`);
 		await clearSelection();
-		const resetBackground = page.getByLabel('Kembalikan warna latar ke bawaan tema');
+		const resetBackground = page.getByTestId('editor-canvas-background-reset');
 		if (await resetBackground.isEnabled()) await resetBackground.click();
 		await page.getByLabel('Tema diagram').selectOption('quiet');
 	});

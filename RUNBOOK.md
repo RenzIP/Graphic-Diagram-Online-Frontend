@@ -37,6 +37,8 @@ node e2e/run-all.mjs
 
 `E2E_BACKEND=1` menjalankan tur nyata terhadap backend development `8081` + Postgres/Redis lokal. Tanpa itu, skrip terkait skip bersih. Artefak tetap ditulis ke `e2e/*-results.json`, tetapi berkasnya git-ignored dan tidak terlacak agar `git status` tidak noisy setelah setiap gerbang.
 
+`e2e/w10-axe.mjs` ikut berjalan lewat pola `w\d+-` pada runner yang sama. Skrip ini memakai devDependency `@axe-core/playwright` + `axe-core` dan memindai delapan kombinasi halaman/tema/lebar; pelanggaran `serious`/`critical`, error konsol, dan overflow horizontal menggagalkan tur. Item `incomplete` axe sengaja tidak dianggap lulus otomatis; rinciannya ada di `W10-REPORT.md`.
+
 Tangkapan layar untuk penilaian visual (landing, dashboard tamu/kosong/berisi, dan pengaturan pada 375/768/1440px, dark/light):
 
 ```

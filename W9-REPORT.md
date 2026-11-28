@@ -46,7 +46,7 @@ Hasil akhir:
 
 ## 4. Batas jujur
 
-Tidak diuji: NVDA/JAWS/VoiceOver, papan ketik dan perangkat sentuh fisik, skor axe/WCAG otomatis, perbandingan pixel-for-pixel dengan draw.io, alur OAuth penuh sampai akun penyedia, dan perilaku mesin lain. Tidak ada klaim "sudah cantik", "aksesibel universal", atau "setara draw.io" tanpa bukti tersebut.
+Tidak diuji pada W9: NVDA/JAWS/VoiceOver, papan ketik dan perangkat sentuh fisik, skor axe/WCAG otomatis (ditutup di W10 di bawah), perbandingan pixel-for-pixel dengan draw.io, alur OAuth penuh sampai akun penyedia, dan perilaku mesin lain. Tidak ada klaim "sudah cantik", "aksesibel universal", atau "setara draw.io" tanpa bukti tersebut.
 
 ## 5. Kurasi bukti dan gerbang ulang
 
@@ -55,3 +55,7 @@ Artefak `e2e/*-results.json` sekarang git-ignored dan tidak lagi terlacak, tetap
 Backend development `8081` beserta Postgres/Redis lokal dihidupkan ulang dan health check balas 200. Frontend di-build ulang, lalu `next start` pada `3000` dan `3001` direstart dari build yang sama. Backend `8080` dan database produksi tidak disentuh.
 
 Gerbang diulang setelah kurasi dengan hasil: lint 0 error / 1 warning lama, build sukses 12 halaman, unit 94/0, dan `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` exit 0 dengan seluruh tur 0 gagal. Commit hanya dibuat setelah gerbang hijau; tidak ada push, PR, review, atau merge.
+
+## 6. Tindak lanjut W10 - audit WCAG otomatis
+
+Laporan ini ditutup dengan catatan bahwa `e2e/w10-axe.mjs` kini menjalankan axe-core 4.14.1 lewat `@axe-core/playwright` 4.14.1 pada delapan kombinasi halaman/tema/lebar. Hasilnya **32 pass, 0 fail**: tidak ada pelanggaran `serious`/`critical` untuk tag `wcag2a`, `wcag2aa`, `wcag21a`, dan `wcag21aa`. Rincian di `W10-REPORT.md`. Beberapa item masih berstatus `incomplete` (butuh peninjauan manusia), jadi ini bukan klaim "AA universal".

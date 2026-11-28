@@ -542,7 +542,7 @@ export default function Toolbar({
 							{editingTitle ? (
 								<input ref={titleInputRef} type="text" value={titleInput} onChange={(e) => setTitleInput(e.target.value)} onBlur={handleTitleSave} onKeyDown={(e) => { if (e.key === 'Enter') handleTitleSave(); }} className="editor-title-input field-sm min-w-[220px]" aria-label="Nama dokumen" data-testid="editor-header-title" />
 							) : (
-								<button className="editor-title-button" aria-label="Nama dokumen" data-testid="editor-header-title" onClick={() => { setEditingTitle(true); setTitleInput(title); }}>{title}</button>
+								<button className="editor-title-button" aria-label={`Nama dokumen: ${title}`} data-testid="editor-header-title" onClick={() => { setEditingTitle(true); setTitleInput(title); }}>{title}</button>
 							)}
 							<span className="editor-type-chip" data-testid="editor-header-type-chip">{diagramType}</span>
 							{saveLabel ? (

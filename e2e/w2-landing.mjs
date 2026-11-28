@@ -65,7 +65,7 @@ try {
 	const templates = await templateCards.evaluateAll((items) => items.map((item) => ({
 		href: item.getAttribute('href'),
 		svg: !!item.querySelector('svg.diagram-thumbnail'),
-		label: item.getAttribute('aria-label')
+		label: item.getAttribute('aria-label') || item.textContent
 	})));
 	check('w2.template-thumbnail', templates.every((item) => item.svg && item.href?.startsWith('/dashboard?template=') && item.label?.startsWith('Buka template:')), JSON.stringify(templates.map((item) => item.href)));
 

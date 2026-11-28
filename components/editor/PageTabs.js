@@ -32,44 +32,46 @@ export default function PageTabs() {
 	}
 
 	return (
-		<div className="editor-page-tabs" data-gradiol-ui="true" data-testid="editor-page-tabs" role="tablist" aria-label="Halaman diagram">
-			{pages.map((page) => (
-				<button
-					key={page.id}
-					type="button"
-					role="tab"
-					aria-selected={page.id === current}
-					aria-label={`Halaman ${page.name}`}
-					title={page.name}
-					data-testid="editor-page-tab"
-					className={`editor-page-tab ${page.id === current ? 'is-active' : ''}`}
-					onClick={() => pageStore.setActive(page.id)}
-				>
-					{editingId === page.id ? (
-						<input
-							className="editor-page-name-input"
-							aria-label="Nama halaman"
-							data-testid="page-name-input"
-							value={draft}
-							autoFocus
-							onChange={(event) => setDraft(event.target.value)}
-							onBlur={commitRename}
-							onKeyDown={(event) => {
-								if (event.key === 'Enter') {
-									event.preventDefault();
-									commitRename();
-								} else if (event.key === 'Escape') {
-									setEditingId(null);
-									setDraft('');
-								}
-							}}
-							onClick={(event) => event.stopPropagation()}
-						/>
-					) : (
-						<span>{page.name}</span>
-					)}
-				</button>
-			))}
+		<div className="editor-page-tabs" data-gradiol-ui="true" data-testid="editor-page-tabs">
+			<div className="editor-page-tablist" role="tablist" aria-label="Halaman diagram">
+				{pages.map((page) => (
+					<button
+						key={page.id}
+						type="button"
+						role="tab"
+						aria-selected={page.id === current}
+						aria-label={`Halaman ${page.name}`}
+						title={page.name}
+						data-testid="editor-page-tab"
+						className={`editor-page-tab ${page.id === current ? 'is-active' : ''}`}
+						onClick={() => pageStore.setActive(page.id)}
+					>
+						{editingId === page.id ? (
+							<input
+								className="editor-page-name-input"
+								aria-label="Nama halaman"
+								data-testid="page-name-input"
+								value={draft}
+								autoFocus
+								onChange={(event) => setDraft(event.target.value)}
+								onBlur={commitRename}
+								onKeyDown={(event) => {
+									if (event.key === 'Enter') {
+										event.preventDefault();
+										commitRename();
+									} else if (event.key === 'Escape') {
+										setEditingId(null);
+										setDraft('');
+									}
+								}}
+								onClick={(event) => event.stopPropagation()}
+							/>
+						) : (
+							<span>{page.name}</span>
+						)}
+					</button>
+				))}
+			</div>
 			<div className="editor-page-actions">
 				<button
 					type="button"
