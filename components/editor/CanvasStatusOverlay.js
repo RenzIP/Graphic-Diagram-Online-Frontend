@@ -21,9 +21,9 @@ export default function CanvasStatusOverlay({ loading = false, error = null, onR
 
 	if (error) {
 		return (
-			<div className="editor-canvas-status is-error" role="alert" data-gradiol-ui="true">
+			<div className="editor-canvas-status is-error" role="alert" data-gradiol-ui="true" data-testid="editor-canvas-error">
 				<span>{error}</span>
-				{onRetry ? <button type="button" className="editor-canvas-status-retry" onClick={onRetry}>Coba lagi</button> : null}
+				{onRetry ? <button type="button" className="editor-canvas-status-retry" data-testid="editor-canvas-retry" onClick={onRetry}>Coba lagi</button> : null}
 			</div>
 		);
 	}

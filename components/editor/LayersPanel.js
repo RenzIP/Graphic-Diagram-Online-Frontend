@@ -22,7 +22,7 @@ export default function LayersPanel({ visible, onClose }) {
 	}
 
 	return (
-		<aside className="editor-layers-panel" aria-label="Panel Lapisan">
+		<aside className="editor-layers-panel" aria-label="Panel Lapisan" data-testid="editor-layers-panel">
 			<div className="editor-layers-head">
 				<span className="editor-mini-label">Lapisan</span>
 				<button type="button" className="editor-icon-button" onClick={onClose} aria-label="Tutup panel lapisan">×</button>
@@ -35,10 +35,11 @@ export default function LayersPanel({ visible, onClose }) {
 					const locked = node.locked === true;
 					const groupId = getNodeGroupId(node);
 					return (
-						<div key={node.id} className={`editor-layer-row ${selected ? 'is-selected' : ''} ${hidden ? 'is-hidden' : ''}`}>
+						<div key={node.id} className={`editor-layer-row ${selected ? 'is-selected' : ''} ${hidden ? 'is-hidden' : ''}`} data-testid={`editor-layer-${node.id}`}>
 							<button
 								type="button"
 								className="editor-layer-name"
+								data-testid={`editor-layer-name-${node.id}`}
 								onClick={() => selectionStore.selectNode(node.id)}
 								title={node.label || node.type}
 							>
@@ -46,12 +47,12 @@ export default function LayersPanel({ visible, onClose }) {
 								{groupId ? <span className="editor-layer-badge">Grup</span> : null}
 							</button>
 							<div className="editor-layer-actions">
-								<button type="button" className="editor-icon-button is-tiny" title={hidden ? 'Tampilkan' : 'Sembunyikan'} aria-label={hidden ? 'Tampilkan' : 'Sembunyikan'} onClick={() => withNode(node.id, () => hideSelected(!hidden))}>{hidden ? '◌' : '◉'}</button>
-								<button type="button" className="editor-icon-button is-tiny" title={locked ? 'Buka kunci' : 'Kunci'} aria-label={locked ? 'Buka kunci' : 'Kunci'} onClick={() => withNode(node.id, () => lockSelected(!locked))}>{locked ? '▣' : '◇'}</button>
-								<button type="button" className="editor-icon-button is-tiny" title="Maju satu langkah" aria-label="Maju satu langkah" onClick={() => withNode(node.id, () => stepSelected('up'))}>↑</button>
-								<button type="button" className="editor-icon-button is-tiny" title="Mundur satu langkah" aria-label="Mundur satu langkah" onClick={() => withNode(node.id, () => stepSelected('down'))}>↓</button>
-								<button type="button" className="editor-icon-button is-tiny" title="Bawa ke depan" aria-label="Bawa ke depan" onClick={() => withNode(node.id, () => moveSelected('front'))}>⇈</button>
-								<button type="button" className="editor-icon-button is-tiny" title="Kirim ke belakang" aria-label="Kirim ke belakang" onClick={() => withNode(node.id, () => moveSelected('back'))}>⇊</button>
+								<button type="button" className="editor-icon-button is-tiny" title={hidden ? 'Tampilkan' : 'Sembunyikan'} aria-label={hidden ? 'Tampilkan' : 'Sembunyikan'} data-testid={`editor-layer-visibility-${node.id}`} onClick={() => withNode(node.id, () => hideSelected(!hidden))}>{hidden ? '◌' : '◉'}</button>
+								<button type="button" className="editor-icon-button is-tiny" title={locked ? 'Buka kunci' : 'Kunci'} aria-label={locked ? 'Buka kunci' : 'Kunci'} data-testid={`editor-layer-lock-${node.id}`} onClick={() => withNode(node.id, () => lockSelected(!locked))}>{locked ? '▣' : '◇'}</button>
+								<button type="button" className="editor-icon-button is-tiny" title="Maju satu langkah" aria-label="Maju satu langkah" data-testid={`editor-layer-up-${node.id}`} onClick={() => withNode(node.id, () => stepSelected('up'))}>↑</button>
+								<button type="button" className="editor-icon-button is-tiny" title="Mundur satu langkah" aria-label="Mundur satu langkah" data-testid={`editor-layer-down-${node.id}`} onClick={() => withNode(node.id, () => stepSelected('down'))}>↓</button>
+								<button type="button" className="editor-icon-button is-tiny" title="Bawa ke depan" aria-label="Bawa ke depan" data-testid={`editor-layer-front-${node.id}`} onClick={() => withNode(node.id, () => moveSelected('front'))}>⇈</button>
+								<button type="button" className="editor-icon-button is-tiny" title="Kirim ke belakang" aria-label="Kirim ke belakang" data-testid={`editor-layer-back-${node.id}`} onClick={() => withNode(node.id, () => moveSelected('back'))}>⇊</button>
 							</div>
 						</div>
 					);

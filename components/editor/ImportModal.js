@@ -76,12 +76,13 @@ export default function ImportModal({ open, onClose }) {
 					<input
 						type="file"
 						ref={fileInputRef}
+						data-testid="editor-import-file"
 						accept=".json,.dsl,.txt"
 						className="hidden"
 						onChange={handleFileChange}
 					/>
 					<div className="editor-dropzone-label">Pilih berkas</div>
-					<Button variant="primary" onClick={() => fileInputRef.current?.click()}>
+					<Button variant="primary" data-testid="editor-import-pick" onClick={() => fileInputRef.current?.click()}>
 						Pilih berkas
 					</Button>
 					<span className="editor-dropzone-hint">atau seret berkas ke sini</span>

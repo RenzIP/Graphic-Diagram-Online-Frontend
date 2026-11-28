@@ -348,7 +348,7 @@ export default function EditorSidebar({ diagramType = 'flowchart', onKeyDown }) 
 	}
 
 	return (
-		<aside className="editor-shape-sidebar z-10 flex h-full w-64 flex-col border-r select-none" aria-label="Panel Bentuk" onKeyDown={onKeyDown}>
+		<aside className="editor-shape-sidebar z-10 flex h-full w-64 flex-col border-r select-none" aria-label="Panel Bentuk" data-testid="editor-shape-panel" onKeyDown={onKeyDown}>
 			<div className="editor-shape-head">
 				<h3 className="editor-section-label">SHAPES</h3>
 				<div className="relative">

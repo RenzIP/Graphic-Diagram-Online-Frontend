@@ -12,7 +12,7 @@ const sizes = {
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export default function Modal({ open, onClose, title, children, size = 'md' }) {
+export default function Modal({ open, onClose, title, children, size = 'md', onMouseDown, ...rest }) {
 	const [mounted, setMounted] = useState(false);
 	const dialogRef = useRef(null);
 	const restoreRef = useRef(null);
@@ -79,12 +79,16 @@ export default function Modal({ open, onClose, title, children, size = 'md' }) {
 		<div className="fixed inset-0 flex items-center justify-center bg-[rgba(0,0,0,0.6)] p-4" style={{ zIndex: 2147483647 }} onMouseDown={onClose}>
 			<div
 				ref={dialogRef}
+				{...rest}
 				className={`modal-in glass-panel max-h-[calc(100vh-2rem)] w-full overflow-y-auto rounded-[12px] text-[var(--text)] ${sizes[size] ?? sizes.md}`}
 				role="dialog"
 				aria-modal="true"
 				aria-labelledby={title ? titleId : undefined}
 				tabIndex={-1}
-				onMouseDown={(e) => e.stopPropagation()}
+				onMouseDown={(event) => {
+					onMouseDown?.(event);
+					event.stopPropagation();
+				}}
 			>
 				{title ? (
 					<div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface-elevated)] px-5 py-4">

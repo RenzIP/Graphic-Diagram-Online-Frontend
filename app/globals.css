@@ -4461,3 +4461,30 @@ textarea.editor-control {
 		min-height: 2.5rem;
 	}
 }
+
+.editor-settings-list {
+	display: grid;
+	gap: 0.75rem;
+	margin-top: 1rem;
+}
+
+.editor-settings-row {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	cursor: pointer;
+}
+
+.editor-guide-list {
+	display: grid;
+	gap: 0.6rem;
+	padding-left: 1.25rem;
+	list-style: decimal;
+}
+
+.editor-guide-list kbd {
+	padding: 0.05rem 0.3rem;
+	border: 1px solid var(--border);
+	border-radius: 4px;
+	font-size: 0.75rem;
+}

@@ -1,0 +1,258 @@
+{
+  "total": 50,
+  "passed": 50,
+  "failed": 0,
+  "skipped": 0,
+  "checks": [
+    {
+      "id": "p11.backend-local-only",
+      "status": "pass",
+      "detail": "local development backend http://localhost:8081"
+    },
+    {
+      "id": "p11.login.ui",
+      "status": "pass",
+      "detail": "UI login stored a session token"
+    },
+    {
+      "id": "p11.create.workspace",
+      "status": "pass",
+      "detail": "1 workspace option(s)"
+    },
+    {
+      "id": "p11.create.canvas",
+      "status": "pass",
+      "detail": "new document 3b7c167b-62c3-48a1-afe9-3f86d4dcfac4 opened with canvas and shape panel"
+    },
+    {
+      "id": "p11.shape.general",
+      "status": "pass",
+      "detail": "editor-shape-general-process -> 9ceea201-0a2c-4d87-a349-3487f13d88f9, moved=true"
+    },
+    {
+      "id": "p11.shape.flowchart",
+      "status": "pass",
+      "detail": "editor-shape-flowchart-start-end -> a5be96c5-c959-455d-b92b-84112ad51e9e, moved=true"
+    },
+    {
+      "id": "p11.shape.arrows",
+      "status": "pass",
+      "detail": "editor-shape-arrows-arrow-left -> 147e0c3b-d136-4da9-bcac-5b5d7eee895b, moved=true"
+    },
+    {
+      "id": "p11.shape.uml",
+      "status": "pass",
+      "detail": "editor-shape-uml-actor -> 9f2b8f39-d740-4355-b2ca-6bf730516042, moved=true"
+    },
+    {
+      "id": "p11.shape.erd",
+      "status": "pass",
+      "detail": "editor-shape-erd-entity -> be4864cf-36a5-4c90-b8f5-683da588620e, moved=true"
+    },
+    {
+      "id": "p11.shape.bpmn",
+      "status": "pass",
+      "detail": "editor-shape-bpmn-start-event -> 6c6a9130-4605-486c-a4cc-aa4f12f365b7, moved=true"
+    },
+    {
+      "id": "p11.shape.network",
+      "status": "pass",
+      "detail": "editor-shape-network-server -> 375f15f1-088c-426b-ad89-df20e853450f, moved=true"
+    },
+    {
+      "id": "p11.shape.wireframe",
+      "status": "pass",
+      "detail": "editor-shape-wireframe-wireframe-browser -> 0abe5d5d-c8c0-4a9a-b0d9-73d50e444d90, moved=true"
+    },
+    {
+      "id": "p11.shape.org",
+      "status": "pass",
+      "detail": "editor-shape-org-org-person-card -> 82c33a41-437a-4d24-86b5-41a0618af46f, moved=true"
+    },
+    {
+      "id": "p11.shape.mindmap",
+      "status": "pass",
+      "detail": "editor-shape-mindmap-mindmap-root -> 9f62e4ff-92a3-4116-bc80-5c40a3f1b93c, moved=true"
+    },
+    {
+      "id": "p11.shape.sticky",
+      "status": "pass",
+      "detail": "editor-shape-sticky-sticky-yellow -> a6273545-d06e-46df-89a1-d51d113cbf5b, moved=true"
+    },
+    {
+      "id": "p11.shapes.all-categories",
+      "status": "pass",
+      "detail": "11/11 categories added a node"
+    },
+    {
+      "id": "p11.shapes.spread",
+      "status": "pass",
+      "detail": "11/11 distinct positions"
+    },
+    {
+      "id": "p11.connect",
+      "status": "pass",
+      "detail": "edges 0 -> 1"
+    },
+    {
+      "id": "p11.format.style",
+      "status": "pass",
+      "detail": "stroke width=4"
+    },
+    {
+      "id": "p11.format.text",
+      "status": "pass",
+      "detail": "label=P11 Format"
+    },
+    {
+      "id": "p11.format.arrange",
+      "status": "pass",
+      "detail": "x=50 -> 75"
+    },
+    {
+      "id": "p11.dsl.edit-marks-modified",
+      "status": "pass",
+      "detail": "Diubah"
+    },
+    {
+      "id": "p11.dsl.apply-to-canvas",
+      "status": "pass",
+      "detail": "nodes 11 -> 12"
+    },
+    {
+      "id": "p11.dsl.apply-shows-canonical",
+      "status": "pass",
+      "detail": "Sinkron"
+    },
+    {
+      "id": "p11.dsl.new-node-visible",
+      "status": "pass",
+      "detail": "DSL-created node rendered"
+    },
+    {
+      "id": "p11.save.api",
+      "status": "pass",
+      "detail": "api nodes=12"
+    },
+    {
+      "id": "p11.refresh",
+      "status": "pass",
+      "detail": "nodes after refresh=12"
+    },
+    {
+      "id": "p11.refresh.format-survives",
+      "status": "pass",
+      "detail": "DSL-created label survived refresh"
+    },
+    {
+      "id": "p11.export.png",
+      "status": "pass",
+      "detail": "Untitled Diagram.png, 69605 byte(s)"
+    },
+    {
+      "id": "p11.export.jpg",
+      "status": "pass",
+      "detail": "Untitled Diagram.jpg, 45717 byte(s)"
+    },
+    {
+      "id": "p11.export.webp",
+      "status": "pass",
+      "detail": "Untitled Diagram.webp, 22470 byte(s)"
+    },
+    {
+      "id": "p11.export.svg",
+      "status": "pass",
+      "detail": "Untitled Diagram.svg, 11863 byte(s)"
+    },
+    {
+      "id": "p11.export.pdf",
+      "status": "pass",
+      "detail": "Untitled Diagram.pdf, 33645 byte(s)"
+    },
+    {
+      "id": "p11.export.json",
+      "status": "pass",
+      "detail": "Untitled Diagram.json, 3672 byte(s)"
+    },
+    {
+      "id": "p11.export.dsl",
+      "status": "pass",
+      "detail": "Untitled Diagram.dsl, 332 byte(s)"
+    },
+    {
+      "id": "p11.undo.nudge",
+      "status": "pass",
+      "detail": "x=75 -> 76"
+    },
+    {
+      "id": "p11.undo.restores",
+      "status": "pass",
+      "detail": "x after undo=75"
+    },
+    {
+      "id": "p11.redo.reapplies",
+      "status": "pass",
+      "detail": "x after redo=76"
+    },
+    {
+      "id": "p11.two-tabs.live",
+      "status": "pass",
+      "detail": "both tabs show Live"
+    },
+    {
+      "id": "p11.two-tabs.presence",
+      "status": "pass",
+      "detail": "both tabs see a peer"
+    },
+    {
+      "id": "p11.two-tabs.open",
+      "status": "pass",
+      "detail": "two tabs opened 3b7c167b-62c3-48a1-afe9-3f86d4dcfac4"
+    },
+    {
+      "id": "p11.two-tabs.relay",
+      "status": "pass",
+      "detail": "peer 12 -> 13"
+    },
+    {
+      "id": "p11.save.second-version",
+      "status": "pass",
+      "detail": "version 2 -> 3"
+    },
+    {
+      "id": "p11.history.versions",
+      "status": "pass",
+      "detail": "2 version(s), target=2"
+    },
+    {
+      "id": "p11.history.card",
+      "status": "pass",
+      "detail": "Node: 12 · Edge: 1"
+    },
+    {
+      "id": "p11.restore.canvas",
+      "status": "pass",
+      "detail": "canvas nodes=12, expected=12"
+    },
+    {
+      "id": "p11.restore.api",
+      "status": "pass",
+      "detail": "api nodes=12"
+    },
+    {
+      "id": "p11.restore.survives-refresh",
+      "status": "pass",
+      "detail": "nodes after reload=12"
+    },
+    {
+      "id": "p11.console.no-page-error",
+      "status": "pass",
+      "detail": "none"
+    },
+    {
+      "id": "p11.console.no-error",
+      "status": "pass",
+      "detail": "none"
+    }
+  ]
+}

@@ -324,7 +324,7 @@ export default function Canvas({ children, onSvgRef }) {
 
 	return (
 		<div className="editor-canvas-surface relative h-full w-full overflow-hidden bg-[var(--canvas)]" style={canvasStyle}>
-			<svg ref={svgRef} className={`block h-full w-full touch-none ${spacePressed || isPanning ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'}`} role="application" aria-label="Diagram Canvas" tabIndex={0} onMouseDown={handleMouseDown} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}>
+			<svg ref={svgRef} className={`block h-full w-full touch-none ${spacePressed || isPanning ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'}`} role="application" aria-label="Diagram Canvas" data-testid="editor-canvas" tabIndex={0} onMouseDown={handleMouseDown} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}>
 				<Grid />
 				<g transform={`translate(${canvas.x} ${canvas.y}) scale(${canvas.k})`}>
 					{children}
@@ -339,7 +339,7 @@ export default function Canvas({ children, onSvgRef }) {
 						/>
 					) : null}
 					{selectionBox.active ? <rect x={boxX} y={boxY} width={boxW} height={boxH} className="editor-selection-box pointer-events-none fill-[var(--surface-hover)] stroke-[var(--accent)]" data-gradiol-ui="true" /> : null}
-					{guides.map((line, index) => (
+					{preferences.smartGuides !== false ? guides.map((line, index) => (
 						<line
 							key={`${line.axis}-${index}`}
 							x1={line.axis === 'x' ? line.at : line.from}
@@ -350,7 +350,7 @@ export default function Canvas({ children, onSvgRef }) {
 							vectorEffect="non-scaling-stroke"
 							data-gradiol-ui="true"
 						/>
-					))}
+					)) : null}
 
 					{/* Drop preview indicator */}
 					{dragPreview ? (

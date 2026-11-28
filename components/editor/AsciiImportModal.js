@@ -45,6 +45,7 @@ export default function AsciiImportModal({ open, onClose }) {
 				
 				<textarea
 					className="editor-code-field"
+					data-testid="editor-ascii-input"
 					placeholder="+---------+    +----------+\n| Input   |--->| Validate |\n+---------+    +----------+\n                  |\n                  v\n             +-----------+\n             | Is Valid? |\n             +-----------+"
 					value={text}
 					onChange={(e) => setText(e.target.value)}
@@ -61,7 +62,7 @@ export default function AsciiImportModal({ open, onClose }) {
 					<Button variant="secondary" onClick={onClose}>
 						Batal
 					</Button>
-					<Button variant="primary" onClick={handleImport} disabled={!text.trim()}>
+					<Button variant="primary" data-testid="editor-ascii-import" onClick={handleImport} disabled={!text.trim()}>
 						Impor
 					</Button>
 				</div>

@@ -22,7 +22,7 @@ import { DIAGRAM_TEMPLATES } from '../../../../lib/utils/templates.js';
 import { canvasStore } from '../../../../lib/stores/canvas.js';
 import { documentStore } from '../../../../lib/stores/document.js';
 import { pageStore } from '../../../../lib/stores/page.js';
-import { getPreferences } from '../../../../lib/stores/preferences.js';
+import { getPreferences, preferencesStore } from '../../../../lib/stores/preferences.js';
 import { selectionStore } from '../../../../lib/stores/selection.js';
 import { wsClient } from '../../../../lib/ws/client.js';
 import {
@@ -39,6 +39,7 @@ import {
 } from '../../../../lib/editor/editorActions.js';
 import { DEFAULT_UI_PREFERENCES, readUIPreferences, writeUIPreferences } from '../../../../lib/editor/uiPreferences.js';
 import { arrowStep, FOCUSABLE_BUTTON_SELECTOR, nextArrowIndex } from '../../../../lib/editor/keyboardNav.js';
+import { duplicateDocument } from '../../../../lib/editor/duplicateDocument.js';
 import { backupConflictDraft, conflictDetails, isConflictError } from '../../../../lib/utils/concurrency.js';
 import { isValidDiagramType } from '../../../../lib/utils/constants.js';
 
@@ -63,6 +64,10 @@ function EditorPageContent() {
 	const [showVersionHistory, setShowVersionHistory] = useState(false);
 	const [mobileDrawer, setMobileDrawer] = useState(null);
 	const [presentation, setPresentation] = useState(false);
+	// The preference store reads localStorage at import time. Keeping the first
+	// client render deterministic matches SSR; the real value is applied after
+	// mount so a persisted hidden status bar cannot cause a hydration warning.
+	const [statusBarVisible, setStatusBarVisible] = useState(true);
 	const [loading, setLoading] = useState(true);
 	const [loadError, setLoadError] = useState(null);
 	const [loadRetryable, setLoadRetryable] = useState(false);
@@ -81,6 +86,10 @@ function EditorPageContent() {
 	useEffect(() => {
 		setUiPrefs(readUIPreferences());
 	}, []);
+
+	useEffect(() => preferencesStore.subscribe((next) => {
+		setStatusBarVisible(next.statusBarVisible !== false);
+	}), []);
 
 	const toggleUI = useCallback((key) => {
 		setUiPrefs((current) => {
@@ -225,6 +234,8 @@ function EditorPageContent() {
 			const storedType = localStorage.getItem(`${localKey}-type`);
 			if (isValidDiagramType(storedType)) setDiagramType(storedType);
 			documentStore.setRevision(null);
+			const storedTitle = localStorage.getItem(`${localKey}-title`);
+			if (storedTitle) setDiagramTitle(storedTitle);
 			const localData = localStorage.getItem(localKey);
 			if (localData) {
 				try {
@@ -426,6 +437,9 @@ function EditorPageContent() {
 
 	function handleTitleChange(newTitle) {
 		setDiagramTitle(newTitle);
+		// Local/demo documents have no API PUT, so the header rename is kept
+		// beside the canvas under the same key instead of being lost on refresh.
+		if (!isApiDocument && id) localStorage.setItem(`diagram-${id}-title`, newTitle);
 		setIsDirty(true);
 		if (id) scheduleAutosave(id);
 	}
@@ -439,6 +453,21 @@ function EditorPageContent() {
 		setIsDirty(true);
 		if (id) scheduleAutosave(id);
 	}
+
+	const handleDuplicateDocument = useCallback(async () => {
+		try {
+			const nextId = await duplicateDocument({
+				id,
+				isApiDocument,
+				title: diagramTitle,
+				diagramType
+			});
+			window.location.href = `/editor/${nextId}`;
+		} catch (error) {
+			console.error('[Editor] Duplicate failed:', error);
+			window.__gradiol_toast?.('Gagal menduplikasi dokumen', 'error');
+		}
+	}, [id, isApiDocument, diagramTitle, diagramType]);
 
 	const handleConflictReload = useCallback(async () => {
 		const info = conflictRef.current;
@@ -480,6 +509,7 @@ function EditorPageContent() {
 				title={diagramTitle}
 				diagramType={diagramType}
 				onTitleChange={handleTitleChange}
+				onDuplicateDocument={handleDuplicateDocument}
 				onDiagramTypeChange={handleDiagramTypeChange}
 				svgRef={svgRef}
 				isDirty={isDirty}
@@ -531,7 +561,7 @@ function EditorPageContent() {
 						) : null}
 					</div>
 					<DslEditor diagramType={diagramType} title={diagramTitle} visible={uiPrefs.dslPanel} onToggle={() => toggleUI('dslPanel')} onDiagramTypeChange={handleDiagramTypeChange} onTitleChange={handleTitleChange} />
-					<StatusBar />
+					{statusBarVisible ? <StatusBar /> : null}
 				</main>
 				{(uiPrefs.formatPanel || mobileDrawer === 'format') ? <PropertyPanel onKeyDown={handlePanelArrowKeys} /> : null}
 				{mobileDrawer ? <button type="button" className="editor-mobile-scrim" aria-label="Tutup panel" onClick={() => setMobileDrawer(null)} /> : null}

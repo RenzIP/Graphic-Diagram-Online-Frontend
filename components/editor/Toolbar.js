@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../../hooks/useStore.js';
 import Button from '../ui/Button.js';
 import Modal from '../ui/Modal.js';
@@ -15,6 +15,7 @@ import ConnectionStatus from '../collaboration/ConnectionStatus.js';
 import MenuBar from './MenuBar.js';
 import CommandPalette from './CommandPalette.js';
 import ShortcutSheet from './ShortcutSheet.js';
+import { AboutModal, QuickGuideModal, SettingsModal } from './EditorInfoModals.js';
 import { canvasStore, getLastPointer } from '../../lib/stores/canvas.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { historyStore } from '../../lib/stores/history.js';
@@ -99,6 +100,7 @@ export default function Toolbar({
 	title = 'Untitled',
 	diagramType = 'flowchart',
 	onTitleChange,
+	onDuplicateDocument,
 	onDiagramTypeChange,
 	svgRef,
 	isDirty = false,
@@ -127,6 +129,7 @@ export default function Toolbar({
 	const preferences = useStore(preferencesStore);
 	const [editingTitle, setEditingTitle] = useState(false);
 	const [titleInput, setTitleInput] = useState(title);
+	const titleInputRef = useRef(null);
 	const [showExportModal, setShowExportModal] = useState(false);
 	const [showImportModal, setShowImportModal] = useState(false);
 	const [showAsciiModal, setShowAsciiModal] = useState(false);
@@ -140,6 +143,9 @@ export default function Toolbar({
 	const [exportMargin, setExportMargin] = useState(40);
 	const [showCommandPalette, setShowCommandPalette] = useState(false);
 	const [showShortcutSheet, setShowShortcutSheet] = useState(false);
+	const [showSettings, setShowSettings] = useState(false);
+	const [showQuickGuide, setShowQuickGuide] = useState(false);
+	const [showAbout, setShowAbout] = useState(false);
 	const [isFullscreen, setIsFullscreen] = useState(false);
 	const [zoomInput, setZoomInput] = useState(String(Math.round(canvas.k * 100)));
 	const [openPopover, setOpenPopover] = useState(null);
@@ -157,6 +163,12 @@ export default function Toolbar({
 	useEffect(() => {
 		setZoomInput(String(Math.round(canvas.k * 100)));
 	}, [canvas.k]);
+
+	useEffect(() => {
+		if (!editingTitle) return;
+		titleInputRef.current?.focus();
+		titleInputRef.current?.select();
+	}, [editingTitle]);
 
 	useEffect(() => {
 		setLayoutType(normalizeLayoutType(getUIPreference('layoutType')));
@@ -334,8 +346,17 @@ export default function Toolbar({
 		return true;
 	}
 
+	function selectObjects(kind) {
+		const scoped = getPageScopedState(doc, pageStore.get());
+		if (kind === 'edges') selectionStore.selectEdges(scoped.edges.map((edge) => edge.id));
+		else selectionStore.selectNodes(scoped.nodes.map((node) => node.id));
+		return true;
+	}
+
 	const actions = {
 		save: handleSave,
+		renameDocument: () => { setTitleInput(title); setEditingTitle(true); return true; },
+		duplicateDocument: () => { onDuplicateDocument?.(); return true; },
 		setDiagramType: (nextType) => onDiagramTypeChange?.(nextType),
 		openVersionHistory: () => onToggleVersionHistory?.(),
 		openImport: () => setShowImportModal(true),
@@ -345,7 +366,7 @@ export default function Toolbar({
 		openExportSelection: () => { setExportSelectionOnly(true); setShowExportModal(true); },
 		printDiagram: () => window.print(),
 		openFind: () => setShowFind(true),
-		openTemplates: () => setShowTemplateModal(true),
+		openTemplates: () => { setShowTemplateModal(true); return true; },
 		openCommandPalette: () => setShowCommandPalette(true),
 		openShortcuts: () => setShowShortcutSheet(true),
 		togglePresentation: () => window.dispatchEvent(new CustomEvent('gradiol:presentation-command')),
@@ -365,6 +386,11 @@ export default function Toolbar({
 		cycle: cycleSelection,
 		editText: () => window.dispatchEvent(new CustomEvent('gradiol:edit-text')),
 		editLink: () => window.dispatchEvent(new CustomEvent('gradiol:edit-link')),
+		selectNodes: () => selectObjects('nodes'),
+		selectEdges: () => selectObjects('edges'),
+		clearSelection: () => { selectionStore.clear(); return true; },
+		editTooltip: () => window.dispatchEvent(new CustomEvent('gradiol:edit-field', { detail: { field: 'tooltip' } })),
+		editProperties: () => window.dispatchEvent(new CustomEvent('gradiol:edit-field', { detail: { field: 'properties' } })),
 		align: alignSelected,
 		distribute: distributeSelected,
 		moveFront: () => moveSelected('front'),
@@ -390,6 +416,11 @@ export default function Toolbar({
 		toggleFullscreen: handleFullscreen,
 		toggleTheme: handleTheme,
 		toggleAutoSave: () => preferencesStore.save({ autoSave: preferences.autoSave === false }),
+		openSettings: () => setShowSettings(true),
+		openQuickGuide: () => setShowQuickGuide(true),
+		openAbout: () => setShowAbout(true),
+		toggleSmartGuides: () => preferencesStore.save({ smartGuides: preferences.smartGuides === false }),
+		toggleStatusBar: () => preferencesStore.save({ statusBarVisible: preferences.statusBarVisible === false }),
 		zoomIn: () => zoomTo(Math.min(canvas.k + 0.25, MAX_ZOOM)),
 		zoomOut: () => zoomTo(Math.max(canvas.k - 0.25, MIN_ZOOM)),
 		zoomReset: () => zoomTo(1),
@@ -433,7 +464,8 @@ export default function Toolbar({
 			toolbarCollapsed,
 			fullscreen: isFullscreen,
 			theme: preferences.theme,
-			autoSave: preferences.autoSave !== false
+			autoSave: preferences.autoSave !== false,
+			helpExtras: true
 		}
 	};
 	const fire = (id) => runCommand(id, context);
@@ -482,18 +514,18 @@ export default function Toolbar({
 		<div className="editor-toolbar-shell">
 			<div className="editor-header-row">
 				<div className="editor-toolbar-left flex min-w-0 items-center gap-3">
-					<a href={backHref} className="editor-back-button" aria-label="Kembali ke Dashboard">
+					<a href={backHref} className="editor-back-button" aria-label="Kembali ke Dashboard" data-testid="editor-header-back">
 						<Icon path="M15 19 8 12l7-7" />
 					</a>
-					<span className="editor-breadcrumb">Dashboard</span>
+					<span className="editor-breadcrumb" data-testid="editor-header-breadcrumb">Dashboard</span>
 					<div className="min-w-0">
 						<div className="flex items-center gap-3">
 							{editingTitle ? (
-								<input type="text" value={titleInput} onChange={(e) => setTitleInput(e.target.value)} onBlur={handleTitleSave} onKeyDown={(e) => { if (e.key === 'Enter') handleTitleSave(); }} className="editor-title-input field-sm min-w-[220px]" autoFocus />
+								<input ref={titleInputRef} type="text" value={titleInput} onChange={(e) => setTitleInput(e.target.value)} onBlur={handleTitleSave} onKeyDown={(e) => { if (e.key === 'Enter') handleTitleSave(); }} className="editor-title-input field-sm min-w-[220px]" aria-label="Nama dokumen" data-testid="editor-header-title" />
 							) : (
-								<button className="editor-title-button" onClick={() => { setEditingTitle(true); setTitleInput(title); }}>{title}</button>
+								<button className="editor-title-button" aria-label="Nama dokumen" data-testid="editor-header-title" onClick={() => { setEditingTitle(true); setTitleInput(title); }}>{title}</button>
 							)}
-							<span className="editor-type-chip">{diagramType}</span>
+							<span className="editor-type-chip" data-testid="editor-header-type-chip">{diagramType}</span>
 							{saveLabel ? (
 								<button
 									type="button"
@@ -514,11 +546,11 @@ export default function Toolbar({
 				<div className="editor-toolbar-right flex items-center gap-3">
 					<ConnectionStatus />
 					<PresenceBar />
-					<Button variant="secondary" size="sm" className="editor-export-button" title="Ekspor Diagram" onClick={() => setShowExportModal(true)}>
+					<Button variant="secondary" size="sm" className="editor-export-button" title="Ekspor Diagram" data-testid="editor-export-button" onClick={() => setShowExportModal(true)}>
 						<Icon path="M12 4v12m0 0-4-4m4 4 4-4M4 16v1a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-1" />
 						<span>Ekspor</span>
 					</Button>
-					<Button variant="accent" size="sm" onClick={handleSave} disabled={isSaving}>{isSaving ? 'Menyimpan...' : 'Simpan'}</Button>
+					<Button variant="accent" size="sm" data-testid="editor-save-button" onClick={handleSave} disabled={isSaving}>{isSaving ? 'Menyimpan...' : 'Simpan'}</Button>
 				</div>
 			</div>
 
@@ -527,13 +559,13 @@ export default function Toolbar({
 				<div className="editor-toolbar-center flex items-center gap-2">
 					<div className="editor-control-group">
 						<div className="editor-popover-anchor">
-							<IconButton title="Sisip bentuk" onClick={() => togglePopover('insert')}><Icon path="M12 5v14M5 12h14" /></IconButton>
+							<IconButton title="Sisip bentuk" testId="editor-toolbar-insert" onClick={() => togglePopover('insert')}><Icon path="M12 5v14M5 12h14" /></IconButton>
 							{openPopover === 'insert' ? (
 								<div className="editor-control-popover" role="group" aria-label="Sisip bentuk">
 									<span className="editor-mini-label">Sisip bentuk</span>
 									<div className="editor-quick-shapes mt-2">
 										{QUICK_SHAPES.map((shape) => (
-											<button key={shape.type} type="button" className="editor-quick-shape" onClick={() => { actions.insertShape(shape.type, shape.label); setOpenPopover(null); }}>
+											<button key={shape.type} type="button" className="editor-quick-shape" data-testid={`editor-quick-shape-${shape.type}`} onClick={() => { actions.insertShape(shape.type, shape.label); setOpenPopover(null); }}>
 												{shape.label}
 											</button>
 										))}
@@ -541,16 +573,16 @@ export default function Toolbar({
 								</div>
 							) : null}
 						</div>
-						<IconButton title="Panel Bentuk" onClick={() => fire('view.shapePanel')}><Icon path="M4 5h16v14H4zM9 5v14" /></IconButton>
-						<IconButton title="Command palette (Ctrl+K)" onClick={() => fire('extra.commandPalette')}><Icon path="M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12Zm5 11 4 4" /></IconButton>
-						<IconButton title="Undo (Ctrl+Z)" onClick={() => fire('edit.undo')} disabled={!history.canUndo}><Icon path="M9 10H5m0 0 3-3m-3 3 3 3m1 7a8 8 0 1 0 0-16h-1" /></IconButton>
-						<IconButton title="Redo (Ctrl+Shift+Z)" onClick={() => fire('edit.redo')} disabled={!history.canRedo}><Icon path="M15 10h4m0 0-3-3m3 3-3 3m-1 7a8 8 0 1 1 0-16h1" /></IconButton>
-						<IconButton title="Duplikat (Ctrl+D)" onClick={() => fire('edit.duplicate')} disabled={!context.state.hasSelection}><Icon path="M8 8h11v11H8zM5 16V5h11" /></IconButton>
-						<IconButton title="Hapus (Delete)" onClick={() => fire('edit.delete')} disabled={!context.state.hasSelection}><Icon path="M19 7l-.867 12.142A2 2 0 0 1 16.138 21H7.862a2 2 0 0 1-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v3M4 7h16" /></IconButton>
-						<IconButton title="Potong (Ctrl+X)" onClick={() => fire('edit.cut')} disabled={!context.state.hasSelection}><Icon path="M6 6h12v12H6zM9 9h6M9 12h6M9 15h4" /></IconButton>
-						<IconButton title="Salin (Ctrl+C)" onClick={() => fire('edit.copy')} disabled={!context.state.hasSelection}><Icon path="M8 8h11v11H8zM5 16V5h11" /></IconButton>
-						<IconButton title="Tempel (Ctrl+V)" onClick={() => fire('edit.paste')} disabled={!canPaste}><Icon path="M7 7h9v10H7zM4 10V4h10" /></IconButton>
-						<IconButton title="Pilih semua (Ctrl+A)" onClick={() => fire('edit.selectAll')} disabled={!hasObjects}><Icon path="M4 4h16v16H4zM4 9h16M4 15h16" /></IconButton>
+						<IconButton title="Panel Bentuk" testId="editor-toolbar-shape-panel" onClick={() => fire('view.shapePanel')}><Icon path="M4 5h16v14H4zM9 5v14" /></IconButton>
+						<IconButton title="Command palette (Ctrl+K)" testId="editor-toolbar-command-palette" onClick={() => fire('extra.commandPalette')}><Icon path="M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12Zm5 11 4 4" /></IconButton>
+						<IconButton title="Undo (Ctrl+Z)" testId="editor-toolbar-undo" onClick={() => fire('edit.undo')} disabled={!history.canUndo}><Icon path="M9 10H5m0 0 3-3m-3 3 3 3m1 7a8 8 0 1 0 0-16h-1" /></IconButton>
+						<IconButton title="Redo (Ctrl+Shift+Z)" testId="editor-toolbar-redo" onClick={() => fire('edit.redo')} disabled={!history.canRedo}><Icon path="M15 10h4m0 0-3-3m3 3-3 3m-1 7a8 8 0 1 1 0-16h1" /></IconButton>
+						<IconButton title="Duplikat (Ctrl+D)" testId="editor-toolbar-duplicate" onClick={() => fire('edit.duplicate')} disabled={!context.state.hasSelection}><Icon path="M8 8h11v11H8zM5 16V5h11" /></IconButton>
+						<IconButton title="Hapus (Delete)" testId="editor-toolbar-delete" onClick={() => fire('edit.delete')} disabled={!context.state.hasSelection}><Icon path="M19 7l-.867 12.142A2 2 0 0 1 16.138 21H7.862a2 2 0 0 1-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v3M4 7h16" /></IconButton>
+						<IconButton title="Potong (Ctrl+X)" testId="editor-toolbar-cut" onClick={() => fire('edit.cut')} disabled={!context.state.hasSelection}><Icon path="M6 6h12v12H6zM9 9h6M9 12h6M9 15h4" /></IconButton>
+						<IconButton title="Salin (Ctrl+C)" testId="editor-toolbar-copy" onClick={() => fire('edit.copy')} disabled={!context.state.hasSelection}><Icon path="M8 8h11v11H8zM5 16V5h11" /></IconButton>
+						<IconButton title="Tempel (Ctrl+V)" testId="editor-toolbar-paste" onClick={() => fire('edit.paste')} disabled={!canPaste}><Icon path="M7 7h9v10H7zM4 10V4h10" /></IconButton>
+						<IconButton title="Pilih semua (Ctrl+A)" testId="editor-toolbar-select-all" onClick={() => fire('edit.selectAll')} disabled={!hasObjects}><Icon path="M4 4h16v16H4zM4 9h16M4 15h16" /></IconButton>
 					</div>
 
 					<span className="editor-tool-divider" aria-hidden="true"></span>
@@ -814,6 +846,9 @@ export default function Toolbar({
 			<FindBar open={showFind} onClose={() => setShowFind(false)} />
 			<CommandPalette open={showCommandPalette} context={context} onClose={() => setShowCommandPalette(false)} />
 			<ShortcutSheet open={showShortcutSheet} onClose={() => setShowShortcutSheet(false)} />
+			<SettingsModal open={showSettings} onClose={() => setShowSettings(false)} />
+			<QuickGuideModal open={showQuickGuide} onClose={() => setShowQuickGuide(false)} />
+			<AboutModal open={showAbout} onClose={() => setShowAbout(false)} />
 		</div>
 	);
 }

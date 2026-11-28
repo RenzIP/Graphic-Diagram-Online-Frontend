@@ -29,6 +29,7 @@ export default function ContextMenu({ menu, context, onClose }) {
 			className="editor-context-menu"
 			role="menu"
 			aria-label="Menu konteks"
+			data-testid="editor-context-menu"
 			style={{ left: menu.x, top: menu.y }}
 			onContextMenu={(event) => event.preventDefault()}
 		>
@@ -43,6 +44,7 @@ export default function ContextMenu({ menu, context, onClose }) {
 						role="menuitem"
 						aria-label={command.ariaLabel}
 						className="editor-context-item"
+						data-testid={`editor-context-${menu.kind}-${id}`}
 						onClick={() => { runCommand(id, context); onClose(); }}
 					>
 						<span>{command.label}</span>

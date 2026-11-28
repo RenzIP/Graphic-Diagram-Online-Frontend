@@ -86,6 +86,15 @@ export default function PropertyPanel({ onKeyDown }) {
 		return () => window.removeEventListener('gradiol:edit-link', onEditLink);
 	}, [nodes.length]);
 
+	useEffect(() => {
+		function onEditField(event) {
+			if (nodes.length === 0) return;
+			requestEdit(event.detail?.field);
+		}
+		window.addEventListener('gradiol:edit-field', onEditField);
+		return () => window.removeEventListener('gradiol:edit-field', onEditField);
+	}, [nodes.length]);
+
 	function rememberColor(value) {
 		const next = addRecentColor(recentColors, value);
 		setRecentColors(next);
@@ -276,7 +285,7 @@ export default function PropertyPanel({ onKeyDown }) {
 
 	if (nodes.length > 0) {
 		return (
-			<div className="editor-property-panel flex h-full w-80 flex-col border-l" aria-label="Panel Format" onKeyDown={onKeyDown}>
+			<div className="editor-property-panel flex h-full w-80 flex-col border-l" aria-label="Panel Format" data-testid="editor-format-panel" onKeyDown={onKeyDown}>
 				<div className="editor-inspector-head">
 					<p className="editor-inspector-kicker">INSPECTOR</p>
 					<h2 className="editor-inspector-title">Properti</h2>
@@ -284,7 +293,7 @@ export default function PropertyPanel({ onKeyDown }) {
 				</div>
 				<div className="editor-inspector-tabs" role="tablist" aria-label="Kategori properti node">
 					{NODE_TABS.map((tab) => (
-						<button key={tab} role="tab" aria-selected={activeTab === tab} className={`editor-inspector-tab ${activeTab === tab ? 'is-active' : ''}`} onClick={() => setActiveTab(tab)}>
+						<button key={tab} role="tab" aria-selected={activeTab === tab} data-testid={`editor-node-tab-${tab}`} className={`editor-inspector-tab ${activeTab === tab ? 'is-active' : ''}`} onClick={() => setActiveTab(tab)}>
 							{TAB_LABELS[tab] ?? tab}
 						</button>
 					))}
@@ -361,7 +370,7 @@ export default function PropertyPanel({ onKeyDown }) {
 
 	if (edges.length > 0) {
 		return (
-			<div className="editor-property-panel flex h-full w-80 flex-col border-l" aria-label="Panel Format" onKeyDown={onKeyDown}>
+			<div className="editor-property-panel flex h-full w-80 flex-col border-l" aria-label="Panel Format" data-testid="editor-format-panel" onKeyDown={onKeyDown}>
 				<div className="editor-inspector-head">
 					<p className="editor-inspector-kicker">INSPECTOR</p>
 					<h2 className="editor-inspector-title">Properti</h2>
@@ -390,7 +399,7 @@ export default function PropertyPanel({ onKeyDown }) {
 	}
 
 	return (
-		<div className="editor-property-panel flex h-full w-80 flex-col border-l" aria-label="Panel Format" onKeyDown={onKeyDown}>
+		<div className="editor-property-panel flex h-full w-80 flex-col border-l" aria-label="Panel Format" data-testid="editor-format-panel" onKeyDown={onKeyDown}>
 			<div className="editor-inspector-head">
 				<p className="editor-inspector-kicker">INSPECTOR</p>
 				<h2 className="editor-inspector-title">Kanvas</h2>
