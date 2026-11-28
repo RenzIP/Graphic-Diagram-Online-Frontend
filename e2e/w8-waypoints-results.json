@@ -1,0 +1,187 @@
+{
+  "total": 36,
+  "passed": 36,
+  "failed": 0,
+  "checks": [
+    {
+      "id": "w8.halaman.editor-muat",
+      "status": "pass",
+      "detail": "demo editor terbuka"
+    },
+    {
+      "id": "w8.edge.demo",
+      "status": "pass",
+      "detail": "6 sambungan tersedia"
+    },
+    {
+      "id": "w8.waypoint.handle-tambah",
+      "status": "pass",
+      "detail": "1 add handle"
+    },
+    {
+      "id": "w8.waypoint.tombol-tambah",
+      "status": "pass",
+      "detail": "{\"x\":475,\"y\":123.5}"
+    },
+    {
+      "id": "w8.waypoint.digeser",
+      "status": "pass",
+      "detail": "{\"x\":475,\"y\":123.5} -> {\"x\":517,\"y\":148.8}"
+    },
+    {
+      "id": "w8.waypoint.rute-berubah",
+      "status": "pass",
+      "detail": "M 470 110 L 472.50 116.75 C 473.88 120.46, 476.13  -> M 470 110 L 502.03 136.44 C 510.26 143.24, 508.68 "
+    },
+    {
+      "id": "w8.waypoint.klik-menambah",
+      "status": "pass",
+      "detail": "a visible-route click stored a second point"
+    },
+    {
+      "id": "w8.waypoint.bertahan-reload",
+      "status": "pass",
+      "detail": "[{\"x\":517,\"y\":148.8},{\"x\":498.5,\"y\":142.9}]"
+    },
+    {
+      "id": "w8.waypoint.handle-setelah-reload",
+      "status": "pass",
+      "detail": "stored point has one drag handle"
+    },
+    {
+      "id": "w8.waypoint.hapus-keyboard",
+      "status": "pass",
+      "detail": "one point removed"
+    },
+    {
+      "id": "w8.waypoint.reset-rute",
+      "status": "pass",
+      "detail": "route cleared"
+    },
+    {
+      "id": "w8.pengaturan.ekor.1440",
+      "status": "pass",
+      "detail": "padding-bottom=0px"
+    },
+    {
+      "id": "w8.pengaturan.scroll.1440",
+      "status": "pass",
+      "detail": "auto, scrollable=true"
+    },
+    {
+      "id": "w8.pengaturan.ekor.768",
+      "status": "pass",
+      "detail": "padding-bottom=0px"
+    },
+    {
+      "id": "w8.pengaturan.scroll.768",
+      "status": "pass",
+      "detail": "auto, scrollable=true"
+    },
+    {
+      "id": "w8.pengaturan.ekor.375",
+      "status": "pass",
+      "detail": "padding-bottom=0px"
+    },
+    {
+      "id": "w8.pengaturan.scroll.375",
+      "status": "pass",
+      "detail": "auto, scrollable=true"
+    },
+    {
+      "id": "w8.ekspor.default-tajam",
+      "status": "pass",
+      "detail": "{\"scale\":\"2\",\"background\":\"theme\",\"margin\":\"40\"}"
+    },
+    {
+      "id": "w8.ekspor.png-tajam",
+      "status": "pass",
+      "detail": "Untitled Diagram-2026-11-28.png / 30024 byte / 89504e470d0a1a0a"
+    },
+    {
+      "id": "w8.ekspor.jpg-putih",
+      "status": "pass",
+      "detail": "Untitled Diagram-2026-11-28.jpg / 8151 byte / ffd8ff"
+    },
+    {
+      "id": "w8.ekspor.webp-tajam",
+      "status": "pass",
+      "detail": "Untitled Diagram-2026-11-28.webp / 2784 byte / RIFFWEBP"
+    },
+    {
+      "id": "w8.ekspor.svg-mandiri",
+      "status": "pass",
+      "detail": "Untitled Diagram-2026-11-28.svg / 10018 byte / svg"
+    },
+    {
+      "id": "w8.ekspor.svg-tanpa-foreignobject",
+      "status": "pass",
+      "detail": "shape labels converted to SVG text"
+    },
+    {
+      "id": "w8.ekspor.svg-latar-opak",
+      "status": "pass",
+      "detail": "fill=#0a0a0b"
+    },
+    {
+      "id": "w8.tema.dark",
+      "status": "pass",
+      "detail": "data-theme=null"
+    },
+    {
+      "id": "w8.overflow.dark.375",
+      "status": "pass",
+      "detail": "overflow=0px"
+    },
+    {
+      "id": "w8.overflow.dark.768",
+      "status": "pass",
+      "detail": "overflow=0px"
+    },
+    {
+      "id": "w8.overflow.dark.1024",
+      "status": "pass",
+      "detail": "overflow=0px"
+    },
+    {
+      "id": "w8.overflow.dark.1440",
+      "status": "pass",
+      "detail": "overflow=0px"
+    },
+    {
+      "id": "w8.tema.light",
+      "status": "pass",
+      "detail": "data-theme=light"
+    },
+    {
+      "id": "w8.overflow.light.375",
+      "status": "pass",
+      "detail": "overflow=0px"
+    },
+    {
+      "id": "w8.overflow.light.768",
+      "status": "pass",
+      "detail": "overflow=0px"
+    },
+    {
+      "id": "w8.overflow.light.1024",
+      "status": "pass",
+      "detail": "overflow=0px"
+    },
+    {
+      "id": "w8.overflow.light.1440",
+      "status": "pass",
+      "detail": "overflow=0px"
+    },
+    {
+      "id": "w8.konsol.nol-error",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "id": "w8.halaman.nol-error",
+      "status": "pass",
+      "detail": ""
+    }
+  ]
+}

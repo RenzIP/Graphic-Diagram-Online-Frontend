@@ -8,7 +8,14 @@ import { selectionStore } from '../../lib/stores/selection.js';
 import { pageStore } from '../../lib/stores/page.js';
 import { getPageScopedState } from '../../lib/utils/pages.js';
 import { getEdgeLabelLayout } from '../../lib/utils/edgeLabelLayout.js';
-import { getEdgeBundleIndex, getEdgeGeometry, getPolylineRatioAtPoint } from '../../lib/utils/geometry.js';
+import {
+	getEdgeBundleIndex,
+	getEdgeBundleOffset,
+	getEdgeGeometry,
+	getPolylineRatioAtPoint,
+	getWaypointAddPoints,
+	roundWaypointPoint
+} from '../../lib/utils/geometry.js';
 
 function clientToDiagram(clientX, clientY) {
 	if (typeof document === 'undefined') return null;
@@ -26,94 +33,162 @@ function clientToDiagram(clientX, clientY) {
 	return { x: local.x, y: local.y };
 }
 
-function getEdgeById(id) {
-	return documentStore.get().edges.find((edge) => edge.id === id) ?? null;
+function getEdgeContext(edgeId) {
+	const currentDocument = documentStore.get();
+	const edge = currentDocument.edges.find((item) => item.id === edgeId) ?? null;
+	if (!edge) return null;
+	const sourceNode = currentDocument.nodes.find((node) => node.id === edge.source) ?? null;
+	const targetNode = currentDocument.nodes.find((node) => node.id === edge.target) ?? null;
+	if (!sourceNode || !targetNode) return null;
+	const bundle = getEdgeBundleIndex(currentDocument.edges, edge);
+	const geometry = getEdgeGeometry(sourceNode, targetNode, edge, bundle, currentDocument.nodes);
+	const offset = getEdgeBundleOffset(geometry.source, geometry.target, bundle);
+	return { edge, bundle, geometry, offset };
 }
 
-function getNodeById(id) {
-	return documentStore.get().nodes.find((node) => node.id === id) ?? null;
-}
-
-function roundPoint(point) {
-	return { x: Math.round(point.x * 10) / 10, y: Math.round(point.y * 10) / 10 };
+function writeWaypoint(edgeId, index, point) {
+	const current = documentStore.get().edges.find((item) => item.id === edgeId);
+	if (!current) return;
+	const waypoints = Array.isArray(current.waypoints) ? [...current.waypoints] : [];
+	waypoints[index] = roundWaypointPoint(point);
+	documentStore.updateEdge(edgeId, { waypoints });
 }
 
 function startWaypointDrag(event, edgeId, index) {
+	if (event.button !== 0) return;
 	event.stopPropagation();
 	event.preventDefault();
-	const edge = getEdgeById(edgeId);
-	if (!edge) return;
+	const context = getEdgeContext(edgeId);
+	if (!context) return;
+	const snapshot = Array.isArray(context.edge.waypoints) ? context.edge.waypoints.map((point) => ({ ...point })) : [];
 	documentStore.beginBatch();
 	let moved = false;
+	let finished = false;
+
+	function cleanup() {
+		window.removeEventListener('mousemove', handleMove);
+		window.removeEventListener('mouseup', finish);
+		window.removeEventListener('blur', cancel);
+		window.removeEventListener('gradiol:cancel-interaction', cancel);
+	}
 
 	function handleMove(moveEvent) {
+		if (moveEvent.buttons === 0) return;
 		const point = clientToDiagram(moveEvent.clientX, moveEvent.clientY);
 		if (!point) return;
 		moved = true;
-		const current = getEdgeById(edgeId);
-		if (!current) return;
-		const waypoints = Array.isArray(current.waypoints) ? [...current.waypoints] : [];
-		waypoints[index] = roundPoint(point);
-		documentStore.updateEdge(edgeId, { waypoints });
+		writeWaypoint(edgeId, index, { x: point.x - context.offset.x, y: point.y - context.offset.y });
 	}
 
 	function finish() {
-		window.removeEventListener('mousemove', handleMove);
-		window.removeEventListener('mouseup', finish);
+		if (finished) return;
+		finished = true;
+		cleanup();
 		if (moved) documentStore.endBatch();
 		else documentStore.cancelBatch();
 	}
 
+	function cancel() {
+		if (finished) return;
+		finished = true;
+		cleanup();
+		if (moved) documentStore.updateEdge(edgeId, { waypoints: snapshot });
+		documentStore.cancelBatch();
+	}
+
 	window.addEventListener('mousemove', handleMove);
 	window.addEventListener('mouseup', finish);
+	window.addEventListener('blur', cancel);
+	window.addEventListener('gradiol:cancel-interaction', cancel);
+}
+
+function nudgeWaypoint(event, edgeId, index, dx, dy) {
+	event.stopPropagation();
+	event.preventDefault();
+	const context = getEdgeContext(edgeId);
+	const point = context?.edge?.waypoints?.[index];
+	if (!point) return;
+	documentStore.beginBatch();
+	writeWaypoint(edgeId, index, { x: point.x + dx, y: point.y + dy });
+	documentStore.endBatch();
+}
+
+function deleteWaypoint(event, edgeId, index) {
+	event.stopPropagation();
+	event.preventDefault();
+	const current = documentStore.get().edges.find((item) => item.id === edgeId);
+	if (!current) return;
+	const waypoints = (current.waypoints ?? []).filter((_, i) => i !== index);
+	documentStore.updateEdges([{ id: edgeId, data: { waypoints } }]);
 }
 
 function startLabelDrag(event, edgeId) {
+	if (event.button !== 0) return;
 	event.stopPropagation();
 	event.preventDefault();
-	const edge = getEdgeById(edgeId);
-	if (!edge) return;
+	const context = getEdgeContext(edgeId);
+	if (!context) return;
+	const originalOffset = context.edge.labelOffset;
 	documentStore.beginBatch();
 	let moved = false;
+	let finished = false;
+
+	function cleanup() {
+		window.removeEventListener('mousemove', handleMove);
+		window.removeEventListener('mouseup', finish);
+		window.removeEventListener('blur', cancel);
+		window.removeEventListener('gradiol:cancel-interaction', cancel);
+	}
 
 	function handleMove(moveEvent) {
+		if (moveEvent.buttons === 0) return;
 		const point = clientToDiagram(moveEvent.clientX, moveEvent.clientY);
 		if (!point) return;
-		const current = getEdgeById(edgeId);
-		const sourceNode = current && getNodeById(current.source);
-		const targetNode = current && getNodeById(current.target);
-		if (!current || !sourceNode || !targetNode) return;
-		const bundle = getEdgeBundleIndex(documentStore.get().edges, current);
-		const geometry = getEdgeGeometry(sourceNode, targetNode, current, bundle, documentStore.get().nodes);
-		const ratio = getPolylineRatioAtPoint(geometry.points, point);
+		const ratio = getPolylineRatioAtPoint(context.geometry.points, point);
 		moved = true;
 		documentStore.updateEdge(edgeId, { labelOffset: Math.round(ratio * 1000) / 1000 });
 	}
 
 	function finish() {
-		window.removeEventListener('mousemove', handleMove);
-		window.removeEventListener('mouseup', finish);
+		if (finished) return;
+		finished = true;
+		cleanup();
 		if (moved) documentStore.endBatch();
 		else documentStore.cancelBatch();
 	}
 
+	function cancel() {
+		if (finished) return;
+		finished = true;
+		cleanup();
+		if (moved) {
+			if (originalOffset == null) documentStore.clearEdgeFields(edgeId, ['labelOffset']);
+			else documentStore.updateEdge(edgeId, { labelOffset: originalOffset });
+		}
+		documentStore.cancelBatch();
+	}
+
 	window.addEventListener('mousemove', handleMove);
 	window.addEventListener('mouseup', finish);
+	window.addEventListener('blur', cancel);
+	window.addEventListener('gradiol:cancel-interaction', cancel);
 }
 
-function addWaypoint(event, edgeId, point) {
+function addWaypoint(event, edgeId, insertion) {
+	if (event.button != null && event.button !== 0) return;
 	event.stopPropagation();
 	event.preventDefault();
-	const edge = getEdgeById(edgeId);
-	if (!edge) return;
-	const waypoints = Array.isArray(edge.waypoints) ? [...edge.waypoints] : [];
-	waypoints.push(roundPoint(point));
+	const current = documentStore.get().edges.find((item) => item.id === edgeId);
+	if (!current) return;
+	const waypoints = Array.isArray(current.waypoints) ? [...current.waypoints] : [];
+	waypoints.splice(insertion.index, 0, insertion.point);
 	documentStore.beginBatch();
 	documentStore.updateEdge(edgeId, { waypoints });
 	documentStore.endBatch();
 }
 
 function resetRoute(event, edgeId) {
+	if (event.button != null && event.button !== 0) return;
 	event.stopPropagation();
 	event.preventDefault();
 	documentStore.clearEdgeFields(edgeId, ['waypoints', 'waypoint']);
@@ -142,39 +217,74 @@ export default function EdgeHandleRenderer() {
 				if (!sourceNode || !targetNode) return null;
 				const bundle = getEdgeBundleIndex(allEdges, edge);
 				const geometry = getEdgeGeometry(sourceNode, targetNode, edge, bundle, allNodes);
+				const offset = getEdgeBundleOffset(geometry.source, geometry.target, bundle);
 				const waypoints = Array.isArray(edge.waypoints) ? edge.waypoints : [];
-				const routePoints = [geometry.source, ...waypoints, geometry.target];
+				const addPoints = getWaypointAddPoints(geometry, waypoints, bundle, 1);
 				const labelPoint = layout.labelPositions[edgeId] ?? geometry.labelPoint ?? geometry.midPoint;
+				const visiblePoint = (point) => ({ x: point.x + offset.x, y: point.y + offset.y });
 
 				return (
 					<g key={`handles-${edgeId}`}>
-						{waypoints.map((point, index) => (
-							<circle
-								key={`waypoint-${index}`}
-								cx={point.x}
-								cy={point.y}
-								r={5 * scale}
-								className="editor-edge-waypoint cursor-grab fill-[var(--canvas)] stroke-[var(--accent)]"
-								strokeWidth={1.5 * scale}
-								data-gradiol-ui="true"
-								aria-label={`Geser waypoint ${index + 1}`}
-								onMouseDown={(event) => startWaypointDrag(event, edgeId, index)}
-							/>
-						))}
-
-						{routePoints.slice(0, -1).map((point, index) => {
-							const next = routePoints[index + 1];
-							const middle = { x: (point.x + next.x) / 2, y: (point.y + next.y) / 2 };
+						{addPoints.map((insertion, index) => {
+							const at = visiblePoint(insertion.point);
 							return (
 								<g
 									key={`add-waypoint-${index}`}
-									className="cursor-copy"
+									className="editor-edge-waypoint-add cursor-copy"
 									data-gradiol-ui="true"
-									aria-label={`Tambah waypoint pada segmen ${index + 1}`}
-									onMouseDown={(event) => addWaypoint(event, edgeId, middle)}
+									data-gradiol-interaction="true"
+									data-testid={`editor-edge-waypoint-add-${index + 1}`}
+									data-edge-id={edgeId}
+									role="button"
+									tabIndex={0}
+									aria-label={`Sisipkan titik rute pada segmen ${index + 1}`}
+									onMouseDown={(event) => addWaypoint(event, edgeId, insertion)}
+									onKeyDown={(event) => {
+										if (event.key === 'Enter' || event.key === ' ') addWaypoint(event, edgeId, insertion);
+									}}
 								>
-									<circle cx={middle.x} cy={middle.y} r={5 * scale} className="fill-[var(--canvas)] stroke-[var(--border-strong)]" strokeWidth={1 * scale} />
-									<text x={middle.x} y={middle.y + 3 * scale} textAnchor="middle" fontSize={9 * scale} fill="var(--text-faint)">+</text>
+									<circle cx={at.x} cy={at.y} r={11 * scale} fill="transparent" />
+									<circle cx={at.x} cy={at.y} r={5 * scale} className="fill-[var(--canvas)] stroke-[var(--border-strong)]" strokeWidth={1 * scale} />
+									<text x={at.x} y={at.y + 3 * scale} textAnchor="middle" fontSize={9 * scale} fill="var(--text-faint)">+</text>
+								</g>
+							);
+						})}
+
+						{waypoints.map((point, index) => {
+							const at = visiblePoint(point);
+							return (
+								<g
+									key={`waypoint-${index}`}
+									className="editor-edge-waypoint-group"
+									data-gradiol-ui="true"
+									data-gradiol-interaction="true"
+									data-testid={`editor-edge-waypoint-drag-${index + 1}`}
+									data-edge-id={edgeId}
+									role="button"
+									tabIndex={0}
+									aria-label={`Geser waypoint ${index + 1}`}
+									onMouseDown={(event) => startWaypointDrag(event, edgeId, index)}
+									onKeyDown={(event) => {
+										if (event.key === 'Delete' || event.key === 'Backspace') deleteWaypoint(event, edgeId, index);
+										else if (event.key === 'Enter' || event.key === ' ') {
+											event.preventDefault();
+											event.stopPropagation();
+											selectionStore.selectEdge(edgeId);
+										} else if (event.key === 'ArrowLeft') nudgeWaypoint(event, edgeId, index, event.shiftKey ? -10 : -1, 0);
+										else if (event.key === 'ArrowRight') nudgeWaypoint(event, edgeId, index, event.shiftKey ? 10 : 1, 0);
+										else if (event.key === 'ArrowUp') nudgeWaypoint(event, edgeId, index, 0, event.shiftKey ? -10 : -1);
+										else if (event.key === 'ArrowDown') nudgeWaypoint(event, edgeId, index, 0, event.shiftKey ? 10 : 1);
+									}}
+								>
+									<circle cx={at.x} cy={at.y} r={11 * scale} fill="transparent" />
+									<circle
+										cx={at.x}
+										cy={at.y}
+										r={5 * scale}
+										className="editor-edge-waypoint cursor-grab fill-[var(--canvas)] stroke-[var(--accent)]"
+										strokeWidth={1.5 * scale}
+										data-gradiol-ui="true"
+									/>
 								</g>
 							);
 						})}
@@ -183,6 +293,9 @@ export default function EdgeHandleRenderer() {
 							<g
 								className="cursor-ew-resize"
 								data-gradiol-ui="true"
+								data-gradiol-interaction="true"
+								data-testid="editor-edge-label-drag"
+								data-edge-id={edgeId}
 								aria-label="Geser label edge sepanjang garis"
 								onMouseDown={(event) => startLabelDrag(event, edgeId)}
 							>
@@ -203,8 +316,16 @@ export default function EdgeHandleRenderer() {
 							<g
 								className="cursor-pointer"
 								data-gradiol-ui="true"
+								data-gradiol-interaction="true"
+								data-testid="editor-edge-canvas-reset-route"
+								data-edge-id={edgeId}
+								role="button"
+								tabIndex={0}
 								aria-label="Reset rute"
 								onMouseDown={(event) => resetRoute(event, edgeId)}
+								onKeyDown={(event) => {
+									if (event.key === 'Enter' || event.key === ' ') resetRoute(event, edgeId);
+								}}
 							>
 								<rect
 									x={labelPoint.x - 26 * scale}

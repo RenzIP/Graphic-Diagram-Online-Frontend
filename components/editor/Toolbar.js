@@ -259,7 +259,7 @@ export default function Toolbar({
 		onTitleChange?.(titleInput);
 	}
 
-	function handleExport(format) {
+	async function handleExport(format) {
 		// B6: exports mirror the visible canvas — the active page only. Legacy
 		// documents are returned untouched by getPageScopedState.
 		const full = getPageScopedState(documentStore.get(), pageStore.get());
@@ -270,15 +270,20 @@ export default function Toolbar({
 		const baseTitle = `${titleInput || title}${suffix}`;
 		const filename = filenameFromPattern(preferences.exportFilenamePattern, baseTitle);
 		const options = { scale: exportScale, background: exportBackground, margin: exportMargin };
-		if (format === 'png' && svgRef) exportPNG(svgRef, state, `${filename}.png`, filter, options);
-		if (format === 'jpg' && svgRef) exportJPG(svgRef, state, `${filename}.jpg`, filter, options);
-		if (format === 'webp' && svgRef) exportWebP(svgRef, state, `${filename}.webp`, filter, options);
-		if (format === 'svg' && svgRef) exportSVG(svgRef, state, `${filename}.svg`, filter, options);
-		// Direct download via jspdf. The Berkas → Cetak command remains window.print().
-		if (format === 'pdf' && svgRef) exportPDF(svgRef, state, `${filename}.pdf`, filter, options);
-		if (format === 'json') exportJSON(state, `${filename}.json`);
-		if (format === 'dsl') exportDSL(serializeToText(state, diagramType, baseTitle), `${filename}.dsl`);
-		setShowExportModal(false);
+		try {
+			if (format === 'png' && svgRef) await exportPNG(svgRef, state, `${filename}.png`, filter, options);
+			if (format === 'jpg' && svgRef) await exportJPG(svgRef, state, `${filename}.jpg`, filter, options);
+			if (format === 'webp' && svgRef) await exportWebP(svgRef, state, `${filename}.webp`, filter, options);
+			if (format === 'svg' && svgRef) exportSVG(svgRef, state, `${filename}.svg`, filter, options);
+			// Direct download via jspdf. The Berkas → Cetak command remains window.print().
+			if (format === 'pdf' && svgRef) await (exportPDF(svgRef, state, `${filename}.pdf`, filter, options));
+			if (format === 'json') exportJSON(state, `${filename}.json`);
+			if (format === 'dsl') exportDSL(serializeToText(state, diagramType, baseTitle), `${filename}.dsl`);
+			setShowExportModal(false);
+		} catch (error) {
+			window.__gradiol_toast?.('Ekspor gagal. Coba lagi.', 'error');
+			console.error('Ekspor gagal', error);
+		}
 	}
 
 	async function handleCopyImage() {
@@ -560,7 +565,7 @@ export default function Toolbar({
 				<div className="editor-toolbar-right flex items-center gap-3">
 					<ConnectionStatus />
 					<PresenceBar />
-					<Button variant="secondary" size="sm" className="editor-export-button" title="Ekspor Diagram" data-testid="editor-export-button" onClick={() => setShowExportModal(true)}>
+					<Button variant="secondary" size="sm" className="editor-export-button" title="Ekspor Diagram" data-testid="editor-export-button" onClick={() => { setExportSelectionOnly(false); setShowExportModal(true); }}>
 						<Icon path="M12 4v12m0 0-4-4m4 4 4-4M4 16v1a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-1" />
 						<span>Ekspor</span>
 					</Button>

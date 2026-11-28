@@ -19,7 +19,7 @@ import { documentStore } from '../../lib/stores/document.js';
 import { selectionStore } from '../../lib/stores/selection.js';
 import { preferencesStore, DEFAULT_PREFERENCES } from '../../lib/stores/preferences.js';
 import { normalizeEdgeMarker, normalizeEdgeType } from '../../lib/utils/constants.js';
-import { getEffectiveEdgeCornerRadius } from '../../lib/utils/geometry.js';
+import { getEdgeBundleIndex, getEdgeGeometry, getEffectiveEdgeCornerRadius, getWaypointInsertion } from '../../lib/utils/geometry.js';
 import {
 	MIXED,
 	addRecentColor,
@@ -266,16 +266,17 @@ export default function PropertyPanel({ onKeyDown }) {
 		if (!singleEdge) return;
 		const source = doc.nodes.find((node) => node.id === singleEdge.source);
 		const target = doc.nodes.find((node) => node.id === singleEdge.target);
-		const center = (node) => ({
-			x: (node?.position.x ?? 0) + (node?.width ?? 120) / 2,
-			y: (node?.position.y ?? 0) + (node?.height ?? 60) / 2
-		});
-		const from = center(source);
-		const to = center(target);
-		documentStore.updateEdges([{
-			id: singleEdge.id,
-			data: { waypoints: [...(singleEdge.waypoints ?? []), { x: Math.round((from.x + to.x) / 2), y: Math.round((from.y + to.y) / 2) }] }
-		}]);
+		if (!source || !target) return;
+		const bundle = getEdgeBundleIndex(doc.edges, singleEdge);
+		const geometry = getEdgeGeometry(source, target, singleEdge, bundle, doc.nodes);
+		const midpoint = {
+			x: (geometry.source.x + geometry.target.x) / 2,
+			y: (geometry.source.y + geometry.target.y) / 2
+		};
+		const insertion = getWaypointInsertion(geometry, midpoint, singleEdge.waypoints ?? [], bundle);
+		const waypoints = [...(singleEdge.waypoints ?? [])];
+		waypoints.splice(insertion.index, 0, insertion.point);
+		documentStore.updateEdges([{ id: singleEdge.id, data: { waypoints } }]);
 	}
 
 	function removeWaypoint(index) {

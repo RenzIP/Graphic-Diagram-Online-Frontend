@@ -139,14 +139,16 @@ async function capture(page, name, state, width, theme) {
 	await page.waitForLoadState('networkidle', { timeout: 60000 }).catch(() => {});
 	await page.waitForTimeout(180);
 	const file = `${name}-${state}-${width}-${theme.label}.png`;
-	await page.screenshot({ path: fileURLToPath(new URL(file, screenDir)), fullPage: true });
+	// The app shell is viewport-locked and settings uses an inner scroller.
+	// A full-page capture would add thousands of uniform blank rows below it.
+	await page.screenshot({ path: fileURLToPath(new URL(file, screenDir)), fullPage: false });
 	manifest.berkas.push({
 		berkas: `e2e/screens/${file}`,
 		halaman: name,
 		keadaan: state,
 		lebar: width,
 		tema: theme.label,
-		penuh: true
+		penuh: false
 	});
 	console.log(`Tangkapan: ${file}`);
 }

@@ -4806,3 +4806,26 @@ html[data-reduced-motion='true'] *::after {
 	transition-duration: 0.01ms !important;
 	scroll-behavior: auto !important;
 }
+
+/* W8: manual edge routing points. The larger transparent circle keeps
+   mouse and touch targets comfortable without appearing in exports. */
+.editor-edge-waypoint-group,
+.editor-edge-waypoint-add {
+	outline: none;
+}
+
+.editor-edge-waypoint-group:hover .editor-edge-waypoint,
+.editor-edge-waypoint-group:focus-visible .editor-edge-waypoint,
+.editor-edge-waypoint-add:hover circle:not([fill='transparent']),
+.editor-edge-waypoint-add:focus-visible circle:not([fill='transparent']) {
+	stroke-width: 2.5px;
+	filter: drop-shadow(0 0 3px var(--accent));
+}
+
+@media (pointer: coarse) {
+	.editor-edge-waypoint-group > circle:first-child,
+	.editor-edge-waypoint-add > circle:first-child {
+		stroke: var(--accent);
+		stroke-width: 0.5px;
+	}
+}

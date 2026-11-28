@@ -4,7 +4,7 @@ import { memo, useEffect, useState } from 'react';
 import { useGestureBatch } from '../../hooks/useGestureBatch.js';
 import { getEdgeLabelSize } from '../../lib/utils/edgeLabelSize.js';
 import { getEffectiveStrokeDasharray } from '../../lib/utils/edgeVisuals.js';
-import { getEdgeGeometry } from '../../lib/utils/geometry.js';
+import { getEdgeGeometry, getWaypointInsertion } from '../../lib/utils/geometry.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { selectionStore } from '../../lib/stores/selection.js';
 import { canvasStore } from '../../lib/stores/canvas.js';
@@ -62,15 +62,18 @@ function BaseEdge({ edge, sourceNode, targetNode, bundle = { index: 0, total: 1 
 
 	function handleClick(e) {
 		e.stopPropagation();
-		if (waypointMode) {
+		if (waypointMode && !e.target?.closest?.('[data-gradiol-interaction="true"]')) {
 			const rect = e.currentTarget.ownerSVGElement?.getBoundingClientRect?.();
 			if (rect) {
 				const transform = canvasStore.get();
 				const point = {
-					x: Math.round((e.clientX - rect.left - transform.x) / transform.k),
-					y: Math.round((e.clientY - rect.top - transform.y) / transform.k)
+					x: (e.clientX - rect.left - transform.x) / transform.k,
+					y: (e.clientY - rect.top - transform.y) / transform.k
 				};
-				documentStore.updateEdges([{ id: edge.id, data: { waypoints: [...(edge.waypoints ?? []), point] } }]);
+				const insertion = getWaypointInsertion(geometry, point, edge.waypoints ?? [], bundle);
+				const waypoints = [...(edge.waypoints ?? [])];
+				waypoints.splice(insertion.index, 0, insertion.point);
+				documentStore.updateEdges([{ id: edge.id, data: { waypoints } }]);
 			}
 		}
 		selectionStore.selectEdge(edge.id, e.shiftKey || e.ctrlKey || e.metaKey);

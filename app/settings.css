@@ -27,7 +27,7 @@
 	gap: 2.5rem;
 	max-width: 1200px;
 	margin-inline: auto;
-	padding: 1.25rem 2rem 3rem;
+	padding: 1.25rem 2rem 0;
 	min-width: 0;
 }
 
@@ -256,7 +256,7 @@
 	.settings-layout {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 1.5rem;
-		padding: 1rem 1.25rem 2.5rem;
+		padding: 1rem 1.25rem 0;
 	}
 
 	.settings-nav {
