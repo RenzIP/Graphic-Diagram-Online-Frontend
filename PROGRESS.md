@@ -827,3 +827,14 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   - **P8 - Backend/data (B1-B5):** (1) dengan Auto Save mati, PUT `content`/`view` yang berisi kunci tambahan lalu refresh: kunci itu masih terbaca (B1); (2) ubah posisi node, buka **Riwayat versi**, pulihkan versi lama, dan pastikan posisi serta routing kembali (B2); (3) buka dua tab, simpan versi basi di tab A, lalu pilih **Timpa** pada dialog konflik dan pastikan tab pengamat tidak mengirim PUT balik (B3); (4) ubah tipe diagram lewat **Ekstra → Jenis diagram** dan lewat header `@<tipe> "<judul>"`, simpan, refresh, lalu coba nilai `gantt` dan pastikan ditolak `400` tanpa versi berubah (B4); (5) ulangi lima langkah manual di entri P8/B5 untuk identitas, urutan lapisan, antrean offline, dan resync (B5).
   - **P8 - B6 dan OAuth:** (1) dokumen lama tetap satu tab **Halaman-1** tanpa kunci `pages`/`pageId` di API; (2) tambah halaman di satu tab, node halaman 2 tidak tampil di halaman 1, dan tab lain menerima daftar halaman; (3) ganti nama, pindah, simpan, refresh, lalu cek GET `/api/documents/<id>`; (4) hapus sampai satu halaman dan pastikan tombol hapus mati; (5) dari `/login` klik **Google** dan **GitHub** di halaman terpisah, pastikan `redirect_uri` memakai port `8081` dan `client_id` tidak kosong, lalu jalankan `e2e/oauth-smoke.mjs` 14/0.
 - **Status berhenti:** seluruh gerbang P8/B0-B6 dan perbaikan redirect OAuth hijau; `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` exit 0 dengan 0 fail. Kerja dilanjutkan atas permintaan pengguna; B7 tetap tidak dikerjakan.
+
+---
+
+## P8 - UJI-MANUAL.md (dokumentasi)
+
+- **Tugas:** menyediakan prosedur manual checkpoint P8 yang dapat dijalankan ulang: perintah PowerShell untuk menyalakan Postgres/Redis lokal, backend dev `8081`, frontend `3001`, login `gradiol_e2e`, serta langkah klik-demi-klik P3-P8 dan daftar jujur "Yang belum teruji".
+- **File diubah:** `UJI-MANUAL.md` (baru), `PROGRESS.md`.
+- **Hash commit:** dicatat setelah commit; pekerjaan dihentikan sesuai permintaan dan menunggu `"lanjut"`.
+- **Gerbang:** dokumentasi saja; tidak ada kode, skema, endpoint, atau konfigurasi yang diubah. Perintah dan selector mengikuti bukti yang sudah tercatat di entri P3-P8, `RUNBOOK.md`, dan `CONTROLS.md`. Tidak ada kata sandi atau nilai rahasia yang ditulis; hanya nama variabel `E2E_PASSWORD` dan `E2E_SEED_PASSWORD` yang disebut.
+- **Cara uji manual 3-5 langkah:** lihat `UJI-MANUAL.md` bagian 1.2-1.6 untuk menyalakan stack dan login, lalu bagian 2 untuk P3-P8; setiap fitur memuat 3-5 klik dengan hasil yang diharapkan.
+- **Langkah berikutnya:** jalankan prosedur manual bila diminta dan catat hasilnya; P9-P12 dan B7 tetap belum dikerjakan.
