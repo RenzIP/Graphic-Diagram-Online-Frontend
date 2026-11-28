@@ -917,17 +917,17 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ---
 
-## P12 — dokumentasi final dan pagar verifikasi Docker (berjalan)
+## P12 — dokumentasi final dan pagar verifikasi Docker (selesai)
 
 - **Tugas:** menyelesaikan `RUNBOOK.md`, `BACKEND-CHANGES.md` final, `CONTROLS.md` final, dan laporan akhir dengan `git diff --stat`, dependency baru, seluruh gerbang, daftar jujur belum teruji/sengaja tidak dikerjakan, serta risiko tersisa.
-- **Hash commit:** commit dokumentasi backend `e8d4b0e` (`docs(backend): finalize P12 backend change record`); kode backend tetap `c450665`. Hash commit dokumentasi frontend ini dibaca dari `git log -1 --format=%h` setelah commit.
+- **Hash commit:** commit dokumentasi backend `e8d4b0e` (`docs(backend): finalize P12 backend change record`) dan `969250d` (`docs(backend): record verified clean docker migration`); kode backend tetap `c450665`. Commit dokumentasi frontend sebelumnya `4f049ce` (`docs(p12): finalize runbook and progress gate`); commit penutup ini dibaca dari `git log -1 --format=%h` setelah commit.
 - **File diubah:** `RUNBOOK.md`, `CONTROLS.md` (final pada commit `b632cca`), `PROGRESS.md`; backend `BACKEND-CHANGES.md`.
-- **Gerbang:** frontend lint 0 error / 1 warning lama, build sukses, 55 file unit lulus, `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` exit 0; backend `go test ./...` dan `go build ./...` lulus, `8081/api/health` 200.
+- **Gerbang:** frontend lint 0 error / 1 warning lama, build sukses, 55 file unit lulus, `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` exit 0; backend `go test ./...` dan `go build ./...` lulus, `8081/api/health` 200. Docker verifikasi: `migrate` exit **0**, `public_tables=6`, `18081/api/health` **200**, volume `gradiol-verify_postgres_data`, URL DB/Redis lokal (pemeriksaan Boolean tanpa mencetak nilai), backup `D:\backup-gradiol-verify-2026-11-28.sql` dibuat setelah konfirmasi pengguna.
 - **Cara uji manual 3-5 langkah:**
   1. Buka `RUNBOOK.md` dan ikuti gerbang frontend dengan `$env:E2E_STRICT='1'`, `$env:E2E_BACKEND='1'`, lalu `node e2e/run-all.mjs`.
   2. Periksa `CONTROLS.md`: semua baris kontrol berstatus **berfungsi**; hanya batas jujur di luar baris yang bertanda menunggu pengguna/belum teruji.
   3. Dari repo backend jalankan `go test ./...` dan `go build ./...`; pastikan tidak ada perubahan kontrak lama.
   4. Untuk Docker, pakai `$docker` penuh ke `docker.exe`, proyek `gradiol-verify`, `--env-file D:\gradiol-temp\gradiol-verify\verify.env`, dan override `verify-override.yml`; jangan pakai volume `postgres_data` lama.
   5. Jalankan perintah `pg_dump` di `RUNBOOK.md` bagian 4 dan tunggu tepat `"backup selesai"` sebelum menjalankan perintah schema-changing.
-- **Belum teruji:** `docker compose up` dari nol termasuk `migrate setup` masih menunggu konfirmasi `"backup selesai"`; `db`/`redis` proyek `gradiol-verify` sudah aktif dengan volume baru kosong (`public_tables=0`), `migrate`/`backend` belum dijalankan.
-- **Langkah berikutnya:** setelah pengguna menulis `"backup selesai"`, jalankan `migrate setup` + verifikasi health, lalu tulis laporan akhir P12 dan berhenti tanpa push/PR/review/merge.
+- **Belum teruji:** pembaca layar NVDA/JAWS/VoiceOver, perangkat sentuh/kapan ketik fisik, skor axe/WCAG, konsent penuh OAuth (menunggu pendaftaran callback), dan login provider penuh. Docker dari nol sudah teruji dan tidak lagi masuk daftar ini.
+- **Langkah berikutnya:** tidak ada; P12 selesai. Berhenti setelah laporan akhir, tanpa push/PR/review/merge.

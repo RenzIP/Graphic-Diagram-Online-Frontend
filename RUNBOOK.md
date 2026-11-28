@@ -51,11 +51,11 @@ go build ./...
 
 Backend development `8081` memakai DB/Redis lokal, JWT development, `GRADIOL_SKIP_AUTOMIGRATE=1`, `BACKEND_URL=http://localhost:8081`, `FRONTEND_URL=http://localhost:3001`. Backend `8080` mewarisi `SUPABASE_DATABASE_URL` produksi dan **tidak pernah dipakai untuk uji tulis**. Seed uji: `$env:E2E_SEED_PASSWORD='<kata sandi uji lokal>'` lalu `go run ./cmd/e2eseed`; idempoten dan tidak menyentuh akun asli. Jangan menjalankan `go run ./cmd/seed`, `migrate reset`, atau `migrate drop` pada data yang ingin dipertahankan.
 
-## 4. Docker verifikasi terpisah (belum selesai)
+## 4. Docker verifikasi terpisah (selesai)
 
 Compose utama `Graphic-Diagram-Online-Backend/docker-compose.yml` memakai `env_file: .env` dan volume `postgres_data`. Untuk verifikasi dari nol, jangan memakai volume/port/container lama. Pakai proyek `gradiol-verify`, env file dan override di `D:\gradiol-temp\gradiol-verify`, serta port `15432`, `16379`, `18081`.
 
-Yang sudah dilakukan: `db` dan `redis` untuk proyek `gradiol-verify` sudah berjalan dengan volume baru `gradiol-verify_postgres_data`; `public_tables=0`. `migrate` dan `backend` **belum** dijalankan karena `migrate setup` mengubah skema dan menunggu gerbang backup.
+Setelah pengguna menulis `backup selesai`, seluruh stack dijalankan. Hasil: volume `gradiol-verify_postgres_data`, port `15432`/`16379`/`18081`, `migrate` exit **0**, `public_tables=6`, `GET http://localhost:18081/api/health` → **200** `{"status":"ok"}`. Pemeriksaan environment hanya menghasilkan boolean (tidak mencetak nilai): `SUPABASE_DATABASE_URL`/`DATABASE_URL` mengarah ke `db:5432/gradiol_verify`, `REDIS_URL=redis://redis:6379`, `GRADIOL_SKIP_AUTOMIGRATE=1`. Tidak ada koneksi ke produksi.
 
 Gerbang backup (wajib, sebelum perintah schema-changing apa pun):
 
@@ -89,7 +89,7 @@ Skip yang jujur: `p11l` hanya status `"Tersimpan"` API pada dokumen lokal `demo`
 
 ## 6. Status jujur
 
-Belum teruji: konsent penuh OAuth pada akun penyedia (**menunggu pengguna** mendaftarkan callback), login provider penuh, pembaca layar NVDA/JAWS/VoiceOver, perangkat sentuh/kapan ketik fisik, skor axe/WCAG, dan `docker compose up` dari nol termasuk `migrate setup` (menunggu `backup selesai`). B7 (tombol Bagikan), komentar tersimpan, unggah gambar ke server, dan template per-user sengaja tidak dikerjakan.
+Belum teruji: konsent penuh OAuth pada akun penyedia (**menunggu pengguna** mendaftarkan callback), login provider penuh, pembaca layar NVDA/JAWS/VoiceOver, perangkat sentuh/kapan ketik fisik, dan skor axe/WCAG. `docker compose up` dari nol termasuk `migrate setup` sudah **teruji** dengan backup yang dikonfirmasi. B7 (tombol Bagikan), komentar tersimpan, unggah gambar ke server, dan template per-user sengaja tidak dikerjakan.
 
 ## 7. Commit
 
