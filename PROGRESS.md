@@ -1044,7 +1044,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## W6 — Bukti visual akhir dan penutup Fase W (selesai)
 
-- **Commit:** W6 (hash dicatat menyusul dalam commit dokumentasi terpisah karena hash tidak dapat ditulis di dalam commit yang sama).
+- **Commit:** W6 `6ac607e` (hash dicatat menyusul dalam commit dokumentasi terpisah karena hash tidak dapat ditulis di dalam commit yang sama).
 - **File diubah:** `.gitignore`, `RUNBOOK.md`, `WEB-CONTROLS.md`, `package.json`, `e2e/shots.mjs` (baru), `test/test-w6-shots.mjs` (baru), `W6-REPORT.md` (baru), `PROGRESS.md`.
 - **Tugas:** tambahkan `npm run shots` dengan browser nyata, hasilkan 30 tangkapan landing/dashboard tamu/kosong/berisi/pengaturan pada 375/768/1440px dark/light, tutup status akhir inventaris kontrol, jalankan gerbang terakhir, tulis laporan jujur, lalu berhenti.
 - **Hasil utama:** `e2e/shots.mjs` memakai `launchBrowser()` dan API backend development `8081`, bukan data tiruan. Akun kosong dibuat sekali dan kredensialnya hanya ada di `e2e/screens/empty-account.json` (git-ignored). Untuk dashboard berisi, skrip membuat dokumen sementara berisi dua node dan satu edge lewat `POST` + `PUT /api/documents`, memastikan kartunya memuat `g.dt-node` dan bukan `rect.dt-fallback`, lalu menghapus dokumen (dan workspace bila dibuat) di `finally`; `manifest.json` mencatat `pembersihan`. Artefak `e2e/screens/` git-ignored. `WEB-CONTROLS.md` bagian 10 menjadi status akhir: kontrol yang ditampilkan **berfungsi**, dengan bukti e2e untuk assertion dan tangkapan hanya sebagai bukti visual. `W6-REPORT.md` mencatat batas yang belum teruji dan keputusan yang sengaja tidak dibuat. Tidak ada perubahan kode aplikasi, dependency, skema, atau secret.
