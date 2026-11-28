@@ -931,3 +931,21 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   5. Jalankan perintah `pg_dump` di `RUNBOOK.md` bagian 4 dan tunggu tepat `"backup selesai"` sebelum menjalankan perintah schema-changing.
 - **Belum teruji:** pembaca layar NVDA/JAWS/VoiceOver, perangkat sentuh/kapan ketik fisik, skor axe/WCAG, konsent penuh OAuth (menunggu pendaftaran callback), dan login provider penuh. Docker dari nol sudah teruji dan tidak lagi masuk daftar ini.
 - **Langkah berikutnya:** tidak ada; P12 selesai. Berhenti setelah laporan akhir, tanpa push/PR/review/merge.
+
+---
+
+## W0 — Audit landing, dashboard, dan pengaturan (selesai)
+
+- **Commit:** W0 `6f2f1d8`.
+- **File diubah:** `WEB-CONTROLS.md` (baru), `PROGRESS.md`. **Tidak ada kode aplikasi yang diubah.**
+- **Tugas:** inventaris setiap kontrol landing, dashboard, dan pengaturan; petakan endpoint yang sudah ada; petakan field daftar dokumen dan konsumen preferensi; periksa template dan dasar klaim landing; catat kontrol mati dan rencana W1–W6.
+- **Hasil utama:** cuplikan DSL landing memakai sintaks yang tidak dikenal parser; baris bentuk pada mockup memiliki affordance hover tanpa efek; nav jangkar, tab Kanvas/DSL, template, cara kerja, FAQ, dan menu mobile belum ada. Dashboard memiliki CTA duplikat, sidebar `+` tidak membuka pembuatan workspace, statistik tampil saat kosong, belum ada kisi/thumbnail/favorit/urut/aksi massal/banner tamu, dan masih ada string Inggris. Pengaturan hanya memuat profil, tema, notifikasi, autosave, dan ukuran grid; tidak ada `schemaVersion`/migrasi, dan preferensi hanya lokal. Endpoint profil, ganti kata sandi, dokumen, workspace, project, versi, dan WebSocket sudah ada; endpoint preferensi, sesi, akun tertaut, dan hapus akun self-service tidak ada. Daftar dokumen tidak mengembalikan `content`, sehingga thumbnail W3 harus mengambil `documentsApi.get(id)` secara malas.
+- **Gerbang:** `npm run lint` → 0 error, 1 warning lama `postcss.config.mjs`; `npm run build` → sukses; `npm run test:unit` → 55/55 file lulus; `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` → exit 0, seluruh skrip browser **0 gagal** (`backend-real` 12/0, `b1` 10/0, `b2` 12/0, `b3` 16/0, `b4` 15/0, `b5` 23/0, `b6` 18/0, `p11h` 15/23/18/0, `p11i` 23/0, `p11j` 24/0, `p11k` 27/0, `p11l` 54/0/1 skip, `p11m` 28/0/3 skip, `oauth-smoke` 14/0). Backend tidak disentuh; commit `2d18714` (`bridge/` YAML) sengaja dibiarkan.
+- **Cara uji manual 3–5 langkah:**
+  1. Buka `/` dan bandingkan cuplikan DSL di `WEB-CONTROLS.md` §1 dengan grammar `lib/dsl/parser.js`; pastikan tidak ada `node`/`edge`/`style` sebagai pernyataan.
+  2. Arahkan kursor ke baris `Flowchart` pada panel pratinjau; perhatikan hover tanpa aksi — dicatat sebagai kontrol mati, bukan dianggap berfungsi.
+  3. Buka `/dashboard` tanpa masuk; perhatikan CTA pembuatan yang berulang dan label `Mode tamu` tanpa penjelasan.
+  4. Buka `/settings`; ubah tema, lalu refresh — efek nyata, tetapi tidak ada tombol `Kembalikan ke bawaan`.
+  5. Periksa tabel endpoint dan kunci preferensi di `WEB-CONTROLS.md` §4–§5 terhadap kode; semua status masih jujur, belum ada klaim selesai.
+- **Belum teruji pada W0:** pembaca layar, perangkat sentuh fisik, skor axe/WCAG, dan konsent OAuth penuh. Tidak ada perubahan UI yang dinilai secara visual pada W0.
+- **Langkah berikutnya:** W1 — kamus teks Indonesia, komponen bersama, `renderDiagramThumbnail`, `formatRelativeTime`, skema pengaturan berversi + migrasi nilai lama, dan test unit.
