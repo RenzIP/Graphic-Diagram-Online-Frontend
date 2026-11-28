@@ -72,6 +72,49 @@ async function changeAndPersist(page, section, key, testId, action, expected, ef
 	check(`w4.${section}.bertahan-${key}`, JSON.stringify(persisted) === JSON.stringify(expected), `refresh=${JSON.stringify(persisted)}`);
 }
 
+// W7: kerapian pengaturan dibuktikan dari geometri dan gaya yang benar-benar
+// terpakai di browser, bukan dari teks CSS saja.
+async function checkLayout(page, label) {
+	const layout = await page.evaluate(() => {
+		const main = document.querySelector('.settings-page .page-main');
+		const header = document.querySelector('.settings-page .page-header');
+		const nav = document.querySelector('.settings-nav');
+		const row = document.querySelector('.setting-row');
+		const copy = row?.querySelector('.setting-row-copy');
+		const rowLabel = copy?.querySelector('.setting-label');
+		const description = copy?.querySelector('.setting-description');
+		const toggleLabel = document.querySelector('.setting-row-control .web-toggle-label');
+		const style = (element) => element ? getComputedStyle(element) : null;
+		return {
+			overflowY: style(main)?.overflowY,
+			scrollable: main ? main.scrollHeight > main.clientHeight : false,
+			headerBottom: header ? Math.round(header.getBoundingClientRect().bottom) : null,
+			navPosition: style(nav)?.position,
+			borderTop: style(row)?.borderTopWidth,
+			borderBottom: style(row)?.borderBottomWidth,
+			labelBottom: rowLabel ? Math.round(rowLabel.getBoundingClientRect().bottom) : null,
+			descriptionTop: description ? Math.round(description.getBoundingClientRect().top) : null,
+			toggleDisplay: toggleLabel ? style(toggleLabel).display : 'absent',
+			fontLabels: document.querySelectorAll('label[for="settings-fontSize"]').length
+		};
+	});
+	check(`w7.${label}.scroll`, layout.overflowY === 'auto' && layout.scrollable, `${layout.overflowY}, scrollable=${layout.scrollable}`);
+	check(`w7.${label}.garis-baris`, layout.borderTop === '0px' && layout.borderBottom === '1px', `${layout.borderTop}/${layout.borderBottom}`);
+	check(`w7.${label}.jarak-deskripsi`, layout.descriptionTop - layout.labelBottom <= 5, `${layout.descriptionTop - layout.labelBottom}px`);
+	check(`w7.${label}.label-toggle-tunggal`, layout.toggleDisplay === 'none' || layout.toggleDisplay === 'absent', layout.toggleDisplay);
+	check(`w7.${label}.label-select-tunggal`, layout.fontLabels === 1, `${layout.fontLabels} label`);
+	if (layout.navPosition === 'sticky') {
+		const navTop = await page.evaluate(async () => {
+			const main = document.querySelector('.settings-page .page-main');
+			main.scrollTop = 500;
+			await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+			return Math.round(document.querySelector('.settings-nav').getBoundingClientRect().top);
+		});
+		check(`w7.${label}.nav-terlihat`, navTop >= layout.headerBottom - 2, `nav=${navTop}, header=${layout.headerBottom}`);
+		await page.evaluate(() => { document.querySelector('.settings-page .page-main').scrollTop = 0; });
+	}
+}
+
 try {
 	const launched = await launchBrowser();
 	browser = launched.browser;
@@ -92,6 +135,17 @@ try {
 		const measured = await guestPage.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth }));
 		check(`w4.tamu.tanpa-overflow-${width}`, measured.scrollWidth <= measured.clientWidth + 1, `${measured.scrollWidth}/${measured.clientWidth}`);
 	}
+	await checkLayout(guestPage, 'tamu-1440');
+	await guestPage.getByTestId('settings-nav-editor').click();
+	await guestPage.waitForTimeout(200);
+	const anchored = await guestPage.evaluate(() => ({
+		sectionTop: Math.round(document.getElementById('pengaturan-editor').getBoundingClientRect().top),
+		headerBottom: Math.round(document.querySelector('.settings-page .page-header').getBoundingClientRect().bottom)
+	}));
+	check('w7.tamu.jangkar-terlihat', anchored.sectionTop >= anchored.headerBottom - 2, `section=${anchored.sectionTop}, header=${anchored.headerBottom}`);
+	await guestPage.setViewportSize({ width: 375, height: 900 });
+	await guestPage.waitForTimeout(120);
+	await checkLayout(guestPage, 'tamu-375');
 	await guest.close();
 
 	const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -171,6 +225,8 @@ try {
 	check('w4.akun.provider', provider.length > 0, `provider=${provider}`);
 	if (provider === 'Kata sandi') {
 		check('w4.akun.form-sandi', await page.getByTestId('settings-password-form').isVisible(), 'form kata sandi untuk akun lokal');
+		const passwordColumns = await page.evaluate(() => getComputedStyle(document.querySelector('[data-testid="settings-password-form"]')).gridTemplateColumns.split(' ').length);
+		check('w7.akun.form-sandi-sejajar', passwordColumns === 2, `${passwordColumns} kolom`);
 		// Bukti endpoint nyata tanpa sengaja memicu 401 di konsol browser:
 		// ubah ke kata sandi sementara, lalu kembali ke kata sandi semula.
 		const originalPassword = config.password;

@@ -1057,3 +1057,20 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   5. Jalankan `node --test test/test-w6-shots.mjs` dan `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs`; regresi Fase W dan editor tetap 0 gagal.
 - **Belum teruji pada W6:** pembaca layar NVDA/JAWS/VoiceOver, perangkat sentuh/kapan ketik fisik, skor axe/WCAG otomatis, dan alur lengkap OAuth menunggu callback `8081` didaftarkan. Tangkapan tidak mencakup 1024px dan tidak menjalankan assertion interaksi; bukti tersebut berasal dari e2e. Tidak ada klaim visual "sudah cantik".
 - **Langkah berikutnya:** tidak ada. Fase W selesai; berhenti tanpa push, pull request, review, atau merge.
+
+---
+
+## W7a - Kerapian halaman pengaturan (selesai)
+
+- **Commit:** W7a (hash dicatat menyusul dalam commit dokumentasi terpisah karena hash tidak dapat ditulis di dalam commit yang sama).
+- **File diubah:** `app/settings.css`, `app/(app)/settings/page.js`, `e2e/w4-settings.mjs`, `PROGRESS.md`.
+- **Tugas:** merapikan tata letak halaman pengaturan yang berantakan tanpa mengubah kunci, nilai, atau perilaku kontrol.
+- **Hasil utama:** isi halaman kini benar-benar bisa di-scroll di dalam `page-main`, dengan padding yang sejajar dengan header dan lebar maksimal yang menjaga ritme dua kolom. Border atas ganda pada `.setting-row` dan margin ganda pada deskripsi dihapus; label di dalam `Toggle` disembunyikan hanya saat berada di `SettingRow` karena label sudah ada di kolom kiri. Tujuh `Select` yang sudah diberi `htmlFor` tidak lagi membuat label tersembunyi kedua, sehingga setiap kontrol punya satu nama aksesibel. Form kata sandi mengikuti grid dua kolom yang sama dengan baris lain dan kembali satu kolom pada layar sempit. Navigasi bagian memakai offset sticky yang diukur dari tinggi header nyata, jadi tautan tidak tertutup header. Tidak ada dependency, endpoint, skema, atau kredensial baru.
+- **Gerbang:** `npm run lint` → 0 error, 1 warning lama `postcss.config.mjs`; `npm run build` → sukses, 12 halaman; `npm run test:unit` → seluruh unit test lulus, 0 gagal; `node e2e/w4-settings.mjs` dengan `E2E_BACKEND=1` → 88/88, 0 gagal, termasuk scroll nyata, satu garis per baris, jarak deskripsi, label toggle/select tunggal, jangkar terlihat, dan form sandi sejajar; nol error console/halaman/HTTP; tanpa overflow horizontal 375/768/1024/1440px. Frontend dibangun ulang dan server `3000`/`3001` direstart sebelum e2e. Tur penuh `run-all` dijalankan setelah ketiga sub-tugas W7.
+- **Cara uji manual 3-5 langkah:**
+  1. Buka `/settings` pada 1440px; gulir sampai bagian Data dan Tentang—keduanya kini dapat dibaca dan tidak terpotong.
+  2. Klik tautan **Editor** di navigasi kiri; judul bagian harus mendarat di bawah header, bukan tertutupnya.
+  3. Perhatikan setiap baris: satu garis pemisah, deskripsi dekat dengan label, dan sakelar tidak mengulang teks label di kanan.
+  4. Untuk akun lokal, buka **Akun dan keamanan**; dua kolom kata sandi sejajar dengan baris lain. Pada 375px, semua kolom menjadi satu kolom.
+- **Belum teruji pada W7a:** pembaca layar NVDA/JAWS/VoiceOver, perangkat sentuh/kapan ketik fisik, dan skor axe/WCAG otomatis. Tidak ada klaim visual "sudah cantik".
+- **Langkah berikutnya:** W7b - buat rute garis ortogonal bersudut bulat sebagai bawaan baru dan pastikan garis dihitung ulang mengikuti node saat digeser.

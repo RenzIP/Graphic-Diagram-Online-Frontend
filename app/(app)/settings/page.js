@@ -261,7 +261,7 @@ export default function SettingsPage() {
 							<SettingRow label="Kepadatan" description="Tinggi kontrol dan jarak antarbaris." testId="settings-row-density"
 								control={<SegmentedControl label="Kepadatan" testId="settings-density" options={DENSITY_OPTIONS} value={settings.density} onChange={(value) => setSetting('density', value)} />} />
 							<SettingRow label="Ukuran teks antarmuka" description="Skala font dasar dalam piksel." htmlFor="settings-fontSize" testId="settings-row-fontSize"
-								control={<Select id="settings-fontSize" label="Ukuran teks antarmuka" testId="settings-fontSize" value={String(settings.fontSize)} onChange={(value) => setSetting('fontSize', Number(value))} options={FONT_SIZE_OPTIONS.map((size) => option(String(size), `${size} px`))} />} />
+								control={<Select id="settings-fontSize" testId="settings-fontSize" value={String(settings.fontSize)} onChange={(value) => setSetting('fontSize', Number(value))} options={FONT_SIZE_OPTIONS.map((size) => option(String(size), `${size} px`))} />} />
 							<SettingRow label="Kurangi animasi" description="Mematikan transisi meskipun sistem mengizinkan animasi." testId="settings-row-reducedMotion"
 								control={<Toggle label="Kurangi animasi" testId="settings-reducedMotion" checked={settings.reducedMotion} onChange={(value) => setSetting('reducedMotion', value)} />} />
 							<SettingRow label="Tampilan dashboard" description="Kisi atau daftar saat membuka dashboard." testId="settings-row-dashboardView"
@@ -291,11 +291,11 @@ export default function SettingsPage() {
 							<SettingRow label="Status bar tampil" description="Bilah status di bawah editor." testId="settings-row-statusBarVisible"
 								control={<Toggle label="Status bar tampil" testId="settings-statusBarVisible" checked={settings.statusBarVisible} onChange={(value) => setSetting('statusBarVisible', value)} />} />
 							<SettingRow label="Panel saat masuk" description="Panel yang terbuka pada kunjungan editor berikutnya." htmlFor="settings-openPanels" testId="settings-row-openPanels"
-								control={<Select id="settings-openPanels" label="Panel saat masuk" testId="settings-openPanels" value={settings.openPanels.join(',')} onChange={(value) => setSetting('openPanels', value ? value.split(',') : [])} options={[{ value: '', label: 'Tanpa panel' }, ...OPEN_PANELS.map((value) => option(value, { shapePanel: 'Bentuk', formatPanel: 'Format', dslPanel: 'DSL' }[value]))]} />} />
+								control={<Select id="settings-openPanels" testId="settings-openPanels" value={settings.openPanels.join(',')} onChange={(value) => setSetting('openPanels', value ? value.split(',') : [])} options={[{ value: '', label: 'Tanpa panel' }, ...OPEN_PANELS.map((value) => option(value, { shapePanel: 'Bentuk', formatPanel: 'Format', dslPanel: 'DSL' }[value]))]} />} />
 							<SettingRow label="Jenis diagram bawaan" description="Dipakai dialog Diagram baru." htmlFor="settings-defaultDiagramType" testId="settings-row-defaultDiagramType"
-								control={<Select id="settings-defaultDiagramType" label="Jenis diagram bawaan" testId="settings-defaultDiagramType" value={settings.defaultDiagramType} onChange={(value) => setSetting('defaultDiagramType', value)} options={typeOptions} />} />
+								control={<Select id="settings-defaultDiagramType" testId="settings-defaultDiagramType" value={settings.defaultDiagramType} onChange={(value) => setSetting('defaultDiagramType', value)} options={typeOptions} />} />
 							<SettingRow label="Tema diagram bawaan" description="Palet warna untuk dokumen baru." htmlFor="settings-diagramTheme" testId="settings-row-diagramTheme"
-								control={<Select id="settings-diagramTheme" label="Tema diagram bawaan" testId="settings-diagramTheme" value={settings.diagramTheme} onChange={(value) => setSetting('diagramTheme', value)} options={themeOptions} />} />
+								control={<Select id="settings-diagramTheme" testId="settings-diagramTheme" value={settings.diagramTheme} onChange={(value) => setSetting('diagramTheme', value)} options={themeOptions} />} />
 							<SettingRow label="Latar kanvas bawaan" description="Warna hex enam digit; kosong berarti mengikuti tema." htmlFor="settings-canvasBackground" testId="settings-row-canvasBackground"
 								control={<input id="settings-canvasBackground" className="field" data-testid="settings-canvasBackground" value={settings.canvasBackground} placeholder="#101418" onChange={(event) => setSetting('canvasBackground', event.target.value)} />} />
 							<SettingRow label="Konfirmasi sebelum menghapus" description="Tampilkan dialog konfirmasi penghapusan." testId="settings-row-confirmBeforeDelete"
@@ -325,11 +325,11 @@ export default function SettingsPage() {
 								<Button variant="secondary" size="sm" data-testid="settings-reset-ekspor" onClick={() => setResetSection('ekspor')}>Kembalikan ke bawaan</Button>
 							</div>
 							<SettingRow label="Format bawaan" description="Format yang dipilih saat dialog ekspor dibuka." htmlFor="settings-exportFormat" testId="settings-row-exportFormat"
-								control={<Select id="settings-exportFormat" label="Format bawaan" testId="settings-exportFormat" value={settings.exportFormat} onChange={(value) => setSetting('exportFormat', value)} options={EXPORT_FORMATS.map((value) => option(value, value.toUpperCase()))} />} />
+								control={<Select id="settings-exportFormat" testId="settings-exportFormat" value={settings.exportFormat} onChange={(value) => setSetting('exportFormat', value)} options={EXPORT_FORMATS.map((value) => option(value, value.toUpperCase()))} />} />
 							<SettingRow label="Skala" description="Resolusi berkas raster." htmlFor="settings-exportScale" testId="settings-row-exportScale"
-								control={<Select id="settings-exportScale" label="Skala" testId="settings-exportScale" value={String(settings.exportScale)} onChange={(value) => setSetting('exportScale', Number(value))} options={EXPORT_SCALES.map((value) => option(String(value), `${value}x`))} />} />
+								control={<Select id="settings-exportScale" testId="settings-exportScale" value={String(settings.exportScale)} onChange={(value) => setSetting('exportScale', Number(value))} options={EXPORT_SCALES.map((value) => option(String(value), `${value}x`))} />} />
 							<SettingRow label="Latar" description="Transparan, putih, atau ikuti tema." htmlFor="settings-exportBackground" testId="settings-row-exportBackground"
-								control={<Select id="settings-exportBackground" label="Latar" testId="settings-exportBackground" value={settings.exportBackground} onChange={(value) => setSetting('exportBackground', value)} options={EXPORT_BACKGROUNDS.map((value) => option(value, { transparent: 'Transparan', white: 'Putih', theme: 'Ikuti tema' }[value]))} />} />
+								control={<Select id="settings-exportBackground" testId="settings-exportBackground" value={settings.exportBackground} onChange={(value) => setSetting('exportBackground', value)} options={EXPORT_BACKGROUNDS.map((value) => option(value, { transparent: 'Transparan', white: 'Putih', theme: 'Ikuti tema' }[value]))} />} />
 							<SettingRow label="Margin" description="Ruang kosong di sekitar diagram." htmlFor="settings-exportMargin" testId="settings-row-exportMargin"
 								control={<input id="settings-exportMargin" type="range" min="0" max="40" className="settings-range" data-testid="settings-exportMargin" value={settings.exportMargin} onChange={(event) => setSetting('exportMargin', Number(event.target.value))} />} />
 							<SettingRow label="Pola nama berkas" description="Variabel: {judul} dan {tanggal}." htmlFor="settings-exportFilenamePattern" testId="settings-row-exportFilenamePattern"
