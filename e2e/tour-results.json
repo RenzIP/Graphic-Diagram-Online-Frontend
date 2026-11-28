@@ -158,17 +158,17 @@
     {
       "id": "menu.Berkas",
       "status": "pass",
-      "detail": "open=true, hit=true, items=9, role=menu"
+      "detail": "open=true, hit=true, items=11, role=menu"
     },
     {
       "id": "menu.Sunting",
       "status": "pass",
-      "detail": "open=true, hit=true, items=2, role=menu"
+      "detail": "open=true, hit=true, items=4, role=menu"
     },
     {
       "id": "menu.Lihat",
       "status": "pass",
-      "detail": "open=true, hit=true, items=16, role=menu"
+      "detail": "open=true, hit=true, items=18, role=menu"
     },
     {
       "id": "menu.Susun",
@@ -178,12 +178,12 @@
     {
       "id": "menu.Ekstra",
       "status": "pass",
-      "detail": "open=true, hit=true, items=3, role=menu"
+      "detail": "open=true, hit=true, items=10, role=menu"
     },
     {
       "id": "menu.Bantuan",
       "status": "pass",
-      "detail": "open=true, hit=true, items=1, role=menu"
+      "detail": "open=true, hit=true, items=3, role=menu"
     },
     {
       "id": "console.no-pageerror",

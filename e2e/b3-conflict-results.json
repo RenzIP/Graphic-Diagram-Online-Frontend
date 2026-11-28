@@ -11,7 +11,7 @@
     {
       "id": "b3.load-document",
       "status": "pass",
-      "detail": "version=54"
+      "detail": "version=282"
     },
     {
       "id": "b3.target-node",
@@ -26,7 +26,7 @@
     {
       "id": "b3.tab-b-saved",
       "status": "pass",
-      "detail": "54 -> 55"
+      "detail": "282 -> 283"
     },
     {
       "id": "b3.tab-b-position-on-server",
@@ -46,7 +46,7 @@
     {
       "id": "b3.conflict-shows-both-revisions",
       "status": "pass",
-      "detail": "Dokumen berubah di tempat lain Perubahan Anda belum disimpan. Revisi lokal 54, sedangkan server sekarang 55. Pilih Muat ulang untuk memakai versi server (salinan lokal tetap disimpan di browser), atau"
+      "detail": "Dokumen berubah di tempat lain Perubahan Anda belum disimpan. Revisi lokal 282, sedangkan server sekarang 283. Pilih Muat ulang untuk memakai versi server (salinan lokal tetap disimpan di browser), at"
     },
     {
       "id": "b3.rejected-edit-still-on-canvas",
@@ -56,12 +56,12 @@
     {
       "id": "b3.no-silent-overwrite",
       "status": "pass",
-      "detail": "version=55"
+      "detail": "version=283"
     },
     {
       "id": "b3.overwrite-wins",
       "status": "pass",
-      "detail": "version=56 position={\"x\":436,\"y\":380}"
+      "detail": "version=284 position={\"x\":436,\"y\":380}"
     },
     {
       "id": "b3.remote-edit-applied",

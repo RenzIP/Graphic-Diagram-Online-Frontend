@@ -11,7 +11,7 @@
     {
       "id": "k5.labels-do-not-overlap",
       "status": "pass",
-      "detail": "overlap=0px2, y=212/100"
+      "detail": "overlap=0px2, y=249/137"
     },
     {
       "id": "k5.labels-separated-vertically",

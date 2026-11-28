@@ -1,0 +1,283 @@
+{
+  "total": 55,
+  "passed": 54,
+  "failed": 0,
+  "skipped": 1,
+  "checks": [
+    {
+      "id": "p11l.header.type-chip-readonly",
+      "status": "pass",
+      "detail": "SPAN \"flowchart\" (metadata mirror, not a control)"
+    },
+    {
+      "id": "p11l.header.rename-visible",
+      "status": "pass",
+      "detail": "shown=\"P11L Matrix 1795834385541\", stored=\"P11L Matrix 1795834385541\""
+    },
+    {
+      "id": "p11l.header.save-refresh",
+      "status": "pass",
+      "detail": "title after reload=\"P11L Matrix 1795834385541\""
+    },
+    {
+      "id": "p11l.insert.toolbar-quick-shape",
+      "status": "pass",
+      "detail": "nodes 7 -> 8, added=11d331ad-662a-4ee8-b1ab-502d911e0b06"
+    },
+    {
+      "id": "p11l.sidebar.search-filter",
+      "status": "pass",
+      "detail": "shape buttons 54 -> 45 for \"BPMN\""
+    },
+    {
+      "id": "p11l.sidebar.shape-button",
+      "status": "pass",
+      "detail": "editor-shape-process click: nodes 8 -> 9"
+    },
+    {
+      "id": "p11l.sidebar.scratchpad-capture",
+      "status": "pass",
+      "detail": "items=1, stored=1"
+    },
+    {
+      "id": "p11l.sidebar.scratchpad-remove",
+      "status": "pass",
+      "detail": "items after remove=0"
+    },
+    {
+      "id": "p11l.edit.duplicate",
+      "status": "pass",
+      "detail": "nodes 9 -> 10, new=ddd76a89-c405-4104-9a4d-3ae0dd44ae0e"
+    },
+    {
+      "id": "p11l.edit.copy-paste",
+      "status": "pass",
+      "detail": "clipboard=true, nodes 10 -> 11"
+    },
+    {
+      "id": "p11l.edit.cut-paste",
+      "status": "pass",
+      "detail": "cut 11 -> 10, paste -> 11"
+    },
+    {
+      "id": "p11l.edit.delete-undo",
+      "status": "pass",
+      "detail": "delete 11 -> 10, Ctrl+z -> 11"
+    },
+    {
+      "id": "p11l.edit.select-all",
+      "status": "pass",
+      "detail": "status=\"17 dipilih\""
+    },
+    {
+      "id": "p11l.toolbar.node-fill-undo",
+      "status": "pass",
+      "detail": "fill rgba(49, 46, 129, 0.4) -> var(--swatch-sage) -> undo rgba(49, 46, 129, 0.4) -> redo var(--swatch-sage)"
+    },
+    {
+      "id": "p11l.toolbar.node-stroke",
+      "status": "pass",
+      "detail": "stroke=var(--swatch-brick), stored=var(--swatch-brick)"
+    },
+    {
+      "id": "p11l.toolbar.shadow",
+      "status": "pass",
+      "detail": "filter none -> url(#node-shadow-1)"
+    },
+    {
+      "id": "p11l.toolbar.edge-stroke",
+      "status": "pass",
+      "detail": "stroke=var(--swatch-sage), stored=var(--swatch-sage)"
+    },
+    {
+      "id": "p11l.toolbar.edge-type",
+      "status": "pass",
+      "detail": "type=orthogonal, path changed=true"
+    },
+    {
+      "id": "p11l.toolbar.edge-reset-route",
+      "status": "pass",
+      "detail": "waypoints 1 -> 2 -> reset 0"
+    },
+    {
+      "id": "p11l.toolbar.front-back",
+      "status": "pass",
+      "detail": "z-index position 0 -> front 10 -> back 0"
+    },
+    {
+      "id": "p11l.toolbar.align-undo",
+      "status": "pass",
+      "detail": "x 600/218 -> 218/218 -> undo 600/218"
+    },
+    {
+      "id": "p11l.toolbar.distribute",
+      "status": "pass",
+      "detail": "selection=\"17 dipilih\", DOM spread 382 (canvas group transform is stable), stored spread 382 -> 382"
+    },
+    {
+      "id": "p11l.toolbar.zoom-in-out",
+      "status": "pass",
+      "detail": "1/100% -> out 0.75/75% -> in 1/100%"
+    },
+    {
+      "id": "p11l.toolbar.zoom-input-reset-preset",
+      "status": "pass",
+      "detail": "input=1.5, reset=1, preset=0.75, status=75%"
+    },
+    {
+      "id": "p11l.toolbar.zoom-fit-no-document-undo",
+      "status": "pass",
+      "detail": "fit k=1.0227272727272727, status=102%, document bytes unchanged=true"
+    },
+    {
+      "id": "p11l.toolbar.theme-persists",
+      "status": "pass",
+      "detail": "data-theme dark -> light -> reload light, stored=light"
+    },
+    {
+      "id": "p11l.toolbar.panel-minimap-collapse-persist",
+      "status": "pass",
+      "detail": "DOM {\"shape\":0,\"minimap\":0,\"tools\":0} -> reload {\"shape\":0,\"minimap\":0,\"tools\":0}, stored={\"shapePanel\":false,\"minimap\":false,\"toolbarCollapsed\":true}"
+    },
+    {
+      "id": "p11l.toolbar.status-guides-preferences",
+      "status": "pass",
+      "detail": "status off/on=true/true, guides off/on=true/true (user_settings)"
+    },
+    {
+      "id": "p11l.toolbar.template-gallery",
+      "status": "pass",
+      "detail": "9 template cards visible"
+    },
+    {
+      "id": "p11l.inspector.style-thickness",
+      "status": "pass",
+      "detail": "outline stroke-width=5, stored=5"
+    },
+    {
+      "id": "p11l.inspector.style-fill",
+      "status": "pass",
+      "detail": "fill=#2468ac, stored=#2468ac"
+    },
+    {
+      "id": "p11l.inspector.style-opacity",
+      "status": "pass",
+      "detail": "slider=0.5, stored=0.5"
+    },
+    {
+      "id": "p11l.inspector.text-label",
+      "status": "pass",
+      "detail": "rendered=\"P11L Matrix Node\", stored=P11L Matrix Node"
+    },
+    {
+      "id": "p11l.inspector.text-font-size",
+      "status": "pass",
+      "detail": "rendered={\"family\":\"monospace\",\"size\":\"22px\"}, stored={\"family\":\"monospace\",\"size\":22}"
+    },
+    {
+      "id": "p11l.inspector.text-bold-italic",
+      "status": "pass",
+      "detail": "rendered={\"weight\":\"bold\",\"style\":\"italic\"}, stored={\"weight\":\"bold\",\"style\":\"italic\"}"
+    },
+    {
+      "id": "p11l.inspector.arrange-position",
+      "status": "pass",
+      "detail": "transform origin={\"x\":430,\"y\":270}"
+    },
+    {
+      "id": "p11l.inspector.arrange-size",
+      "status": "pass",
+      "detail": "stored 180x90, outline box 185x95"
+    },
+    {
+      "id": "p11l.inspector.arrange-rotation",
+      "status": "pass",
+      "detail": "stored=30, transforms=[\"translate(90 45) rotate(30) scale(1 1) translate(-90 -45)\",\"translate(90 45) rotate(30) scale(1 1) translate(-90 -45)\"]"
+    },
+    {
+      "id": "p11l.inspector.arrange-lock-hidden-undo",
+      "status": "pass",
+      "detail": "stored locked=true, hidden DOM=0, after undo=1"
+    },
+    {
+      "id": "p11l.inspector.object-link-tooltip-notes",
+      "status": "pass",
+      "detail": "fields=[\"https://example.test/p11l\",\"P11L tooltip\",\"P11L catatan\"]"
+    },
+    {
+      "id": "p11l.inspector.object-custom-props",
+      "status": "pass",
+      "detail": "key=matrix, value=p11l, stored=[{\"key\":\"matrix\",\"value\":\"p11l\"}]"
+    },
+    {
+      "id": "p11l.inspector.object-group-field-focus",
+      "status": "pass",
+      "detail": "focused=true, enabled=true"
+    },
+    {
+      "id": "p11l.inspector.edge-label",
+      "status": "pass",
+      "detail": "rendered=\"P11L edge label\", stored=P11L edge label"
+    },
+    {
+      "id": "p11l.inspector.edge-stroke-opacity",
+      "status": "pass",
+      "detail": "stored={\"stroke\":\"#ff0066\",\"opacity\":0.5}, path opacity=0.5"
+    },
+    {
+      "id": "p11l.inspector.edge-waypoint-jump-undo",
+      "status": "pass",
+      "detail": "waypoints 0 -> 1, jump on=true, undo cleared=true"
+    },
+    {
+      "id": "p11l.inspector.canvas-section-visible",
+      "status": "pass",
+      "detail": "inspector title=\"Kanvas\""
+    },
+    {
+      "id": "p11l.inspector.canvas-grid-snap-persist",
+      "status": "pass",
+      "detail": "grid off/on=0/1, pattern=32, stored={\"gridSize\":32,\"snapToGrid\":true,\"gridVisible\":true}"
+    },
+    {
+      "id": "p11l.inspector.canvas-background",
+      "status": "pass",
+      "detail": "stored=#101820, computed=rgb(16, 24, 32)"
+    },
+    {
+      "id": "p11l.inspector.canvas-diagram-theme",
+      "status": "pass",
+      "detail": "diagramTheme=blueprint -> reload blueprint"
+    },
+    {
+      "id": "p11l.readonly.canvas-counts",
+      "status": "pass",
+      "detail": "panel {\"nodes\":\"11\",\"edges\":\"11\"} vs stored 11/6, DOM 11/6 (edges on other pages stay in the document count)"
+    },
+    {
+      "id": "p11l.readonly.status-updates-after-add",
+      "status": "pass",
+      "detail": "status=\"1 dipilih\", nodes 11 -> 12, panel=12"
+    },
+    {
+      "id": "p11l.persistence.local-save",
+      "status": "skip",
+      "detail": "demo/local document: Simpan clicked; save-state \"Belum disimpan\" -> \"Belum disimpan\" (no API \"Tersimpan\"), diagram-demo used for persistence"
+    },
+    {
+      "id": "p11l.persistence.refresh-document-backed",
+      "status": "pass",
+      "detail": "nodes=12, label=true, edge label=true, fill=#2468ac, title=\"P11L Matrix 1795834385541\""
+    },
+    {
+      "id": "p11l.console.no-page-error",
+      "status": "pass",
+      "detail": "none"
+    },
+    {
+      "id": "p11l.console.no-error",
+      "status": "pass",
+      "detail": "none"
+    }
+  ]
+}

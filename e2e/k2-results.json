@@ -21,12 +21,12 @@
     {
       "id": "k2.Berkas.opens",
       "status": "pass",
-      "detail": "{\"open\":true,\"label\":\"Berkas\",\"role\":\"menu\",\"items\":9,\"hit\":true,\"withinViewport\":true}"
+      "detail": "{\"open\":true,\"label\":\"Berkas\",\"role\":\"menu\",\"items\":11,\"hit\":true,\"withinViewport\":true}"
     },
     {
       "id": "k2.Berkas.hit",
       "status": "pass",
-      "detail": "{\"open\":true,\"label\":\"Berkas\",\"role\":\"menu\",\"items\":9,\"hit\":true,\"withinViewport\":true}"
+      "detail": "{\"open\":true,\"label\":\"Berkas\",\"role\":\"menu\",\"items\":11,\"hit\":true,\"withinViewport\":true}"
     },
     {
       "id": "k2.Berkas.escape-closes",
@@ -36,12 +36,12 @@
     {
       "id": "k2.Sunting.opens",
       "status": "pass",
-      "detail": "{\"open\":true,\"label\":\"Sunting\",\"role\":\"menu\",\"items\":2,\"hit\":true,\"withinViewport\":true}"
+      "detail": "{\"open\":true,\"label\":\"Sunting\",\"role\":\"menu\",\"items\":4,\"hit\":true,\"withinViewport\":true}"
     },
     {
       "id": "k2.Sunting.hit",
       "status": "pass",
-      "detail": "{\"open\":true,\"label\":\"Sunting\",\"role\":\"menu\",\"items\":2,\"hit\":true,\"withinViewport\":true}"
+      "detail": "{\"open\":true,\"label\":\"Sunting\",\"role\":\"menu\",\"items\":4,\"hit\":true,\"withinViewport\":true}"
     },
     {
       "id": "k2.Sunting.escape-closes",
@@ -51,12 +51,12 @@
     {
       "id": "k2.Lihat.opens",
       "status": "pass",
-      "detail": "{\"open\":true,\"label\":\"Lihat\",\"role\":\"menu\",\"items\":16,\"hit\":true,\"withinViewport\":true}"
+      "detail": "{\"open\":true,\"label\":\"Lihat\",\"role\":\"menu\",\"items\":18,\"hit\":true,\"withinViewport\":true}"
     },
     {
       "id": "k2.Lihat.hit",
       "status": "pass",
-      "detail": "{\"open\":true,\"label\":\"Lihat\",\"role\":\"menu\",\"items\":16,\"hit\":true,\"withinViewport\":true}"
+      "detail": "{\"open\":true,\"label\":\"Lihat\",\"role\":\"menu\",\"items\":18,\"hit\":true,\"withinViewport\":true}"
     },
     {
       "id": "k2.Lihat.escape-closes",
@@ -81,12 +81,12 @@
     {
       "id": "k2.Ekstra.opens",
       "status": "pass",
-      "detail": "{\"open\":true,\"label\":\"Ekstra\",\"role\":\"menu\",\"items\":3,\"hit\":true,\"withinViewport\":true}"
+      "detail": "{\"open\":true,\"label\":\"Ekstra\",\"role\":\"menu\",\"items\":10,\"hit\":true,\"withinViewport\":true}"
     },
     {
       "id": "k2.Ekstra.hit",
       "status": "pass",
-      "detail": "{\"open\":true,\"label\":\"Ekstra\",\"role\":\"menu\",\"items\":3,\"hit\":true,\"withinViewport\":true}"
+      "detail": "{\"open\":true,\"label\":\"Ekstra\",\"role\":\"menu\",\"items\":10,\"hit\":true,\"withinViewport\":true}"
     },
     {
       "id": "k2.Ekstra.escape-closes",
@@ -96,12 +96,12 @@
     {
       "id": "k2.Bantuan.opens",
       "status": "pass",
-      "detail": "{\"open\":true,\"label\":\"Bantuan\",\"role\":\"menu\",\"items\":1,\"hit\":true,\"withinViewport\":true}"
+      "detail": "{\"open\":true,\"label\":\"Bantuan\",\"role\":\"menu\",\"items\":3,\"hit\":true,\"withinViewport\":true}"
     },
     {
       "id": "k2.Bantuan.hit",
       "status": "pass",
-      "detail": "{\"open\":true,\"label\":\"Bantuan\",\"role\":\"menu\",\"items\":1,\"hit\":true,\"withinViewport\":true}"
+      "detail": "{\"open\":true,\"label\":\"Bantuan\",\"role\":\"menu\",\"items\":3,\"hit\":true,\"withinViewport\":true}"
     },
     {
       "id": "k2.Bantuan.escape-closes",
@@ -131,7 +131,7 @@
     {
       "id": "k2.narrow-viewport-hit",
       "status": "pass",
-      "detail": "{\"open\":true,\"label\":\"Berkas\",\"role\":\"menu\",\"items\":9,\"hit\":true,\"withinViewport\":true}"
+      "detail": "{\"open\":true,\"label\":\"Berkas\",\"role\":\"menu\",\"items\":11,\"hit\":true,\"withinViewport\":true}"
     },
     {
       "id": "k2.no-pageerror",

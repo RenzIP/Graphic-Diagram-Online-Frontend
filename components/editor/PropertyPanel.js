@@ -250,7 +250,10 @@ export default function PropertyPanel({ onKeyDown }) {
 
 	function updateCustomProps(next) {
 		if (!singleNode) return;
-		documentStore.updateNodes([{ id: singleNode.id, data: { customProps: next } }]);
+		// updateNodes expects a patch of top-level node fields; customProps is
+		// document metadata under node.data, so go through the same patch path
+		// used by every other object field (one undo entry, one broadcast).
+		applyNodePatch({ data: { customProps: next } });
 	}
 
 	function updateWaypoint(index, axis, value) {

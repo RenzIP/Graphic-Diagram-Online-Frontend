@@ -1,0 +1,123 @@
+{
+  "total": 23,
+  "passed": 23,
+  "failed": 0,
+  "skipped": 0,
+  "checks": [
+    {
+      "id": "p11i.shortcut.duplicate",
+      "status": "pass",
+      "detail": "nodes 7 -> 8, new=bcb2a2e2-7697-4712-995b-1e2ab3c6e2c6"
+    },
+    {
+      "id": "p11i.shortcut.nudge10",
+      "status": "pass",
+      "detail": "origin {\"x\":400,\"y\":50} -> {\"x\":410,\"y\":50}"
+    },
+    {
+      "id": "p11i.shortcut.nudge10.canvas-only",
+      "status": "pass",
+      "detail": "toolbar-focused origin {\"x\":410,\"y\":50} -> {\"x\":410,\"y\":50}"
+    },
+    {
+      "id": "p11i.shortcut.undo.change",
+      "status": "pass",
+      "detail": "x 400 -> 410"
+    },
+    {
+      "id": "p11i.shortcut.undo",
+      "status": "pass",
+      "detail": "origin restored to {\"x\":400,\"y\":50}"
+    },
+    {
+      "id": "p11i.shortcut.redo",
+      "status": "pass",
+      "detail": "Control+Shift+Z origin {\"x\":410,\"y\":50}"
+    },
+    {
+      "id": "p11i.shortcut.redo.ctrl-y",
+      "status": "pass",
+      "detail": "Control+Y origin {\"x\":410,\"y\":50}"
+    },
+    {
+      "id": "p11i.shortcut.zoom-reset.zoomed",
+      "status": "pass",
+      "detail": "k=1.25"
+    },
+    {
+      "id": "p11i.shortcut.zoom-reset",
+      "status": "pass",
+      "detail": "k=1, status=100%"
+    },
+    {
+      "id": "p11i.shortcut.zoom-reset.editable-gating",
+      "status": "pass",
+      "detail": "k 1.25 -> 1.25, focusKept=true"
+    },
+    {
+      "id": "p11i.shortcut.delete",
+      "status": "pass",
+      "detail": "nodes 7 -> 6, removed=1"
+    },
+    {
+      "id": "p11i.shortcut.delete.backspace",
+      "status": "pass",
+      "detail": "nodes 6 -> 5, removed=2"
+    },
+    {
+      "id": "p11i.shortcut.delete.editable-gating",
+      "status": "pass",
+      "detail": "search-focused nodes 5 -> 5"
+    },
+    {
+      "id": "p11i.shortcut.shape-search",
+      "status": "pass",
+      "detail": "activeElement=editor-shape-search"
+    },
+    {
+      "id": "p11i.shortcut.shape-search.filter",
+      "status": "pass",
+      "detail": "visible shapes 53 -> 5, lifeline=true"
+    },
+    {
+      "id": "p11i.shortcut.shape-search.editable-gating",
+      "status": "pass",
+      "detail": "value=Shortcut/, activeElement=editor-header-title"
+    },
+    {
+      "id": "p11i.shortcut.space-pan",
+      "status": "pass",
+      "detail": "transform {\"x\":0,\"y\":0,\"k\":1} -> {\"x\":90,\"y\":60,\"k\":1}, origin {\"x\":400,\"y\":50} -> {\"x\":400,\"y\":50}"
+    },
+    {
+      "id": "p11i.shortcut.space-pan.editable-gating",
+      "status": "pass",
+      "detail": "search-focused transform {\"x\":90,\"y\":60,\"k\":1} -> {\"x\":90,\"y\":60,\"k\":1}"
+    },
+    {
+      "id": "p11i.shortcut.middle-pan",
+      "status": "pass",
+      "detail": "transform {\"x\":0,\"y\":0,\"k\":1} -> {\"x\":80,\"y\":55,\"k\":1}, selection [\"1\"] -> [\"1\"], origin {\"x\":400,\"y\":50} -> {\"x\":400,\"y\":50}"
+    },
+    {
+      "id": "p11i.shortcut.save.login",
+      "status": "pass",
+      "detail": "login status=200"
+    },
+    {
+      "id": "p11i.shortcut.save.state",
+      "status": "pass",
+      "detail": "Tersimpan"
+    },
+    {
+      "id": "p11i.shortcut.save",
+      "status": "pass",
+      "detail": "changed label present in GET document"
+    },
+    {
+      "id": "p11i.no-error",
+      "status": "pass",
+      "detail": "pageerror=0, consoleError=0"
+    }
+  ]
+}

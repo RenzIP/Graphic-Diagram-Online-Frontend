@@ -16,7 +16,7 @@
     {
       "id": "b2.version-with-view",
       "status": "pass",
-      "detail": "versions=21"
+      "detail": "versions=50"
     },
     {
       "id": "b2.target-node",
@@ -36,17 +36,17 @@
     {
       "id": "b2.history-shows-version",
       "status": "pass",
-      "detail": "Node: 4 · Edge: 2"
+      "detail": "Node: 3 · Edge: 2"
     },
     {
       "id": "b2.restore-view-in-canvas",
       "status": "pass",
-      "detail": "{\"x\":0,\"y\":0}"
+      "detail": "{\"x\":304,\"y\":320}"
     },
     {
       "id": "b2.restore-content-on-server",
       "status": "pass",
-      "detail": "nodes=4"
+      "detail": "nodes=3"
     },
     {
       "id": "b2.restore-view-on-server",
@@ -56,7 +56,7 @@
     {
       "id": "b2.restore-survives-refresh",
       "status": "pass",
-      "detail": "user still at 0,0"
+      "detail": "user still at 304,320"
     },
     {
       "id": "b2.no-page-errors",

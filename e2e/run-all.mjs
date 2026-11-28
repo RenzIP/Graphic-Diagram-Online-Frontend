@@ -31,5 +31,13 @@ if (process.env.E2E_BACKEND === '1') {
 	run(process.execPath, ['e2e/b4-diagram-type.mjs']);
 	run(process.execPath, ['e2e/b5-collaboration.mjs']);
 	run(process.execPath, ['e2e/b6-pages.mjs']);
+	run(process.execPath, ['e2e/p11h-conflict-reload.mjs']);
+	run(process.execPath, ['e2e/p11h-multi-page-restore.mjs']);
+	run(process.execPath, ['e2e/p11h-ws-queue-limit.mjs']);
+	run(process.execPath, ['e2e/p11i-shortcuts.mjs']);
+	run(process.execPath, ['e2e/p11j-menu-dialogs.mjs']);
+	run(process.execPath, ['e2e/p11k-layers-retry.mjs']);
+	run(process.execPath, ['e2e/p11l-control-matrix.mjs']);
+	run(process.execPath, ['e2e/p11m-focus-audit.mjs']);
 	run(process.execPath, ['e2e/oauth-smoke.mjs']);
 }

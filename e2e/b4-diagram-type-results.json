@@ -11,7 +11,7 @@
     {
       "id": "b4.load-document",
       "status": "pass",
-      "detail": "version=72"
+      "detail": "version=286"
     },
     {
       "id": "b4.invalid-type-rejected",
@@ -21,7 +21,7 @@
     {
       "id": "b4.invalid-type-no-write",
       "status": "pass",
-      "detail": "version=72 type=flowchart"
+      "detail": "version=286 type=flowchart"
     },
     {
       "id": "b4.chip-loads-api-type",
@@ -36,7 +36,7 @@
     {
       "id": "b4.menu-save-persists",
       "status": "pass",
-      "detail": "version=73 type=sequence"
+      "detail": "version=287 type=sequence"
     },
     {
       "id": "b4.dsl-header-edited",
@@ -51,7 +51,7 @@
     {
       "id": "b4.dsl-save-persists",
       "status": "pass",
-      "detail": "version=74 type=erd"
+      "detail": "version=288 type=erd"
     },
     {
       "id": "b4.dsl-does-not-add-metadata-to-content",
@@ -71,7 +71,7 @@
     {
       "id": "b4.refresh-keeps-api-type",
       "status": "pass",
-      "detail": "version=74 type=erd"
+      "detail": "version=288 type=erd"
     },
     {
       "id": "b4.no-page-errors",

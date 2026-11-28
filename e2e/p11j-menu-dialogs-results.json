@@ -1,0 +1,128 @@
+{
+  "total": 24,
+  "passed": 24,
+  "failed": 0,
+  "skipped": 0,
+  "checks": [
+    {
+      "id": "p11j.file.rename",
+      "status": "pass",
+      "detail": "input=INPUT, focused=true, header=P11j 1795834370620, localStorage=P11j 1795834370620"
+    },
+    {
+      "id": "p11j.file.duplicateDocument",
+      "status": "pass",
+      "detail": "url=/editor/local-ecd69b30-e3d4-4b38-9119-243da34ddaa1, nodes 7 -> 7, title=P11j 1795834370620 (salinan)"
+    },
+    {
+      "id": "p11j.edit.selectNodes",
+      "status": "pass",
+      "detail": "mixed selection had 1 node outline(s)/0 edge endpoint(s); after command allNodes=true, endpoints=0"
+    },
+    {
+      "id": "p11j.edit.selectEdges",
+      "status": "pass",
+      "detail": "selected edges 7/7, node outlines=0"
+    },
+    {
+      "id": "p11j.edit.clearSelection",
+      "status": "pass",
+      "detail": "status 15 dipilih -> 0 dipilih, node outlines=0, edge endpoints=0"
+    },
+    {
+      "id": "p11j.edit.editTooltip",
+      "status": "pass",
+      "detail": "objectTab=true, focused=true, value=p11j-tooltip-1795834372618, stored=true"
+    },
+    {
+      "id": "p11j.edit.editProperties",
+      "status": "pass",
+      "detail": "objectTab=true, focused=true, persisted=true, key=p11j-key, value=p11j-value"
+    },
+    {
+      "id": "p11j.view.smartGuides",
+      "status": "pass",
+      "detail": "off=true/guides=0, on=true/guides=2"
+    },
+    {
+      "id": "p11j.view.statusBar",
+      "status": "pass",
+      "detail": "initial=true, hidden=true, afterReload=true, restored=true"
+    },
+    {
+      "id": "p11j.arrange.rotate90Left",
+      "status": "pass",
+      "detail": "rotation 0 -> 270, delta=270"
+    },
+    {
+      "id": "p11j.arrange.rotate90Right",
+      "status": "pass",
+      "detail": "rotation 270 -> 0, delta=90, afterUndo=270"
+    },
+    {
+      "id": "p11j.extra.templates",
+      "status": "pass",
+      "detail": "nodes 8 -> 9 (setup shape) -> 7 (orgchart) -> 9 (undo), toast=true"
+    },
+    {
+      "id": "p11j.help.quickGuide",
+      "status": "pass",
+      "detail": "role=dialog, steps=5, shortcuts=true"
+    },
+    {
+      "id": "p11j.help.about",
+      "status": "pass",
+      "detail": "role=dialog, version=Versi frontend 0.0.1."
+    },
+    {
+      "id": "p11j.dialog.settings.focus",
+      "status": "pass",
+      "detail": "focusOnOpen=true, tabStayed=true, activeInsideAfterClose=false"
+    },
+    {
+      "id": "p11j.dialog.settings.attrs",
+      "status": "pass",
+      "detail": "role=dialog, aria-modal=true"
+    },
+    {
+      "id": "p11j.dialog.settings.autoSave",
+      "status": "pass",
+      "detail": "autoSave false -> true"
+    },
+    {
+      "id": "p11j.dialog.settings.gridVisible",
+      "status": "pass",
+      "detail": "gridVisible true -> false"
+    },
+    {
+      "id": "p11j.dialog.settings.snapToGrid",
+      "status": "pass",
+      "detail": "snapToGrid false -> true"
+    },
+    {
+      "id": "p11j.dialog.settings.persist",
+      "status": "pass",
+      "detail": "stored={\"autoSave\":true,\"gridVisible\":false,\"snapToGrid\":true}, reopened={\"autoSave\":true,\"gridVisible\":false,\"snapToGrid\":true}"
+    },
+    {
+      "id": "p11j.dialog.quickGuide.focus",
+      "status": "pass",
+      "detail": "focusOnOpen=true, tabStayed=true, activeInsideAfterClose=false"
+    },
+    {
+      "id": "p11j.dialog.about.focus",
+      "status": "pass",
+      "detail": "focusOnOpen=true, tabStayed=true, activeInsideAfterClose=false"
+    },
+    {
+      "id": "p11j.console.no-page-error",
+      "status": "pass",
+      "detail": "none"
+    },
+    {
+      "id": "p11j.console.no-error",
+      "status": "pass",
+      "detail": "none"
+    }
+  ]
+}

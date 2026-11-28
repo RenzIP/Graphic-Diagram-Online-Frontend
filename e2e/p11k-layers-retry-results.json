@@ -1,0 +1,143 @@
+{
+  "total": 27,
+  "passed": 27,
+  "failed": 0,
+  "skipped": 0,
+  "checks": [
+    {
+      "id": "p11k.layers.open",
+      "status": "pass",
+      "detail": "toolbar button opened the layers panel"
+    },
+    {
+      "id": "p11k.layers.row-count",
+      "status": "pass",
+      "detail": "rows=7, visible nodes=7"
+    },
+    {
+      "id": "p11k.layers.name-click",
+      "status": "pass",
+      "detail": "row is-selected and node selection outline for 2"
+    },
+    {
+      "id": "p11k.layers.visibility-hide",
+      "status": "pass",
+      "detail": "row hidden=true, aria-label=Tampilkan"
+    },
+    {
+      "id": "p11k.layers.visibility-undo",
+      "status": "pass",
+      "detail": "row restored=true, aria-label=Sembunyikan"
+    },
+    {
+      "id": "p11k.layers.lock-label",
+      "status": "pass",
+      "detail": "aria-label=Buka kunci"
+    },
+    {
+      "id": "p11k.layers.locked-drag",
+      "status": "pass",
+      "detail": "{\"x\":400,\"y\":150} -> {\"x\":400,\"y\":150}"
+    },
+    {
+      "id": "p11k.layers.unlocked-drag",
+      "status": "pass",
+      "detail": "aria-label=Kunci, {\"x\":400,\"y\":150} -> {\"x\":407,\"y\":160}"
+    },
+    {
+      "id": "p11k.layers.drag-undo",
+      "status": "pass",
+      "detail": "restored={\"x\":400,\"y\":150}"
+    },
+    {
+      "id": "p11k.layers.order.up",
+      "status": "pass",
+      "detail": "1,2,3,4,5,6,7 -> 1,3,2,4,5,6,7; expected 1,3,2,4,5,6,7"
+    },
+    {
+      "id": "p11k.layers.order.up.undo",
+      "status": "pass",
+      "detail": "after undo: 1,2,3,4,5,6,7"
+    },
+    {
+      "id": "p11k.layers.order.down",
+      "status": "pass",
+      "detail": "1,2,3,4,5,6,7 -> 2,1,3,4,5,6,7; expected 2,1,3,4,5,6,7"
+    },
+    {
+      "id": "p11k.layers.order.down.undo",
+      "status": "pass",
+      "detail": "after undo: 1,2,3,4,5,6,7"
+    },
+    {
+      "id": "p11k.layers.order.front",
+      "status": "pass",
+      "detail": "1,2,3,4,5,6,7 -> 1,3,4,5,6,7,2; expected 1,3,4,5,6,7,2"
+    },
+    {
+      "id": "p11k.layers.order.front.undo",
+      "status": "pass",
+      "detail": "after undo: 1,2,3,4,5,6,7"
+    },
+    {
+      "id": "p11k.layers.order.back",
+      "status": "pass",
+      "detail": "1,2,3,4,5,6,7 -> 2,1,3,4,5,6,7; expected 2,1,3,4,5,6,7"
+    },
+    {
+      "id": "p11k.layers.order.back.undo",
+      "status": "pass",
+      "detail": "after undo: 1,2,3,4,5,6,7"
+    },
+    {
+      "id": "p11k.layers.selection-persists",
+      "status": "pass",
+      "detail": "row for 2 still present"
+    },
+    {
+      "id": "p11k.layers.close",
+      "status": "pass",
+      "detail": "panel removed after close"
+    },
+    {
+      "id": "p11k.retry.error-overlay",
+      "status": "pass",
+      "detail": "Diagram tidak dapat dimuat. Periksa koneksi lalu coba lagi. Coba lagi"
+    },
+    {
+      "id": "p11k.retry.retry-button",
+      "status": "pass",
+      "detail": "retry button visible=true"
+    },
+    {
+      "id": "p11k.retry.first-request",
+      "status": "pass",
+      "detail": "GET attempts=1"
+    },
+    {
+      "id": "p11k.retry.second-request",
+      "status": "pass",
+      "detail": "GET attempts=2"
+    },
+    {
+      "id": "p11k.retry.overlay-cleared",
+      "status": "pass",
+      "detail": "error overlay removed after retry"
+    },
+    {
+      "id": "p11k.retry.node-rendered",
+      "status": "pass",
+      "detail": "node label=Retry OK"
+    },
+    {
+      "id": "p11k.console.no-page-error",
+      "status": "pass",
+      "detail": "none"
+    },
+    {
+      "id": "p11k.console.no-error",
+      "status": "pass",
+      "detail": "none"
+    }
+  ]
+}

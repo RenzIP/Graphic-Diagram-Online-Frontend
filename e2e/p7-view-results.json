@@ -26,12 +26,12 @@
     {
       "id": "p7.view.status-zoom",
       "status": "pass",
-      "detail": "108% -> 133%"
+      "detail": "102% -> 127%"
     },
     {
       "id": "p7.view.status-coords",
       "status": "pass",
-      "detail": "x: 970  y: -22"
+      "detail": "x: 991  y: -62"
     },
     {
       "id": "p7.view.find-matches",

@@ -71,7 +71,7 @@
     {
       "id": "p10.zoom-frames-smooth",
       "status": "pass",
-      "detail": "median=16.7ms over 48 frames"
+      "detail": "median=16.6ms over 49 frames"
     },
     {
       "id": "p10.minimap-drag-centres",

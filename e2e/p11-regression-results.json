@@ -22,62 +22,62 @@
     {
       "id": "p11.create.canvas",
       "status": "pass",
-      "detail": "new document 3b7c167b-62c3-48a1-afe9-3f86d4dcfac4 opened with canvas and shape panel"
+      "detail": "new document 4ef28b06-5e20-48ee-a328-e388c890a472 opened with canvas and shape panel"
     },
     {
       "id": "p11.shape.general",
       "status": "pass",
-      "detail": "editor-shape-general-process -> 9ceea201-0a2c-4d87-a349-3487f13d88f9, moved=true"
+      "detail": "editor-shape-general-process -> e386d4cc-5a0f-481d-b2f9-0c9d78d2e1c3, moved=true"
     },
     {
       "id": "p11.shape.flowchart",
       "status": "pass",
-      "detail": "editor-shape-flowchart-start-end -> a5be96c5-c959-455d-b92b-84112ad51e9e, moved=true"
+      "detail": "editor-shape-flowchart-start-end -> 09c13540-389a-4dc3-98c8-e650b02cee8a, moved=true"
     },
     {
       "id": "p11.shape.arrows",
       "status": "pass",
-      "detail": "editor-shape-arrows-arrow-left -> 147e0c3b-d136-4da9-bcac-5b5d7eee895b, moved=true"
+      "detail": "editor-shape-arrows-arrow-left -> 3ebeac64-17ad-4e8b-adcc-e14eab2c8a03, moved=true"
     },
     {
       "id": "p11.shape.uml",
       "status": "pass",
-      "detail": "editor-shape-uml-actor -> 9f2b8f39-d740-4355-b2ca-6bf730516042, moved=true"
+      "detail": "editor-shape-uml-actor -> e5db6e0c-74ff-4757-9ee8-d45170786cdd, moved=true"
     },
     {
       "id": "p11.shape.erd",
       "status": "pass",
-      "detail": "editor-shape-erd-entity -> be4864cf-36a5-4c90-b8f5-683da588620e, moved=true"
+      "detail": "editor-shape-erd-entity -> 5560a5be-ab96-497f-8724-aca6aab6e30e, moved=true"
     },
     {
       "id": "p11.shape.bpmn",
       "status": "pass",
-      "detail": "editor-shape-bpmn-start-event -> 6c6a9130-4605-486c-a4cc-aa4f12f365b7, moved=true"
+      "detail": "editor-shape-bpmn-start-event -> e02f9c01-c936-44b2-ab76-160edcafdf00, moved=true"
     },
     {
       "id": "p11.shape.network",
       "status": "pass",
-      "detail": "editor-shape-network-server -> 375f15f1-088c-426b-ad89-df20e853450f, moved=true"
+      "detail": "editor-shape-network-server -> 25c99945-5728-4015-9c54-93ddbff78036, moved=true"
     },
     {
       "id": "p11.shape.wireframe",
       "status": "pass",
-      "detail": "editor-shape-wireframe-wireframe-browser -> 0abe5d5d-c8c0-4a9a-b0d9-73d50e444d90, moved=true"
+      "detail": "editor-shape-wireframe-wireframe-browser -> d99131fc-e9db-4227-89e5-f0314b1237e9, moved=true"
     },
     {
       "id": "p11.shape.org",
       "status": "pass",
-      "detail": "editor-shape-org-org-person-card -> 82c33a41-437a-4d24-86b5-41a0618af46f, moved=true"
+      "detail": "editor-shape-org-org-person-card -> eef9e270-2749-46f8-8648-ee8255700517, moved=true"
     },
     {
       "id": "p11.shape.mindmap",
       "status": "pass",
-      "detail": "editor-shape-mindmap-mindmap-root -> 9f62e4ff-92a3-4116-bc80-5c40a3f1b93c, moved=true"
+      "detail": "editor-shape-mindmap-mindmap-root -> 4bc85344-579f-4bc0-a259-7199f3ee1931, moved=true"
     },
     {
       "id": "p11.shape.sticky",
       "status": "pass",
-      "detail": "editor-shape-sticky-sticky-yellow -> a6273545-d06e-46df-89a1-d51d113cbf5b, moved=true"
+      "detail": "editor-shape-sticky-sticky-yellow -> bd5e8bec-b95e-468f-9848-361ccaa899e1, moved=true"
     },
     {
       "id": "p11.shapes.all-categories",
@@ -207,7 +207,7 @@
     {
       "id": "p11.two-tabs.open",
       "status": "pass",
-      "detail": "two tabs opened 3b7c167b-62c3-48a1-afe9-3f86d4dcfac4"
+      "detail": "two tabs opened 4ef28b06-5e20-48ee-a328-e388c890a472"
     },
     {
       "id": "p11.two-tabs.relay",

@@ -259,7 +259,7 @@ function EditorPageContent() {
 			return;
 		}
 
-		documentStore.load(id).then((doc) => {
+		documentStore.load(id, { rethrow: true }).then((doc) => {
 			if (doc) {
 				setIsApiDocument(true);
 				if (doc.title) setDiagramTitle(doc.title);

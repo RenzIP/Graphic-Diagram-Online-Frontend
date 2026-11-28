@@ -31,12 +31,12 @@
     {
       "id": "p3.click.adds",
       "status": "pass",
-      "detail": "7 -> 8, new=e4a4c3f2-f86a-480a-bdc0-e82de47703d2"
+      "detail": "7 -> 8, new=f7e3806e-c6ce-4fe9-96e5-f1ac49bfe931"
     },
     {
       "id": "p3.click.viewport-center",
       "status": "pass",
-      "detail": "center={\"x\":456,\"y\":396}, expected={\"x\":456,\"y\":396}, geometry={\"width\":912,\"height\":792,\"transform\":\"translate(0 0) scale(1)\"}"
+      "detail": "center={\"x\":456,\"y\":377.5}, expected={\"x\":456,\"y\":377.5}, geometry={\"width\":912,\"height\":755,\"transform\":\"translate(0 0) scale(1)\"}"
     },
     {
       "id": "p3.click.real-size",

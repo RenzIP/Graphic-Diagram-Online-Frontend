@@ -1,0 +1,97 @@
+{
+  "total": 18,
+  "passed": 18,
+  "failed": 0,
+  "checks": [
+    {
+      "id": "p11h.login",
+      "status": "pass",
+      "detail": "status=200"
+    },
+    {
+      "id": "p11h.load-document",
+      "status": "pass",
+      "detail": "version=302"
+    },
+    {
+      "id": "p11h.two-tabs-live",
+      "status": "pass",
+      "detail": "both tabs show Live"
+    },
+    {
+      "id": "p11h.baseline-matches",
+      "status": "pass",
+      "detail": "A=3, B=3"
+    },
+    {
+      "id": "p11h.offline-status",
+      "status": "pass",
+      "detail": "offline tab reports reconnecting"
+    },
+    {
+      "id": "p11h.local-edits-201",
+      "status": "pass",
+      "detail": "A=204, baseline=3"
+    },
+    {
+      "id": "p11h.201-distinct-ids",
+      "status": "pass",
+      "detail": "added=201, unique=201"
+    },
+    {
+      "id": "p11h.no-overflow-before-201",
+      "status": "pass",
+      "detail": "warnings=1"
+    },
+    {
+      "id": "p11h.peer-still-baseline",
+      "status": "pass",
+      "detail": "B=3, received=0"
+    },
+    {
+      "id": "p11h.nothing-sent-while-offline",
+      "status": "pass",
+      "detail": "sent=0"
+    },
+    {
+      "id": "p11h.peer-receives-200",
+      "status": "pass",
+      "detail": "B received=200"
+    },
+    {
+      "id": "p11h.sender-sends-200",
+      "status": "pass",
+      "detail": "A sent=200"
+    },
+    {
+      "id": "p11h.oldest-dropped",
+      "status": "pass",
+      "detail": "dropped=2a01cd71-dda3-44ed-8360-ad854eadb8a6"
+    },
+    {
+      "id": "p11h.newest-200-kept",
+      "status": "pass",
+      "detail": "200/200 present"
+    },
+    {
+      "id": "p11h.sender-keeps-201",
+      "status": "pass",
+      "detail": "A=204"
+    },
+    {
+      "id": "p11h.no-cursor-replay",
+      "status": "pass",
+      "detail": "cursor frames are not queued"
+    },
+    {
+      "id": "p11h.local-edits-saved",
+      "status": "pass",
+      "detail": "server nodes=204"
+    },
+    {
+      "id": "p11h.no-page-errors",
+      "status": "pass",
+      "detail": "none"
+    }
+  ]
+}
