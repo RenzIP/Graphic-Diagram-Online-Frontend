@@ -967,3 +967,21 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   5. Periksa `components/ui/WebPrimitives.js`; dua belas komponen bersama tersedia sebagai ekspor bernama untuk dipakai W2–W5.
 - **Belum teruji pada W1:** konsumen nyata untuk kunci pengaturan baru (target W3/W4), efek visual komponen pada halaman akhir, pembaca layar, perangkat sentuh fisik, skor axe/WCAG, dan konsent OAuth penuh. Belum ada klaim "sudah cantik".
 - **Langkah berikutnya:** W2 — landing dengan jangkar dan menu mobile, hero dua kolom, mockup token, DSL dari serializer asli, enam kartu fitur dari registry, delapan template thumbnail, cara kerja, FAQ, CTA/footer, dan metadata.
+
+---
+
+## W2 — Landing (selesai)
+
+- **Commit:** W2 akan dicatat dalam commit dokumentasi terpisah karena hash tidak dapat ditulis di dalam commit yang sama.
+- **File diubah:** `app/page.js`, `app/landing.css` (baru), `app/layout.js` (metadata), `lib/web/landingData.js` (baru), `test/test-w2-landing.mjs` (baru), `e2e/w2-landing.mjs` (baru), `e2e/run-all.mjs` (pola `w\d+-`), `WEB-CONTROLS.md`, `PROGRESS.md`.
+- **Tugas:** nav lengket dengan jangkar dan menu seluler, hero dua kolom dengan mockup editor berbasis token, bagian DSL/kanvas dengan cuplikan nyata, enam kartu fitur dari registry, delapan template dengan thumbnail dari data, tiga langkah, FAQ, CTA penutup, footer, metadata, dan uji responsif 375/768/1024/1440 pada dark/light.
+- **Hasil utama:** `LANDING_DSL` dibuat dari `serializeToText`, diparse ulang dengan `parseDSL`, dan test unit menyamakan jumlah node/edge dengan pratinjau. Jumlah bentuk dihitung dari `registeredShapeTypes()`, bukan ditulis tangan. Delapan template memakai `DIAGRAM_TEMPLATES` dan `renderDiagramThumbnail`; tautan template memakai `?template=<key>` yang dikonsumsi dashboard W3. Semua jangkar, tab, accordion, drawer, dan CTA memiliki efek nyata; elemen dekoratif tanpa affordance dibuang; label dan tahun bahasa Indonesia/dinamis. Metadata mencakup `lang="id"`, deskripsi, dan Open Graph.
+- **Gerbang:** `npm run lint` → 0 error, 1 warning lama `postcss.config.mjs`; `npm run build` → sukses; `node --test test/test-w1-foundations.mjs test/test-w2-landing.mjs` → 15/15; `npm run test:unit` → 70/70 file lulus; `node e2e/w2-landing.mjs` → 29/29, 0 gagal; `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` → exit 0, seluruh skrip browser 0 gagal; console/page error nol. Tidak ada overflow pada 375/768/1024/1440px, baik dark maupun light.
+- **Cara uji manual 3–5 langkah:**
+  1. Buka `/`, klik **Fitur**, **Cara kerja**, **Template**, dan **FAQ**; jangkar menggulir ke bagian yang benar dan menu seluler menutup setelah pilih.
+  2. Pada bagian **Satu diagram, dua cara menulis**, ganti tab **Kanvas | DSL**; cuplikan DSL dapat diparse ulang dan jumlah node/edge sama dengan pratinjau.
+  3. Periksa kartu **Pustaka bentuk lengkap**: angka bentuk berasal dari registry, bukan teks statis.
+  4. Klik kartu template; alamat menuju `/dashboard?template=<key>` dan dashboard W3 langsung memilih template itu di dialog pembuatan.
+  5. Perkecil jendela ke 375px dan ganti tema Terang/Gelap; tidak ada gulir horizontal dan seluruh teks tetap terbaca.
+- **Belum teruji pada W2:** pembaca layar NVDA/JAWS/VoiceOver, perangkat sentuh/kapan ketik fisik, skor axe/WCAG, dan konsent OAuth penuh. Tidak ada klaim visual "sudah cantik"; penilaian diserahkan pada tangkapan layar W6.
+- **Langkah berikutnya:** W3 — dashboard dengan CTA tunggal, mode tamu, empty state, kisi/daftar, thumbnail malas, pencarian/filter/urut, favorit, aksi nyata, aksi massal, palet perintah, dan sinkron selector regresi P11.

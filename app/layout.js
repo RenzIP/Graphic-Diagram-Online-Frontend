@@ -1,4 +1,5 @@
 import './globals.css';
+import './landing.css';
 import { Inter, Instrument_Serif, Geist_Mono } from 'next/font/google';
 import AuthInit from '../components/layout/AuthInit.js';
 import ThemeProvider from '../components/layout/ThemeProvider.js';
@@ -24,9 +25,20 @@ const geistMono = Geist_Mono({
 	variable: '--font-geist-mono'
 });
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+const siteDescription = 'Kanvas visual, DSL teks, dan kolaborasi langsung dalam satu ruang kerja.';
+
 export const metadata = {
-	title: 'GraDiOl',
-	description: 'Graphic Diagram Online',
+	metadataBase: new URL(siteUrl),
+	title: 'GraDiOl — Diagram teknis untuk tim',
+	description: siteDescription,
+	openGraph: {
+		type: 'website',
+		locale: 'id_ID',
+		siteName: 'GraDiOl',
+		title: 'GraDiOl — Diagram teknis untuk tim',
+		description: siteDescription
+	},
 	icons: {
 		icon: '/favicon.svg'
 	}

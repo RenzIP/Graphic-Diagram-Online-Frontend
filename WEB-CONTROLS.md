@@ -36,6 +36,8 @@ Semua baris ditargetkan menjadi **berfungsi** dengan bukti di W6. `data-testid` 
 
 Tidak ada `data-testid` pada landing saat W0. Target W2: `landing-hero`, `landing-nav-*`, `landing-menu-toggle`, `landing-demo-tab-*`, `landing-dsl`, `landing-feature-*`, `landing-template-*`, `landing-step-*`, `landing-faq-*`, `landing-cta`.
 
+**Status setelah W2 (tabel W0 di atas tetap sebagai catatan awal):** jangkar navigasi, menu seluler, hero dua kolom, mockup token tanpa affordance palsu, tab DSL/kanvas, enam kartu fitur, delapan template, tiga langkah, FAQ, CTA dan footer kini **berfungsi** dan diuji di `e2e/w2-landing.mjs` (29 pemeriksaan). Cuplikan DSL berasal dari `serializeToText`, dibaca ulang dengan `parseDSL`, dan jumlah node/edge sama dengan pratinjau (`test/test-w2-landing.mjs`). Angka fitur dihitung dari `registeredShapeTypes()`, bukan ditulis tangan; delapan template memakai `DIAGRAM_TEMPLATES` plus `renderDiagramThumbnail`. Label tombol dan tahun kini bahasa Indonesia/dinamis; elemen dekoratif `hero-orb`/`hero-grid` dihapus. Metadata `lang="id"`, deskripsi, dan Open Graph diuji. `?template=` pada kartu template dikonsumsi dashboard di W3, bukan sekadar tautan.
+
 ---
 
 ## 2. Dashboard (`app/(app)/dashboard/page.js` dan `components/layout/AppSidebar.js`)
