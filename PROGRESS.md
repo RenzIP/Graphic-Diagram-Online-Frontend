@@ -1109,4 +1109,4 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   4. Pilih node, klik "Tambah seleksi" di Papan coret, lalu seret entri tersebut; ukuran, warna, dan data salinan harus tetap terbawa.
   5. Ulangi pada 375/768/1024/1440 px serta dark/light, lalu jalankan `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs`.
 - **Belum teruji pada W7c:** pembaca layar NVDA/JAWS/VoiceOver, perangkat sentuh/kapan ketik fisik, skor axe/WCAG otomatis, dan perbandingan pixel-for-pixel dengan draw.io. Tidak ada klaim visual "sudah cantik".
-- **Langkah berikutnya:** gerbang akhir W7 dan laporan ringkas yang jujur, lalu berhenti tanpa push, PR, review, atau merge.
+- **Langkah berikutnya:** gerbang akhir W7 dan laporan ringkas yang jujur selesai; lihat `W7-REPORT.md`. Berhenti tanpa push, PR, review, atau merge.
