@@ -9,6 +9,7 @@ node_modules
 /.next
 /.next-e2e
 /e2e/screens/
+/e2e/*-results.json
 next-env.d.ts
 dev-server.log
 
