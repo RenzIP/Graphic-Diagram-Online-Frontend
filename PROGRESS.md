@@ -1062,7 +1062,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## W7a - Kerapian halaman pengaturan (selesai)
 
-- **Commit:** W7a (hash dicatat menyusul dalam commit dokumentasi terpisah karena hash tidak dapat ditulis di dalam commit yang sama).
+- **Commit:** W7a `1ab3e56` (hash dicatat menyusul dalam commit dokumentasi terpisah karena hash tidak dapat ditulis di dalam commit yang sama).
 - **File diubah:** `app/settings.css`, `app/(app)/settings/page.js`, `e2e/w4-settings.mjs`, `PROGRESS.md`.
 - **Tugas:** merapikan tata letak halaman pengaturan yang berantakan tanpa mengubah kunci, nilai, atau perilaku kontrol.
 - **Hasil utama:** isi halaman kini benar-benar bisa di-scroll di dalam `page-main`, dengan padding yang sejajar dengan header dan lebar maksimal yang menjaga ritme dua kolom. Border atas ganda pada `.setting-row` dan margin ganda pada deskripsi dihapus; label di dalam `Toggle` disembunyikan hanya saat berada di `SettingRow` karena label sudah ada di kolom kiri. Tujuh `Select` yang sudah diberi `htmlFor` tidak lagi membuat label tersembunyi kedua, sehingga setiap kontrol punya satu nama aksesibel. Form kata sandi mengikuti grid dua kolom yang sama dengan baris lain dan kembali satu kolom pada layar sempit. Navigasi bagian memakai offset sticky yang diukur dari tinggi header nyata, jadi tautan tidak tertutup header. Tidak ada dependency, endpoint, skema, atau kredensial baru.
@@ -1079,7 +1079,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## W7b - Rute sambungan ortogonal bersudut bulat (selesai)
 
-- **Commit:** W7b (hash dicatat menyusul dalam commit dokumentasi terpisah karena hash tidak dapat ditulis di dalam commit yang sama).
+- **Commit:** W7b `e452df9` (hash dicatat menyusul dalam commit dokumentasi terpisah karena hash tidak dapat ditulis di dalam commit yang sama).
 - **File diubah:** `components/canvas/Canvas.js`, `components/nodes/NodeItem.js`, `lib/utils/constants.js`, `lib/utils/geometry.js`, `test/test-w7-edges.mjs` (baru), `e2e/w7-edges.mjs` (baru), `e2e/w7-edges-results.json` (baru), `PROGRESS.md`.
 - **Tugas:** jadikan sambungan baru sebagai rute ortogonal dengan sudut bulat seperti draw.io, samakan preview dengan hasil akhir, dan pastikan rute dihitung ulang dari geometri node hidup saat node digeser.
 - **Hasil utama:** `getNewEdgeFields()` menjadi satu-satunya sumber tipe, radius, dan penanda untuk edge baru. Jalur pembuatan dari dot koneksi maupun panah cepat kini memakai helper itu; tipe lama, `normalizeEdgeType`, dan data lama tidak berubah. Preview koneksi memakai gaya edge yang disunting bila sedang menyambung ulang, otherwise gaya bawaan baru. `orthogonal-rounded` memakai radius 12 px penuh pada tikungan yang cukup ruang; klamp lama ~1 px sengaja dipertahankan untuk `step`/`orthogonal`/`entity-relation` agar dokumen lama identik. Saat A* menaruh waypoint dekat pegangan, tikungan mengikuti ruang yang ada dan tidak pernah melewati batas segmen; unit test membuktikan radius penuh 12 px bila geometri memungkinkan. Rute selalu dihitung ulang dari posisi node saat render, tanpa menulis waypoint otomatis ke dokumen. Tidak ada dependency, endpoint, skema, atau kredensial baru.
