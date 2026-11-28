@@ -972,7 +972,7 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
 
 ## W2 — Landing (selesai)
 
-- **Commit:** W2 akan dicatat dalam commit dokumentasi terpisah karena hash tidak dapat ditulis di dalam commit yang sama.
+- **Commit:** W2 `a4083b0` (hash dicatat menyusul dalam commit dokumentasi terpisah karena hash tidak dapat ditulis di dalam commit yang sama).
 - **File diubah:** `app/page.js`, `app/landing.css` (baru), `app/layout.js` (metadata), `lib/web/landingData.js` (baru), `test/test-w2-landing.mjs` (baru), `e2e/w2-landing.mjs` (baru), `e2e/run-all.mjs` (pola `w\d+-`), `WEB-CONTROLS.md`, `PROGRESS.md`.
 - **Tugas:** nav lengket dengan jangkar dan menu seluler, hero dua kolom dengan mockup editor berbasis token, bagian DSL/kanvas dengan cuplikan nyata, enam kartu fitur dari registry, delapan template dengan thumbnail dari data, tiga langkah, FAQ, CTA penutup, footer, metadata, dan uji responsif 375/768/1024/1440 pada dark/light.
 - **Hasil utama:** `LANDING_DSL` dibuat dari `serializeToText`, diparse ulang dengan `parseDSL`, dan test unit menyamakan jumlah node/edge dengan pratinjau. Jumlah bentuk dihitung dari `registeredShapeTypes()`, bukan ditulis tangan. Delapan template memakai `DIAGRAM_TEMPLATES` dan `renderDiagramThumbnail`; tautan template memakai `?template=<key>` yang dikonsumsi dashboard W3. Semua jangkar, tab, accordion, drawer, dan CTA memiliki efek nyata; elemen dekoratif tanpa affordance dibuang; label dan tahun bahasa Indonesia/dinamis. Metadata mencakup `lang="id"`, deskripsi, dan Open Graph.
@@ -985,3 +985,21 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   5. Perkecil jendela ke 375px dan ganti tema Terang/Gelap; tidak ada gulir horizontal dan seluruh teks tetap terbaca.
 - **Belum teruji pada W2:** pembaca layar NVDA/JAWS/VoiceOver, perangkat sentuh/kapan ketik fisik, skor axe/WCAG, dan konsent OAuth penuh. Tidak ada klaim visual "sudah cantik"; penilaian diserahkan pada tangkapan layar W6.
 - **Langkah berikutnya:** W3 — dashboard dengan CTA tunggal, mode tamu, empty state, kisi/daftar, thumbnail malas, pencarian/filter/urut, favorit, aksi nyata, aksi massal, palet perintah, dan sinkron selector regresi P11.
+
+---
+
+## W3 — Dashboard (selesai)
+
+- **Commit:** W3 akan dicatat dalam commit dokumentasi terpisah karena hash tidak dapat ditulis di dalam commit yang sama.
+- **File diubah:** `app/(app)/dashboard/page.js`, `app/dashboard.css` (baru), `app/layout.js`, `e2e/w3-dashboard.mjs` (baru), `e2e/p11-regression.mjs`, `e2e/run-all.mjs`, `lib/web/dashboard.js` (baru), `lib/web/thumbnailQueue.js` (baru), `test/test-w3-dashboard.mjs` (baru), `WEB-CONTROLS.md`, `PROGRESS.md`.
+- **Tugas:** CTA pembuatan tunggal, banner tamu, empty state enam template, kisi/daftar, thumbnail malas, pencarian/`Ctrl+K`, filter tipe/workspace, urutan, favorit, aksi kartu, aksi massal, impor JSON/DSL/teks, dan selector regresi P11 yang stabil.
+- **Hasil utama:** `?template=<key>` dari landing langsung memilih template di dialog. Thumbnail diambil dari `GET /api/documents/:id` dengan antrean dua paralel dan cache memori, tanpa `IntersectionObserver` yang ternyata tidak merender pada ukuran uji. Guard auth menunggu hidrasi token agar akun nyata tidak salah masuk cabang tamu. Preferensi `dashboardView` dan `dashboardFavorites` bertahan setelah refresh. `e2e/p11-regression.mjs` memakai testid stabil dengan assertion dan cakupan yang sama, bukan selector teks lama. Label dan pesan dialog diterjemahkan ke bahasa Indonesia; konfirmasi memakai komponen bersama.
+- **Gerbang:** `npm run lint` → 0 error, 1 warning lama `postcss.config.mjs`; `npm run build` → sukses; `node --test test/test-w2-landing.mjs test/test-w3-dashboard.mjs` → 21/21; `npm run test:unit` → 71/71 file lulus; `node e2e/w3-dashboard.mjs` → 32/32, 0 gagal; `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` → exit 0, seluruh skrip browser 0 gagal (`w2` 29/0, `w3` 32/0, `backend-real` 12/0, `b1` 10/0, `b2` 12/0, `b3` 16/0, `b4` 15/0, `b5` 23/0, `b6` 18/0, `p11h` 15/23/18/0, `p11i` 23/0, `p11j` 24/0, `p11k` 27/0, `p11l` 54/0/1 skip, `p11m` 28/0/3 skip, `oauth-smoke` 14/0); console/page error nol; tidak ada overflow 375/768/1024/1440px pada dark/light. Percobaan pertama gagal karena server frontend berhenti pada batas waktu proses uji; ini kegagalan infrastruktur, bukan kode, dan diulang setelah server dinyalakan dengan batas waktu lebih panjang.
+- **Cara uji manual 3–5 langkah:**
+  1. Buka `/dashboard?template=flowchart` saat sudah masuk; dialog pembuatan langsung memilih **Diagram alur**.
+  2. Tanpa akun, perhatikan banner tamu yang menjelaskan batasan; tombol masuk menuju `/login`.
+  3. Buat beberapa diagram, lalu pakai pencarian/`Ctrl+K`, filter tipe, urutan, kisi/daftar, dan favorit; refresh untuk melihat preferensi bertahan.
+  4. Buka menu kartu lalu coba ganti nama, duplikat, pindah, sematkan, dan hapus; semua memanggil endpoint nyata dan menampilkan pesan hasil.
+  5. Perkecil jendela ke 375px pada tema gelap dan terang; tidak ada gulir horizontal dan thumbnail tetap termuat.
+- **Belum teruji pada W3:** pembaca layar NVDA/JAWS/VoiceOver, perangkat sentuh/kapan ketik fisik, dan skor axe/WCAG. Tidak ada klaim visual "sudah cantik"; penilaian diserahkan pada tangkapan layar W6.
+- **Langkah berikutnya:** W4 — halaman pengaturan delapan bagian dengan konsumen nyata untuk 29 kunci, audit otomatis, dan e2e ubah → efek → refresh → bawaan.

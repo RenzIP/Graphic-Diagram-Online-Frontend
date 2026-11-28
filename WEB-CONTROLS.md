@@ -73,6 +73,8 @@ Tidak ada `data-testid` pada landing saat W0. Target W2: `landing-hero`, `landin
 
 Target testid W3: `dashboard-header-new`, `dashboard-import`, `dashboard-guest-banner`, `dashboard-search`, `dashboard-filter-type`, `dashboard-filter-workspace`, `dashboard-sort`, `dashboard-view-grid`, `dashboard-view-list`, `dashboard-pinned`, `dashboard-card-{id}`, `dashboard-menu-{id}`, `dashboard-bulk-delete`, `dashboard-bulk-move`, `dashboard-empty-*`.
 
+**Status setelah W3 (tabel W0 di atas tetap sebagai catatan awal):** CTA ganda disatukan; banner tamu, empty state dengan enam template nyata, pencarian/`Ctrl+K`, filter tipe/workspace, urutan, kisi/daftar, metrik dari data, favorit, aksi kartu (buka/ganti nama/duplikat/pindah/sematkan/hapus), aksi massal, impor JSON/DSL/teks, dan thumbnail dari `GET /api/documents/:id` dengan antrean dua paralel plus cache kini **berfungsi** dan diuji di `e2e/w3-dashboard.mjs` (32 pemeriksaan). Preferensi `dashboardView` dan `dashboardFavorites` terbukti bertahan setelah refresh. `?template=<key>` dari landing membuka dialog dengan template yang sesuai. Guard auth menunggu hidrasi `authStore`, sehingga pengguna dengan token tidak lagi masuk cabang tamu. Selector `e2e/p11-regression.mjs` diganti ke testid stabil dengan assertion yang sama, bukan cakupan yang dihapus. Label Inggris pada dashboard dialog dan metrik diganti bahasa Indonesia; konfirmasi hapus memakai komponen bersama.
+
 ---
 
 ## 3. Pengaturan (`app/(app)/settings/page.js`)

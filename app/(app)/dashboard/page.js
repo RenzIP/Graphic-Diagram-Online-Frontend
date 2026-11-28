@@ -1,430 +1,657 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { currentUserStore } from '../../../lib/stores/auth.js';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+	ArrowDownUp,
+	Check,
+	ChevronDown,
+	FolderInput,
+	Grid2X2,
+	List,
+	MoreHorizontal,
+	Pin,
+	Plus,
+	Search,
+	Star,
+	Upload,
+	X
+} from 'lucide-react';
+import { authStore } from '../../../lib/stores/auth.js';
+import { preferencesStore } from '../../../lib/stores/preferences.js';
 import { useStore } from '../../../hooks/useStore.js';
 import AppSidebar from '../../../components/layout/AppSidebar.js';
 import Button from '../../../components/ui/Button.js';
 import Input from '../../../components/ui/Input.js';
 import Modal from '../../../components/ui/Modal.js';
+import { ConfirmDialog, Select, Skeleton, TemplateCard } from '../../../components/ui/WebPrimitives.js';
 import { DIAGRAM_TYPES } from '../../../lib/utils/constants.js';
+import { DIAGRAM_TEMPLATES } from '../../../lib/utils/templates.js';
+import { parseDSL } from '../../../lib/dsl/parser.js';
+import { transformAST } from '../../../lib/dsl/transformer.js';
 import { documentsApi } from '../../../lib/api/documents.js';
+import { projectsApi } from '../../../lib/api/projects.js';
 import { workspacesApi } from '../../../lib/api/workspaces.js';
+import { renderDiagramThumbnail } from '../../../lib/web/diagramThumbnail.js';
+import { formatRelativeTime } from '../../../lib/web/formatRelativeTime.js';
+import { LANDING_TEMPLATES } from '../../../lib/web/landingData.js';
+import {
+	SORT_OPTIONS,
+	deriveMetrics,
+	filterDocuments,
+	onboardingSteps,
+	partitionFavorites,
+	sortDocuments,
+	typeLabel
+} from '../../../lib/web/dashboard.js';
+import { cachedThumbnail, clearThumbnailCache, requestThumbnail } from '../../../lib/web/thumbnailQueue.js';
+import { WEB_COPY } from '../../../lib/web/copy.js';
 
-function timeAgo(dateStr) {
-	const now = new Date();
-	const date = new Date(dateStr);
-	const diff = Math.floor((now.getTime() - date.getTime()) / 1000);
-	if (diff < 60) return 'baru saja';
-	if (diff < 3600) return `${Math.floor(diff / 60)} mnt yang lalu`;
-	if (diff < 86400) return `${Math.floor(diff / 3600)} jam yang lalu`;
-	return `${Math.floor(diff / 86400)} hari yang lalu`;
+const copy = WEB_COPY.dashboard;
+const TEMPLATE_KEYS = Object.keys(DIAGRAM_TEMPLATES).slice(0, 8);
+const PAGE_SIZE = 12;
+
+function localId() {
+	return `local-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
 }
 
-function MetricCard({ label, value, detail }) {
-	return (
-		<div className="metric-card">
-			<div className="metric-label">{label}</div>
-			<div className="metric-value">{value}</div>
-			<div className="metric-detail">{detail}</div>
-		</div>
-	);
+function writeLocalDocument(id, state, title, type) {
+	localStorage.setItem(`diagram-${id}`, JSON.stringify(state));
+	localStorage.setItem(`diagram-${id}-title`, title);
+	if (type) localStorage.setItem(`diagram-${id}-type`, type);
+}
+
+function parseImportedFile(text, filename) {
+	if (filename.toLowerCase().endsWith('.json')) {
+		const json = JSON.parse(text);
+		const content = json.content ?? json;
+		if (!Array.isArray(content.nodes) || !Array.isArray(content.edges)) throw new Error('Berkas tidak memuat node dan sambungan.');
+		return { nodes: content.nodes, edges: content.edges, view: json.view ?? {} };
+	}
+	if (/\.(dsl|txt)$/i.test(filename)) {
+		return { ...transformAST(parseDSL(text)), view: {} };
+	}
+	throw new Error('Format berkas tidak didukung. Pilih .json, .dsl, atau .txt.');
 }
 
 export default function DashboardPage() {
-	const user = useStore(useMemo(() => currentUserStore(), []));
+	const auth = useStore(authStore);
+	const user = auth.user;
+	const settings = useStore(preferencesStore);
+	const searchRef = useRef(null);
+	const importRef = useRef(null);
+
 	const [searchQuery, setSearchQuery] = useState('');
 	const [filterType, setFilterType] = useState('');
-
-	const [showNewDiagramModal, setShowNewDiagramModal] = useState(false);
-	const [showNewWorkspaceModal, setShowNewWorkspaceModal] = useState(false);
-
-	const [documentToEdit, setDocumentToEdit] = useState(null);
-	const [documentToDelete, setDocumentToDelete] = useState(null);
-	const [editTitle, setEditTitle] = useState('');
-	const [isUpdating, setIsUpdating] = useState(false);
-	const [isDeleting, setIsDeleting] = useState(false);
+	const [filterWorkspace, setFilterWorkspace] = useState('');
+	const [sortBy, setSortBy] = useState('updated');
+	const [sortDirection, setSortDirection] = useState('desc');
+	const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+	const [bannerDismissed, setBannerDismissed] = useState(false);
+	const [selected, setSelected] = useState([]);
+	const [thumbnails, setThumbnails] = useState({});
 
 	const [loading, setLoading] = useState(true);
-	const [recentDocs, setRecentDocs] = useState([]);
+	const [error, setError] = useState(false);
+	const [documents, setDocuments] = useState([]);
 	const [workspaces, setWorkspaces] = useState([]);
-	const [newWsName, setNewWsName] = useState('');
-	const [newWsDescription, setNewWsDescription] = useState('');
-	const [creatingWs, setCreatingWs] = useState(false);
-	const [selectedWorkspaceId, setSelectedWorkspaceId] = useState('');
-	const [newDiagramTitle, setNewDiagramTitle] = useState('');
-	const [creatingDiagram, setCreatingDiagram] = useState(false);
+	const [projects, setProjects] = useState([]);
 
-	useEffect(() => {
+	const [showNewDiagram, setShowNewDiagram] = useState(false);
+	const [showNewWorkspace, setShowNewWorkspace] = useState(false);
+	const [showImport, setShowImport] = useState(false);
+	const [showPalette, setShowPalette] = useState(false);
+	const [paletteQuery, setPaletteQuery] = useState('');
+	const [showMove, setShowMove] = useState(false);
+	const [documentToDelete, setDocumentToDelete] = useState(null);
+	const [documentToEdit, setDocumentToEdit] = useState(null);
+	const [editTitle, setEditTitle] = useState('');
+	const [busy, setBusy] = useState(false);
+
+	const [newTitle, setNewTitle] = useState('');
+	const [selectedType, setSelectedType] = useState(settings.defaultDiagramType || 'flowchart');
+	const [selectedTemplate, setSelectedTemplate] = useState('');
+	const [targetWorkspace, setTargetWorkspace] = useState('');
+	const [moveTarget, setMoveTarget] = useState('');
+	const [newWorkspaceName, setNewWorkspaceName] = useState('');
+	const [importError, setImportError] = useState('');
+
+	const fetchData = useCallback(() => {
 		const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
-		if (!token) {
+		if (auth.isLoading || !token || !user) {
 			setLoading(false);
+			setDocuments([]);
+			setWorkspaces([]);
+			setProjects([]);
 			return;
 		}
-		fetchDashboardData();
-	}, []);
-
-	function fetchDashboardData() {
 		setLoading(true);
+		setError(false);
 		Promise.all([documentsApi.recent(50), workspacesApi.list({ per_page: 50 })])
-			.then(([recentRes, wsRes]) => {
-				setRecentDocs(recentRes?.data ?? recentRes ?? []);
-				setWorkspaces(wsRes.data ?? []);
-				if (wsRes.data?.length > 0) setSelectedWorkspaceId(wsRes.data[0].id);
+			.then(async ([recentRes, wsRes]) => {
+				const docs = recentRes?.data ?? recentRes ?? [];
+				const spaces = wsRes?.data ?? [];
+				setDocuments(docs);
+				setWorkspaces(spaces);
+				setTargetWorkspace((current) => current || spaces[0]?.id || '');
+				const projectLists = await Promise.all(spaces.map((ws) => projectsApi.listByWorkspace(ws.id, { per_page: 50 }).catch(() => ({ data: [] }))));
+				setProjects(projectLists.flatMap((result) => result?.data ?? []));
 			})
-			.catch((e) => {
-				console.error('Failed to load dashboard data:', e);
-				setRecentDocs([]);
+			.catch(() => {
+				setError(true);
+				setDocuments([]);
 				setWorkspaces([]);
-				if (window.__gradiol_toast) window.__gradiol_toast('Gagal memuat data', 'error');
 			})
 			.finally(() => setLoading(false));
+	}, [auth.isLoading, user]);
+
+	useEffect(() => { fetchData(); }, [fetchData]);
+
+	useEffect(() => {
+		const params = new URLSearchParams(window.location.search);
+		const template = params.get('template');
+		if (template && DIAGRAM_TEMPLATES[template]) {
+			setSelectedTemplate(template);
+			setSelectedType(DIAGRAM_TEMPLATES[template].nodes.some((node) => node.type === 'decision') ? 'flowchart' : settings.defaultDiagramType || 'flowchart');
+			setShowNewDiagram(true);
+		}
+		if (params.get('workspace') === 'new' && localStorage.getItem('auth_token')) setShowNewWorkspace(true);
+	}, [settings.defaultDiagramType]);
+
+	useEffect(() => {
+		const onKeyDown = (event) => {
+			if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+				event.preventDefault();
+				setShowPalette((value) => !value);
+			}
+			if (event.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+				event.preventDefault();
+				searchRef.current?.focus();
+			}
+		};
+		window.addEventListener('keydown', onKeyDown);
+		return () => window.removeEventListener('keydown', onKeyDown);
+	}, []);
+
+	const filtered = useMemo(() => filterDocuments(documents, { query: searchQuery, type: filterType, workspace: filterWorkspace }), [documents, searchQuery, filterType, filterWorkspace]);
+	const sorted = useMemo(() => sortDocuments(filtered, sortBy, sortDirection), [filtered, sortBy, sortDirection]);
+	const { pinned, rest } = useMemo(() => partitionFavorites(sorted, settings.dashboardFavorites), [sorted, settings.dashboardFavorites]);
+	const metrics = useMemo(() => deriveMetrics(documents, workspaces), [documents, workspaces]);
+	const steps = useMemo(() => onboardingSteps(documents), [documents]);
+	const favorites = settings.dashboardFavorites ?? [];
+
+	// Permintaan dibatasi antrean dan di-cache modul, jadi memuat langsung
+	// kartu yang sedang tampil lebih deterministik daripada observer.
+	useEffect(() => {
+		[...pinned, ...rest.slice(0, visibleCount)].forEach((doc) => loadThumbnail(doc.id));
+	}, [pinned, rest, visibleCount]);
+
+	function loadThumbnail(id) {
+		if (!id || cachedThumbnail(id) !== null) return;
+		requestThumbnail(id, async () => {
+			const response = await documentsApi.get(id);
+			return renderDiagramThumbnail(response?.content ?? {});
+		}).then((svg) => setThumbnails((current) => ({ ...current, [id]: svg })));
 	}
 
-	const filteredDocs = useMemo(() => {
-		let docs = recentDocs;
-		if (filterType) docs = docs.filter((d) => d.diagram_type === filterType);
-		if (searchQuery) {
-			const query = searchQuery.toLowerCase();
-			docs = docs.filter((d) =>
-				d.title.toLowerCase().includes(query) ||
-				d.diagram_type.toLowerCase().includes(query) ||
-				(d.workspace_name?.toLowerCase().includes(query) ?? false)
-			);
-		}
-		return docs;
-	}, [recentDocs, searchQuery, filterType]);
+	function toast(message, kind = 'success') {
+		window.__gradiol_toast?.(message, kind);
+	}
 
-	const metrics = useMemo(() => {
-		const activeWorkspaceCount = workspaces.length;
-		const flowchartCount = recentDocs.filter((doc) => doc.diagram_type === 'flowchart').length;
-		return [
-			['Total diagrams', recentDocs.length, `${filteredDocs.length} shown in current view`],
-			['Active workspaces', activeWorkspaceCount, activeWorkspaceCount ? 'Ready for collaboration' : 'Create your first workspace'],
-			['Flowcharts', flowchartCount, 'Most used diagram category']
-		];
-	}, [filteredDocs.length, recentDocs, workspaces.length]);
+	function toggleFavorite(id) {
+		const next = favorites.includes(id) ? favorites.filter((item) => item !== id) : [...favorites, id];
+		preferencesStore.save({ dashboardFavorites: next });
+		toast(copy.kartu.sematkan);
+	}
 
-	async function createDiagram(typeId) {
-		if (!user) {
-			const localId = 'local-' + crypto.randomUUID();
-			setShowNewDiagramModal(false);
-			window.location.href = `/editor/${localId}?type=${typeId}`;
-			return;
-		}
-		if (!selectedWorkspaceId) {
-			setShowNewDiagramModal(false);
-			setShowNewWorkspaceModal(true);
-			return;
-		}
-		if (!newDiagramTitle.trim() && typeId !== 'blank') {
-			if (window.__gradiol_toast) window.__gradiol_toast('Judul diagram wajib diisi', 'error');
-			return;
-		}
+	function toggleSelected(id) {
+		setSelected((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
+	}
 
-		setCreatingDiagram(true);
+	function setView(view) {
+		preferencesStore.save({ dashboardView: view });
+	}
+
+	async function createDiagram(type, templateKey = '') {
+		setBusy(true);
 		try {
-			const doc = await documentsApi.create({
-				workspace_id: selectedWorkspaceId,
-				title: newDiagramTitle.trim() || 'Untitled',
-				diagram_type: typeId
-			});
-			setShowNewDiagramModal(false);
-			setNewDiagramTitle('');
-			if (window.__gradiol_toast) window.__gradiol_toast('Diagram berhasil dibuat!', 'success');
-			window.location.href = `/editor/${doc.id}`;
-		} catch (e) {
-			console.error('Failed to create diagram:', e);
-			if (window.__gradiol_toast) window.__gradiol_toast('Gagal membuat diagram', 'error');
+			const templateState = templateKey ? DIAGRAM_TEMPLATES[templateKey] : null;
+			const title = newTitle.trim() || (templateKey ? LANDING_TEMPLATES.find((item) => item.key === templateKey)?.label : `${typeLabel(type)} baru`) || copy.kosong.kanvasKosong;
+			if (!user) {
+				const id = localId();
+				writeLocalDocument(id, templateState ?? { nodes: [], edges: [] }, title, type);
+				window.location.href = `/editor/${id}?type=${type}`;
+				return;
+			}
+			if (!targetWorkspace) {
+				setShowNewDiagram(false);
+				setShowNewWorkspace(true);
+				return;
+			}
+			const created = await documentsApi.create({ workspace_id: targetWorkspace, title, diagram_type: type });
+			if (templateState) {
+				await documentsApi.update(created.id, { content: { nodes: templateState.nodes, edges: templateState.edges }, view: {} });
+			}
+			setShowNewDiagram(false);
+			setNewTitle('');
+			toast(copy.pesan.berhasilBuat);
+			window.location.href = `/editor/${created.id}`;
+		} catch {
+			toast(copy.pesan.gagalBuat, 'error');
 		} finally {
-			setCreatingDiagram(false);
+			setBusy(false);
 		}
 	}
 
-	async function updateDocumentTitle(e) {
-		e.preventDefault();
-		if (!documentToEdit || !editTitle.trim()) return;
+	async function createWorkspace(event) {
+		event?.preventDefault();
+		if (!newWorkspaceName.trim()) return;
+		setBusy(true);
+		try {
+			const ws = await workspacesApi.create({ name: newWorkspaceName.trim() });
+			setWorkspaces((items) => [...items, ws]);
+			setTargetWorkspace(ws.id);
+			setShowNewWorkspace(false);
+			setNewWorkspaceName('');
+			toast('Workspace berhasil dibuat.');
+		} catch {
+			toast('Gagal membuat workspace.', 'error');
+		} finally {
+			setBusy(false);
+		}
+	}
 
-		setIsUpdating(true);
+	async function renameDocument(event) {
+		event?.preventDefault();
+		if (!documentToEdit || !editTitle.trim()) return;
+		setBusy(true);
 		try {
 			await documentsApi.update(documentToEdit.id, { title: editTitle.trim() });
+			setDocuments((items) => items.map((doc) => (doc.id === documentToEdit.id ? { ...doc, title: editTitle.trim() } : doc)));
 			setDocumentToEdit(null);
-			if (window.__gradiol_toast) window.__gradiol_toast('Judul diagram berhasil diperbarui!', 'success');
-			fetchDashboardData();
-		} catch (e) {
-			console.error('Failed to update document:', e);
-			if (window.__gradiol_toast) window.__gradiol_toast('Gagal memperbarui judul', 'error');
+			toast(copy.pesan.berhasilUbah);
+		} catch {
+			toast(copy.pesan.gagalUbah, 'error');
 		} finally {
-			setIsUpdating(false);
+			setBusy(false);
 		}
 	}
 
-	async function confirmDeleteDocument() {
-		if (!documentToDelete) return;
-
-		setIsDeleting(true);
+	async function deleteDocuments(ids) {
+		if (!ids.length) return;
+		setBusy(true);
 		try {
-			await documentsApi.delete(documentToDelete.id);
+			await Promise.all(ids.map((id) => documentsApi.delete(id)));
+			setDocuments((items) => items.filter((doc) => !ids.includes(doc.id)));
+			setSelected([]);
 			setDocumentToDelete(null);
-			if (window.__gradiol_toast) window.__gradiol_toast('Diagram berhasil dihapus!', 'success');
-			fetchDashboardData();
-		} catch (e) {
-			console.error('Failed to delete document:', e);
-			if (window.__gradiol_toast) window.__gradiol_toast('Gagal menghapus diagram', 'error');
+			clearThumbnailCache();
+			toast(copy.pesan.berhasilHapus);
+		} catch {
+			toast(copy.pesan.gagalHapus, 'error');
 		} finally {
-			setIsDeleting(false);
+			setBusy(false);
 		}
 	}
 
-	async function createWorkspace() {
-		if (!newWsName.trim()) {
-			if (window.__gradiol_toast) window.__gradiol_toast('Nama workspace wajib diisi', 'error');
-			return;
-		}
-		setCreatingWs(true);
+	function requestDelete(doc) {
+		if (settings.confirmBeforeDelete === false) deleteDocuments([doc.id]);
+		else setDocumentToDelete(doc);
+	}
+
+	async function moveDocuments(ids) {
+		if (!ids.length) return;
+		setBusy(true);
 		try {
-			const ws = await workspacesApi.create({ name: newWsName.trim(), description: newWsDescription.trim() || undefined });
-			setWorkspaces((items) => [...items, ws]);
-			if (!selectedWorkspaceId) setSelectedWorkspaceId(ws.id);
-			setShowNewWorkspaceModal(false);
-			setNewWsName('');
-			setNewWsDescription('');
-			if (window.__gradiol_toast) window.__gradiol_toast('Workspace berhasil dibuat!', 'success');
-		} catch (e) {
-			console.error('Failed to create workspace:', e);
-			if (window.__gradiol_toast) window.__gradiol_toast('Gagal membuat workspace', 'error');
+			await Promise.all(ids.map((id) => documentsApi.update(id, { project_id: moveTarget || null })));
+			setDocuments((items) => items.map((doc) => (ids.includes(doc.id) ? { ...doc, project_id: moveTarget || null, project_name: projects.find((project) => project.id === moveTarget)?.name ?? null } : doc)));
+			setShowMove(false);
+			setSelected([]);
+			toast('Diagram berhasil dipindahkan.');
+		} catch {
+			toast('Gagal memindahkan diagram.', 'error');
 		} finally {
-			setCreatingWs(false);
+			setBusy(false);
 		}
 	}
 
-	function openEditModal(doc) {
-		setDocumentToEdit(doc);
-		setEditTitle(doc.title);
+	async function duplicateDocument(doc) {
+		setBusy(true);
+		try {
+			const current = await documentsApi.get(doc.id);
+			const created = await documentsApi.create({
+				workspace_id: doc.workspace_id,
+				project_id: doc.project_id || undefined,
+				title: `${doc.title} (salinan)`,
+				diagram_type: doc.diagram_type
+			});
+			await documentsApi.update(created.id, { content: current.content, view: current.view });
+			fetchData();
+			toast('Diagram berhasil diduplikat.');
+		} catch {
+			toast('Gagal menduplikat diagram.', 'error');
+		} finally {
+			setBusy(false);
+		}
 	}
+
+	async function importDocument(event) {
+		const file = event.target.files?.[0];
+		event.target.value = '';
+		if (!file) return;
+		setImportError('');
+		try {
+			const state = parseImportedFile(await file.text(), file.name);
+			const title = file.name.replace(/\.[^.]+$/, '');
+			if (!user) {
+				const id = localId();
+				writeLocalDocument(id, state, title, state.nodes.some((node) => node.type === 'decision') ? 'flowchart' : 'flowchart');
+				window.location.href = `/editor/${id}`;
+				return;
+			}
+			const created = await documentsApi.create({ workspace_id: targetWorkspace || workspaces[0]?.id, title, diagram_type: 'flowchart' });
+			await documentsApi.update(created.id, { content: { nodes: state.nodes, edges: state.edges }, view: state.view ?? {} });
+			setShowImport(false);
+			fetchData();
+			toast('Diagram berhasil diimpor.');
+		} catch (error) {
+			setImportError(error.message || 'Berkas tidak dapat dibaca.');
+		}
+	}
+
+	function renderCard(doc) {
+		const favorite = favorites.includes(doc.id);
+		return (
+			<article className="dashboard-card" key={doc.id} data-testid={`dashboard-card-${doc.id}`} data-thumbnail-id={doc.id}>
+				<button type="button" className="dashboard-card-preview" onClick={() => { window.location.href = `/editor/${doc.id}`; }} aria-label={`${copy.kartu.buka}: ${doc.title}`}>
+					{thumbnails[doc.id] ? <span dangerouslySetInnerHTML={{ __html: thumbnails[doc.id] }} /> : <Skeleton width="100%" height="100%" testId={`dashboard-thumbnail-${doc.id}`} />}
+				</button>
+				<div className="dashboard-card-body">
+					<div className="dashboard-card-heading">
+						<span className="dashboard-card-title">{doc.title}</span>
+						<button type="button" className={`dashboard-star${favorite ? ' is-on' : ''}`} aria-label={favorite ? copy.kartu.lepas : copy.kartu.sematkan} aria-pressed={favorite} title="Tersimpan di browser ini" onClick={() => toggleFavorite(doc.id)} data-testid={`dashboard-favorite-${doc.id}`}>
+							<Star size={15} strokeWidth={1.5} />
+						</button>
+					</div>
+					<p className="dashboard-card-meta">{typeLabel(doc.diagram_type)} · {doc.workspace_name ?? 'Tanpa workspace'}{doc.project_name ? ` / ${doc.project_name}` : ''}</p>
+					<p className="dashboard-card-time">{formatRelativeTime(doc.updated_at)}</p>
+					<details className="dashboard-menu" data-testid={`dashboard-menu-${doc.id}`}>
+						<summary aria-label={`Aksi untuk ${doc.title}`}><MoreHorizontal size={18} strokeWidth={1.5} /></summary>
+						<div className="dashboard-menu-list">
+							<button type="button" onClick={() => { window.location.href = `/editor/${doc.id}`; }}>{copy.kartu.buka}</button>
+							<button type="button" onClick={() => { setDocumentToEdit(doc); setEditTitle(doc.title); }}>{copy.kartu.ubah}</button>
+							<button type="button" onClick={() => duplicateDocument(doc)}>{copy.kartu.duplikat}</button>
+							<button type="button" onClick={() => { setMoveTarget(doc.project_id || ''); setShowMove({ ids: [doc.id] }); }}>{copy.kartu.pindah}</button>
+							<button type="button" onClick={() => toggleFavorite(doc.id)}>{favorite ? copy.kartu.lepas : copy.kartu.sematkan}</button>
+							<button type="button" className="is-danger" onClick={() => requestDelete(doc)}>{copy.kartu.hapus}</button>
+						</div>
+					</details>
+				</div>
+			</article>
+		);
+	}
+
+	const showEmpty = !loading && !error && documents.length === 0;
+	const showFilteredEmpty = !loading && !error && documents.length > 0 && sorted.length === 0;
 
 	return (
-		<div className="page-shell app-v2">
+		<div className="page-shell app-v2 dashboard-page">
 			<AppSidebar />
 			<main className="page-main">
-				<header className="page-header">
+				<header className="page-header dashboard-header">
 					<div>
-						<h1 className="app-page-title">Dashboard Utama</h1>
-						<p className="app-page-description">Pantau diagram terbaru dan kelola workspace dari satu tempat.</p>
+						<h1 className="app-page-title">{copy.judul}</h1>
+						<p className="app-page-description">{copy.deskripsi}</p>
 					</div>
 					<div className="app-header-actions">
-						<select value={filterType} onChange={(e) => setFilterType(e.target.value)} className="field-sm min-w-[190px]">
-							<option value="">Semua Tipe Diagram</option>
-							{DIAGRAM_TYPES.map((dt) => (
-								<option key={dt.id} value={dt.id}>{dt.name}</option>
-							))}
-						</select>
-						<div className="relative min-w-[260px]">
-							<svg className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-faint)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-								<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="m21 21-4.35-4.35m1.6-5.15a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" />
-							</svg>
-							<input type="text" placeholder="Cari diagram, workspace, atau tipe..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="field-sm w-full pl-11" />
-						</div>
-						<Button variant="primary" size="sm" onClick={() => setShowNewDiagramModal(true)}>Buat diagram baru</Button>
+						<Button variant="secondary" size="sm" data-testid="dashboard-import" onClick={() => setShowImport(true)}><Upload size={14} strokeWidth={1.5} /> {copy.impor}</Button>
+						<Button variant="accent" size="sm" data-testid="dashboard-header-new" disabled={auth.isLoading} onClick={() => setShowNewDiagram(true)}><Plus size={14} strokeWidth={1.5} /> {copy.diagramBaru}</Button>
 					</div>
 				</header>
 
-				<div className="page-content">
-					<section className="stat-strip mb-8">
-						{metrics.map(([label, value, detail]) => (
-							<MetricCard key={label} label={label} value={value} detail={detail} />
-						))}
-					</section>
-
-					<section className="app-overview-row mb-8">
-						<div className="surface-panel app-flat p-6">
-							<div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-								<div>
-									<p className="app-meta">Aktivitas terbaru</p>
-									<h2 className="app-section-title mt-2">Diagram</h2>
-								</div>
-								<div className="app-count-chip">
-									{loading ? 'Memuat...' : `${filteredDocs.length} ditampilkan`}
-								</div>
+				<div className="page-content dashboard-content">
+					{!user && !bannerDismissed ? (
+						<div className="dashboard-guest-banner" data-testid="dashboard-guest-banner" role="status">
+							<div><strong>{copy.tamu.judul}:</strong> {copy.tamu.pesan}</div>
+							<div className="dashboard-guest-actions">
+								<Button href="/login" variant="accent" size="sm">{copy.tamu.masuk}</Button>
+								<button type="button" aria-label={copy.tamu.tutup} onClick={() => setBannerDismissed(true)}><X size={16} strokeWidth={1.5} /></button>
 							</div>
 						</div>
+					) : null}
 
-						<div className="surface-panel app-flat p-6">
-							<p className="app-meta">Aksi cepat</p>
-							<div className="mt-4 flex flex-wrap gap-3">
-								<Button variant="secondary" size="sm" onClick={() => setShowNewDiagramModal(true)}>Diagram baru</Button>
-								<Button variant="outline" size="sm" onClick={() => setShowNewWorkspaceModal(true)}>Buat workspace</Button>
-							</div>
+					{error ? (
+						<div className="dashboard-error" role="alert">
+							<p>{copy.pesan.dimuat}</p>
+							<Button variant="secondary" size="sm" onClick={fetchData}>{copy.pesan.cobaLagi}</Button>
 						</div>
-					</section>
+					) : null}
 
-					<section className="data-table">
-						<div className="overflow-x-auto">
-							<table>
-								<thead>
-									<tr>
-										<th>No</th>
-										<th>Judul Diagram</th>
-										<th>Tipe</th>
-										<th>Workspace / Project</th>
-										<th>Terakhir Diubah</th>
-										<th className="text-right">Aksi</th>
-									</tr>
-								</thead>
-								<tbody>
-									{loading ? (
-										Array.from({ length: 5 }).map((_, idx) => (
-											<tr key={idx}>
-												<td colSpan="6">
-													<div className="grid gap-3 px-6 py-4">
-														<div className="skeleton h-5 w-16 rounded-full"></div>
-														<div className="skeleton h-5 w-full rounded-full"></div>
-													</div>
-												</td>
-											</tr>
-										))
-									) : filteredDocs.length === 0 ? (
-										<tr>
-											<td colSpan="6">
-												<div className="empty-state m-6">
-													<svg className="app-empty-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-													<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M4 6.75A1.75 1.75 0 0 1 5.75 5h3.5A1.75 1.75 0 0 1 11 6.75v3.5A1.75 1.75 0 0 1 9.25 12h-3.5A1.75 1.75 0 0 1 4 10.25zM13 15.75A1.75 1.75 0 0 1 14.75 14h3.5A1.75 1.75 0 0 1 20 15.75v2.5A1.75 1.75 0 0 1 18.25 20h-3.5A1.75 1.75 0 0 1 13 18.25z" />
-												</svg>
-												<h3 className="app-section-title mt-3">{searchQuery || filterType ? 'Tidak ada diagram yang cocok' : 'Belum ada diagram'}</h3>
-													<p className="app-page-description mt-2">{searchQuery || filterType ? 'Ubah kata kunci atau filter untuk melihat hasil lain.' : 'Buat diagram pertama untuk mengisi dashboard ini.'}</p>
-												{searchQuery || filterType ? null : (
-													<Button variant="secondary" size="sm" className="app-empty-action" onClick={() => setShowNewDiagramModal(true)}>Buat diagram</Button>
-												)}
-												</div>
-											</td>
-										</tr>
-									) : (
-										filteredDocs.map((doc, idx) => {
-											return (
-												<tr key={doc.id}>
-													<td className="app-meta">{idx + 1}</td>
-													<td>
-														<div className="app-panel-title">{doc.title}</div>
-													</td>
-													<td>
-														<span className="status-pill">
-															<span className="h-2 w-2 rounded-full"></span>
-															{doc.diagram_type}
-														</span>
-													</td>
-													<td className="app-meta">
-														{doc.workspace_name} {doc.project_name ? <span className="opacity-60">/ {doc.project_name}</span> : ''}
-													</td>
-													<td className="app-meta">{timeAgo(doc.updated_at)}</td>
-													<td>
-														<div className="flex justify-end gap-2">
-															<Button variant="ghost" size="sm" onClick={() => (window.location.href = `/editor/${doc.id}`)}>Detail</Button>
-															<Button variant="ghost" size="sm" onClick={() => openEditModal(doc)}>Edit</Button>
-															<Button variant="danger" size="sm" onClick={() => setDocumentToDelete(doc)}>Hapus</Button>
-														</div>
-													</td>
+					{!showEmpty && !error ? (
+						<>
+							<div className="dashboard-toolbar">
+								<div className="dashboard-search-wrap">
+									<Search size={15} strokeWidth={1.5} aria-hidden="true" />
+									<input ref={searchRef} type="search" className="field-sm" placeholder={copy.alat.cari} aria-label={copy.alat.cari} value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} data-testid="dashboard-search" />
+									<span className="dashboard-kbd">/</span>
+								</div>
+								<Select label={copy.alat.tipe} testId="dashboard-filter-type" value={filterType} onChange={setFilterType} options={[{ value: '', label: copy.alat.tipe }, ...DIAGRAM_TYPES.map((type) => ({ value: type.id, label: type.name }))]} />
+								<Select label={copy.alat.workspace} testId="dashboard-filter-workspace" value={filterWorkspace} onChange={setFilterWorkspace} options={[{ value: '', label: copy.alat.workspace }, ...workspaces.map((ws) => ({ value: ws.id, label: ws.name }))]} />
+								<Select label={copy.alat.urut} testId="dashboard-sort" value={sortBy} onChange={setSortBy} options={SORT_OPTIONS} />
+								<button type="button" className="dashboard-sort-direction" aria-label={sortDirection === 'desc' ? 'Urut menurun' : 'Urut naik'} onClick={() => setSortDirection((value) => (value === 'desc' ? 'asc' : 'desc'))}><ArrowDownUp size={15} strokeWidth={1.5} /></button>
+								<div className="dashboard-view-switch" role="group" aria-label="Tampilan">
+									<button type="button" aria-pressed={settings.dashboardView === 'grid'} className={settings.dashboardView === 'grid' ? 'is-active' : ''} onClick={() => setView('grid')} data-testid="dashboard-view-grid" aria-label={copy.alat.kisi}><Grid2X2 size={15} strokeWidth={1.5} /></button>
+									<button type="button" aria-pressed={settings.dashboardView === 'list'} className={settings.dashboardView === 'list' ? 'is-active' : ''} onClick={() => setView('list')} data-testid="dashboard-view-list" aria-label={copy.alat.daftar}><List size={15} strokeWidth={1.5} /></button>
+								</div>
+							</div>
+
+							<div className="dashboard-metrics" aria-label="Ringkasan">
+								{metrics.map((metric) => (
+									<div key={metric.key}><span>{metric.label}</span><strong>{metric.value}</strong></div>
+								))}
+							</div>
+						</>
+					) : null}
+
+					{showEmpty ? (
+						<div className="dashboard-empty" data-testid="dashboard-empty">
+							<h2>{copy.kosong.judul}</h2>
+							<p>{copy.kosong.deskripsi}</p>
+							<div className="dashboard-empty-templates" data-testid="dashboard-empty-templates">
+								{LANDING_TEMPLATES.slice(0, 6).map((item) => (
+									<TemplateCard key={item.key} name={item.label} meta={item.meta} thumbnail={item.thumbnail} onSelect={() => { setSelectedTemplate(item.key); setSelectedType(DIAGRAM_TEMPLATES[item.key]?.nodes.some((node) => node.type === 'decision') ? 'flowchart' : settings.defaultDiagramType || 'flowchart'); setShowNewDiagram(true); }} data-testid={`dashboard-empty-template-${item.key}`} />
+								))}
+							</div>
+							<div className="dashboard-empty-actions">
+								<Button variant="accent" onClick={() => { setSelectedTemplate(''); setSelectedType(settings.defaultDiagramType || 'flowchart'); setShowNewDiagram(true); }} data-testid="dashboard-empty-canvas">{copy.kosong.kanvasKosong}</Button>
+								<Button variant="secondary" onClick={() => setShowImport(true)}>{copy.kosong.imporBerkas}</Button>
+							</div>
+							<ol className="dashboard-onboarding" data-testid="dashboard-onboarding">
+								{copy.kosong.langkahItem.map((label, index) => (
+									<li key={label} className={steps[index]?.selesai ? 'is-done' : ''}>{steps[index]?.selesai ? <Check size={14} strokeWidth={1.5} /> : <span aria-hidden="true">{index + 1}</span>} {label}</li>
+								))}
+							</ol>
+						</div>
+					) : null}
+
+					{showFilteredEmpty ? (
+						<div className="dashboard-empty" data-testid="dashboard-filtered-empty">
+							<h2>{copy.tidakCocok.judul}</h2>
+							<p>{copy.tidakCocok.deskripsi}</p>
+							<Button variant="secondary" onClick={() => { setSearchQuery(''); setFilterType(''); setFilterWorkspace(''); }}>Hapus filter</Button>
+						</div>
+					) : null}
+
+					{!showEmpty && !showFilteredEmpty && !error ? (
+						<>
+							{pinned.length ? (
+								<section className="dashboard-pinned" data-testid="dashboard-pinned">
+									<h2><Pin size={15} strokeWidth={1.5} /> {copy.palin} <span className="dashboard-local-note">Tersimpan di browser ini</span></h2>
+									<div className="dashboard-card-grid">{pinned.map(renderCard)}</div>
+								</section>
+							) : null}
+							<section className="dashboard-list-section">
+								<div className="dashboard-list-heading">
+									<h2>Aktivitas terbaru</h2>
+									<span>{copy.alat.terakhir}</span>
+								</div>
+								{selected.length ? (
+									<div className="dashboard-bulk">
+										<span>{selected.length} dipilih</span>
+										<button type="button" onClick={() => setShowMove({ ids: selected })} data-testid="dashboard-bulk-move">{copy.massal.pindah}</button>
+										<button type="button" onClick={() => setDocumentToDelete({ ids: selected, title: `${selected.length} diagram` })} data-testid="dashboard-bulk-delete">{copy.massal.hapus}</button>
+										<button type="button" onClick={() => setSelected([])}>Batal</button>
+									</div>
+								) : null}
+								{loading ? (
+									<div className="dashboard-card-grid"><Skeleton count={4} height={168} /></div>
+								) : settings.dashboardView === 'grid' ? (
+									<div className="dashboard-card-grid" data-testid="dashboard-grid">{rest.slice(0, visibleCount).map(renderCard)}</div>
+								) : (
+									<div className="dashboard-table-wrap" data-testid="dashboard-list">
+										<table className="data-table">
+											<thead>
+												<tr>
+													<th scope="col"><span className="sr-only">Pilih</span></th>
+													<th scope="col"><button type="button" onClick={() => { setSortBy('name'); setSortDirection(sortBy === 'name' && sortDirection === 'asc' ? 'desc' : 'asc'); }}>{copy.alat.nama}</button></th>
+													<th scope="col"><button type="button" onClick={() => { setSortBy('type'); setSortDirection(sortBy === 'type' && sortDirection === 'asc' ? 'desc' : 'asc'); }}>{copy.alat.tipeLabel}</button></th>
+													<th scope="col">Workspace / Project</th>
+													<th scope="col"><button type="button" onClick={() => { setSortBy('updated'); setSortDirection(sortBy === 'updated' && sortDirection === 'asc' ? 'desc' : 'asc'); }}>Diubah</button></th>
+													<th scope="col" className="text-right">Aksi</th>
 												</tr>
-											);
-										})
-									)}
-								</tbody>
-							</table>
-						</div>
-					</section>
+											</thead>
+											<tbody>
+												{rest.slice(0, visibleCount).map((doc) => (
+													<tr key={doc.id}>
+														<td><input type="checkbox" aria-label={`Pilih ${doc.title}`} checked={selected.includes(doc.id)} onChange={() => toggleSelected(doc.id)} /></td>
+														<td><button type="button" className="dashboard-link" onClick={() => { window.location.href = `/editor/${doc.id}`; }}>{doc.title}</button></td>
+														<td>{typeLabel(doc.diagram_type)}</td>
+														<td>{doc.workspace_name ?? '—'}{doc.project_name ? ` / ${doc.project_name}` : ''}</td>
+														<td>{formatRelativeTime(doc.updated_at)}</td>
+														<td><details className="dashboard-menu" data-testid={`dashboard-menu-${doc.id}`}><summary aria-label={`Aksi untuk ${doc.title}`}><MoreHorizontal size={18} strokeWidth={1.5} /></summary><div className="dashboard-menu-list">
+															<button type="button" onClick={() => { window.location.href = `/editor/${doc.id}`; }}>{copy.kartu.buka}</button>
+															<button type="button" onClick={() => { setDocumentToEdit(doc); setEditTitle(doc.title); }}>{copy.kartu.ubah}</button>
+															<button type="button" onClick={() => duplicateDocument(doc)}>{copy.kartu.duplikat}</button>
+															<button type="button" onClick={() => { setMoveTarget(doc.project_id || ''); setShowMove({ ids: [doc.id] }); }}>{copy.kartu.pindah}</button>
+															<button type="button" onClick={() => toggleFavorite(doc.id)}>{favorites.includes(doc.id) ? copy.kartu.lepas : copy.kartu.sematkan}</button>
+															<button type="button" className="is-danger" onClick={() => requestDelete(doc)}>{copy.kartu.hapus}</button>
+														</div></details></td>
+													</tr>
+												))}
+											</tbody>
+										</table>
+									</div>
+								)}
+								{rest.length > visibleCount ? <Button variant="secondary" size="sm" onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}>Muat lebih banyak</Button> : null}
+							</section>
+						</>
+					) : null}
 				</div>
 			</main>
 
-			<Modal open={showNewDiagramModal} onClose={() => setShowNewDiagramModal(false)} title="Buat Diagram Baru" size="lg">
-				<div className="p-6">
-					{(() => {
-						if (loading) return <div className="app-meta py-10 text-center">Memuat workspace...</div>;
-						if (!user) {
-							return (
-								<>
-									<p className="app-page-description mb-5">Pilih tipe diagram dan lanjutkan sebagai workspace lokal.</p>
-									<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-										{DIAGRAM_TYPES.map((dt) => (
-											<button key={dt.id} className="app-type-option" onClick={() => createDiagram(dt.id)}>
-												<div className="mb-4 text-2xl">{dt.icon}</div>
-												<div className="app-type-name">{dt.name}</div>
-											</button>
-										))}
-									</div>
-								</>
-							);
-						}
-						if (workspaces.length === 0) {
-							return <p className="app-meta rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-4 py-4">Anda harus memiliki workspace terlebih dahulu. <button className="app-empty-link" onClick={() => { setShowNewDiagramModal(false); setShowNewWorkspaceModal(true); }}>Buat workspace</button></p>;
-						}
-						return (
-							<>
-								<div className="space-y-4">
-									<Input label="Judul Diagram" placeholder="Mis. Checkout Flow" value={newDiagramTitle} onChange={setNewDiagramTitle} />
-									<div>
-										<label htmlFor="ws-select" className="field-label">Workspace</label>
-										<select id="ws-select" value={selectedWorkspaceId} onChange={(e) => setSelectedWorkspaceId(e.target.value)} className="field">
-											{workspaces.map((ws) => <option key={ws.id} value={ws.id}>{ws.name}</option>)}
-										</select>
-									</div>
-								</div>
-								<div className="mt-6">
-									<label className="field-label">Pilih Tipe Diagram</label>
-									<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-										<button className="app-type-option" onClick={() => createDiagram('blank')} disabled={creatingDiagram}>
-											<div className="mb-4 text-2xl opacity-70">+</div>
-											<div className="app-type-name">Blank Diagram</div>
-										</button>
-										{DIAGRAM_TYPES.map((dt) => (
-											<button key={dt.id} className="app-type-option" onClick={() => createDiagram(dt.id)} disabled={creatingDiagram}>
-												<div className="mb-4 text-2xl">{dt.icon}</div>
-												<div className="app-type-name">{dt.name}</div>
-											</button>
-										))}
-									</div>
-								</div>
-							</>
-						);
-					})()}
-				</div>
-			</Modal>
-
-			<Modal open={!!documentToEdit} onClose={() => setDocumentToEdit(null)} title="Edit Judul Diagram">
-				<div className="p-6">
-					<form onSubmit={updateDocumentTitle} className="space-y-4">
-						<Input label="Judul Diagram Baru" placeholder="Masukkan judul..." value={editTitle} onChange={setEditTitle} autoFocus />
-						<div className="flex justify-end gap-3 pt-2">
-							<Button variant="ghost" type="button" onClick={() => setDocumentToEdit(null)}>Batal</Button>
-							<Button variant="primary" type="submit" disabled={isUpdating || !editTitle.trim()}>{isUpdating ? 'Menyimpan...' : 'Simpan Perubahan'}</Button>
+			<Modal open={showNewDiagram} onClose={() => setShowNewDiagram(false)} title={copy.diagramBaru} size="lg">
+				<div className="dashboard-modal-body">
+					<Input label="Judul diagram" placeholder="Misalnya: Alur checkout" value={newTitle} onChange={setNewTitle} data-testid="diagram-title-input" />
+					{user && !workspaces.length ? (
+						<div className="dashboard-inline-notice" role="status">
+							<span>Anda harus memiliki workspace terlebih dahulu.</span>
+							<button type="button" onClick={() => { setShowNewDiagram(false); setShowNewWorkspace(true); }} data-testid="dashboard-create-workspace-from-diagram">Buat workspace</button>
 						</div>
-					</form>
-				</div>
-			</Modal>
-
-			<Modal open={!!documentToDelete} onClose={() => setDocumentToDelete(null)} title="Konfirmasi Hapus">
-				<div className="p-6">
-					<p className="app-page-description mb-6">
-						Apakah Anda yakin ingin menghapus diagram <span className="app-panel-title">"{documentToDelete?.title}"</span>? Tindakan ini tidak dapat dibatalkan.
-					</p>
-					<div className="flex justify-end gap-3">
-						<Button variant="ghost" onClick={() => setDocumentToDelete(null)}>Batal</Button>
-						<Button variant="danger" onClick={confirmDeleteDocument} disabled={isDeleting}>{isDeleting ? 'Menghapus...' : 'Ya, Hapus'}</Button>
+					) : null}
+					<div className="dashboard-modal-grid">
+						<label className="field-label" htmlFor="diagram-workspace-select">Workspace</label>
+						<select id="diagram-workspace-select" className="field" value={targetWorkspace} onChange={(event) => setTargetWorkspace(event.target.value)} data-testid="diagram-workspace-select">
+							{workspaces.length ? workspaces.map((ws) => <option key={ws.id} value={ws.id}>{ws.name}</option>) : <option value="">Tidak ada workspace</option>}
+						</select>
+					</div>
+					<div className="dashboard-modal-grid">
+						<span className="field-label">Tipe diagram</span>
+						<div className="dashboard-type-grid">
+							{DIAGRAM_TYPES.map((type) => (
+								<button type="button" key={type.id} className={selectedType === type.id ? 'is-active' : ''} data-testid={`diagram-type-${type.id}`} onClick={() => { setSelectedType(type.id); setSelectedTemplate(''); }}>{typeLabel(type.id)}</button>
+							))}
+						</div>
+					</div>
+					<div className="dashboard-modal-grid">
+						<span className="field-label">Template (opsional)</span>
+						<div className="dashboard-template-grid">
+							{LANDING_TEMPLATES.map((item) => (
+								<button type="button" key={item.key} className={`dashboard-template-option${selectedTemplate === item.key ? ' is-active' : ''}`} data-testid={`dashboard-new-template-${item.key}`} onClick={() => { setSelectedTemplate(selectedTemplate === item.key ? '' : item.key); setSelectedType(DIAGRAM_TEMPLATES[item.key]?.nodes.some((node) => node.type === 'decision') ? 'flowchart' : selectedType); }}>
+									<span dangerouslySetInnerHTML={{ __html: item.thumbnail }} />
+									<span>{item.label}</span>
+								</button>
+							))}
+						</div>
+					</div>
+					<div className="dashboard-dialog-actions">
+						<Button variant="ghost" onClick={() => setShowNewDiagram(false)}>Batal</Button>
+						<Button variant="accent" disabled={busy} data-testid="diagram-create-submit" onClick={() => createDiagram(selectedType, selectedTemplate)}>{copy.diagramBaru}</Button>
 					</div>
 				</div>
 			</Modal>
 
-			<Modal open={showNewWorkspaceModal} onClose={() => setShowNewWorkspaceModal(false)} title="Buat Workspace">
-				<div className="p-6">
-					<form className="space-y-4" onSubmit={(e) => { e.preventDefault(); createWorkspace(); }}>
-						<Input label="Nama Workspace" placeholder="Mis. Product Design Squad" value={newWsName} onChange={setNewWsName} />
-						<div>
-							<label htmlFor="ws-desc" className="field-label">Deskripsi (opsional)</label>
-							<textarea id="ws-desc" value={newWsDescription} onChange={(e) => setNewWsDescription(e.target.value)} rows={4} placeholder="Apa fungsi workspace ini?" className="field"></textarea>
-						</div>
-						<div className="flex justify-end gap-2 pt-2">
-							<Button variant="ghost" size="sm" onClick={() => setShowNewWorkspaceModal(false)}>Batal</Button>
-							<Button variant="primary" size="sm" type="submit" disabled={creatingWs || !newWsName.trim()}>{creatingWs ? 'Creating...' : 'Create'}</Button>
-						</div>
-					</form>
+			<Modal open={showNewWorkspace} onClose={() => setShowNewWorkspace(false)} title="Buat workspace">
+				<form className="dashboard-modal-body" onSubmit={createWorkspace}>
+					<Input label="Nama workspace" placeholder="Misalnya: Tim produk" value={newWorkspaceName} onChange={setNewWorkspaceName} id="nama-workspace" data-testid="workspace-name-input" />
+					<div className="dashboard-dialog-actions">
+						<Button variant="ghost" type="button" onClick={() => setShowNewWorkspace(false)}>Batal</Button>
+						<Button variant="accent" type="submit" disabled={busy || !newWorkspaceName.trim()} data-testid="workspace-create-submit">Buat workspace</Button>
+					</div>
+				</form>
+			</Modal>
+
+			<Modal open={showImport} onClose={() => setShowImport(false)} title={copy.impor}>
+				<div className="dashboard-modal-body">
+					<p className="web-card-description">Pilih berkas JSON, DSL, atau teks yang pernah Anda unduh.</p>
+					<input ref={importRef} type="file" accept=".json,.dsl,.txt" className="sr-only" onChange={importDocument} data-testid="dashboard-import-file" />
+					<Button variant="secondary" onClick={() => importRef.current?.click()} data-testid="dashboard-import-pick">Pilih berkas</Button>
+					{importError ? <p className="dashboard-inline-error" role="alert">{importError}</p> : null}
+				</div>
+			</Modal>
+
+			<Modal open={!!documentToEdit} onClose={() => setDocumentToEdit(null)} title={copy.kartu.ubah}>
+				<form className="dashboard-modal-body" onSubmit={renameDocument}>
+					<Input label="Judul diagram" value={editTitle} onChange={setEditTitle} data-testid="dashboard-rename-input" autoFocus />
+					<div className="dashboard-dialog-actions">
+						<Button variant="ghost" type="button" onClick={() => setDocumentToEdit(null)}>Batal</Button>
+						<Button variant="accent" type="submit" disabled={!editTitle.trim() || busy}>Simpan perubahan</Button>
+					</div>
+				</form>
+			</Modal>
+
+			<Modal open={!!showMove} onClose={() => setShowMove(false)} title={copy.kartu.pindah}>
+				<div className="dashboard-modal-body">
+					<label className="field-label" htmlFor="dashboard-move-target">Project tujuan</label>
+					<select id="dashboard-move-target" className="field" value={moveTarget} onChange={(event) => setMoveTarget(event.target.value)} data-testid="dashboard-move-target">
+						<option value="">Tanpa project</option>
+						{projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
+					</select>
+					<div className="dashboard-dialog-actions">
+						<Button variant="ghost" onClick={() => setShowMove(false)}>Batal</Button>
+						<Button variant="accent" disabled={busy} data-testid="dashboard-move-submit" onClick={() => moveDocuments(showMove.ids)}>{copy.kartu.pindah}</Button>
+					</div>
+				</div>
+			</Modal>
+
+			<ConfirmDialog
+				open={!!documentToDelete}
+				title={copy.konfirmasi.judul}
+				message={copy.konfirmasi.pesan.replace('{nama}', documentToDelete?.title ?? '')}
+				confirmLabel={copy.konfirmasi.tombol}
+				onCancel={() => setDocumentToDelete(null)}
+				onConfirm={() => deleteDocuments(documentToDelete?.ids ?? (documentToDelete?.id ? [documentToDelete.id] : []))}
+			/>
+
+			<Modal open={showPalette} onClose={() => setShowPalette(false)} title={copy.palette.judul}>
+				<div className="dashboard-modal-body">
+					<input type="search" className="field" autoFocus placeholder={copy.palette.petunjuk} value={paletteQuery} onChange={(event) => setPaletteQuery(event.target.value)} data-testid="dashboard-palette-search" />
+					<div className="dashboard-palette-list">
+						<button type="button" onClick={() => { setShowPalette(false); setShowNewDiagram(true); }}>{copy.diagramBaru}</button>
+						<button type="button" onClick={() => { window.location.href = '/settings'; }}>Pengaturan</button>
+						<button type="button" onClick={() => { preferencesStore.save({ theme: settings.theme === 'light' ? 'dark' : 'light' }); setShowPalette(false); }}>Ganti tema</button>
+						{sorted.filter((doc) => doc.title.toLowerCase().includes(paletteQuery.toLowerCase())).slice(0, 5).map((doc) => (
+							<button type="button" key={doc.id} onClick={() => { window.location.href = `/editor/${doc.id}`; }}>{doc.title}</button>
+						))}
+					</div>
 				</div>
 			</Modal>
 		</div>

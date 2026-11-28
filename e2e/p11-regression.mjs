@@ -206,23 +206,26 @@ try {
 	token = await page.evaluate(() => localStorage.getItem('auth_token') || '');
 	check('p11.login.ui', Boolean(token), 'UI login stored a session token');
 
-	await page.getByRole('button', { name: 'Buat diagram baru' }).first().click();
+	// W3 mengganti selector teks/HTML lama dengan testid stabil; assertion dan
+	// cakupan alur tetap sama persis (workspace → judul → tipe kosong → editor).
+	await page.getByTestId('dashboard-header-new').click();
 	await page.locator('[role="dialog"][aria-modal="true"]').waitFor({ timeout: 15000 });
 	const noWorkspace = page.getByText('Anda harus memiliki workspace terlebih dahulu.');
 	if (await noWorkspace.count()) {
 		await noWorkspace.getByRole('button', { name: 'Buat workspace' }).click();
-		await page.fill('#nama-workspace', `P11 Workspace ${Date.now()}`);
-		await page.locator('[role="dialog"]').getByRole('button', { name: 'Create' }).click();
+		await page.getByTestId('workspace-name-input').fill(`P11 Workspace ${Date.now()}`);
+		await page.getByTestId('workspace-create-submit').click();
 		await page.locator('[role="dialog"]').waitFor({ state: 'hidden', timeout: 15000 });
-		await page.getByRole('button', { name: 'Buat diagram baru' }).first().click();
+		await page.getByTestId('dashboard-header-new').click();
 		await page.locator('[role="dialog"][aria-modal="true"]').waitFor({ timeout: 15000 });
 	}
-	const workspaceCount = await page.locator('#ws-select option').count();
+	const workspaceCount = await page.getByTestId('diagram-workspace-select').locator('option').count();
 	check('p11.create.workspace', workspaceCount > 0, `${workspaceCount} workspace option(s)`);
 	if (!workspaceCount) throw new Error('no workspace available for document creation');
-	await page.fill('#judul-diagram', `P11 Regresi ${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}`);
-	await page.locator('#ws-select').selectOption({ index: 0 });
-	await page.locator('.app-type-option').filter({ hasText: 'Blank Diagram' }).first().click();
+	await page.getByTestId('diagram-title-input').fill(`P11 Regresi ${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}`);
+	await page.getByTestId('diagram-workspace-select').selectOption({ index: 0 });
+	await page.getByTestId('diagram-type-blank').click();
+	await page.getByTestId('diagram-create-submit').click();
 	await page.waitForURL(/\/editor\/[0-9a-f-]{36}/, { timeout: 30000 });
 	createdDocId = page.url().split('/').filter(Boolean).pop();
 	const canvas = page.locator('[role="application"][aria-label="Diagram Canvas"]');

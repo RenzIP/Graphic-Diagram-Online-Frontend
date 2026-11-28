@@ -16,7 +16,7 @@ const unitTests = readdirSync(new URL('../test/', import.meta.url))
 run(process.execPath, ['--test', ...unitTests]);
 
 const browserTests = readdirSync(new URL('./', import.meta.url))
-	.filter((name) => name.endsWith('.mjs') && /^(control-tour|k\d+-|p\d+-)/.test(name))
+	.filter((name) => name.endsWith('.mjs') && /^(control-tour|k\d+-|p\d+-|w\d+-)/.test(name))
 	.sort()
 	.map((name) => `e2e/${name}`);
 for (const test of browserTests) run(process.execPath, [test]);
