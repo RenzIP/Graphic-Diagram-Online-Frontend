@@ -74,7 +74,7 @@ console.log('P10 keyboard access reaches controls that used to be mouse-only');
 
 console.log('P10 responsive and theming rules are present');
 {
-	assert(settings.includes('<option value="light">Terang</option>'), 'settings exposes the light theme saved by the toolbar toggle');
+	assert(settings.includes('THEME_OPTIONS') && read('lib/web/settingsSchema.js').includes("{ value: 'light', label: 'Terang' }"), 'settings exposes the light theme saved by the toolbar toggle');
 	assert(layout.includes('themeScript') && layout.includes('suppressHydrationWarning'), 'theme is applied before hydration without a mismatch warning');
 	assert(css.includes('@media (pointer: coarse)'), 'coarse-pointer devices get their own rules');
 	assert(css.includes('min-width: 2.5rem;\n\t\tmin-height: 2.5rem;'), 'touch targets reach 40px on coarse pointers');

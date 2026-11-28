@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 
-const PUBLIC_ROUTES = ['/', '/login', '/register', '/forgot-password', '/auth/callback', '/demo', '/dashboard'];
+// `/settings` juga terbuka untuk tamu: preferensi lokal tetap bisa diubah,
+// sementara bagian profil/akun sendirian menampilkan ajakan masuk.
+const PUBLIC_ROUTES = ['/', '/login', '/register', '/forgot-password', '/auth/callback', '/demo', '/dashboard', '/settings'];
 
 export function middleware(request) {
 	const { pathname } = request.nextUrl;

@@ -4764,3 +4764,33 @@ textarea.editor-control {
 	border-radius: 4px;
 	font-size: 0.75rem;
 }
+
+/* W4 — preferensi tampilan yang dipakai seluruh aplikasi. */
+html[data-density='compact'] {
+	--control-height: 2rem;
+	--row-spacing: 0.5rem;
+}
+
+html[data-density='comfortable'] {
+	--control-height: 2.5rem;
+	--row-spacing: 0.875rem;
+}
+
+html[data-density='compact'] .field:not(.field-sm),
+html[data-density='compact'] .btn-secondary:not(.h-10):not(.h-12),
+html[data-density='compact'] .segmented-control button {
+	min-height: var(--control-height);
+}
+
+html[data-density='compact'] .setting-row {
+	padding: var(--row-spacing) 0;
+}
+
+html[data-reduced-motion='true'] *,
+html[data-reduced-motion='true'] *::before,
+html[data-reduced-motion='true'] *::after {
+	animation-duration: 0.01ms !important;
+	animation-iteration-count: 1 !important;
+	transition-duration: 0.01ms !important;
+	scroll-behavior: auto !important;
+}

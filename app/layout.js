@@ -1,6 +1,7 @@
 import './globals.css';
 import './landing.css';
 import './dashboard.css';
+import './settings.css';
 import { Inter, Instrument_Serif, Geist_Mono } from 'next/font/google';
 import AuthInit from '../components/layout/AuthInit.js';
 import ThemeProvider from '../components/layout/ThemeProvider.js';

@@ -7,6 +7,7 @@ import { documentStore } from '../../lib/stores/document.js';
 import { selectionStore } from '../../lib/stores/selection.js';
 import { pageStore } from '../../lib/stores/page.js';
 import { preferencesStore } from '../../lib/stores/preferences.js';
+import { presenceVisibility } from '../../lib/web/settingsEffects.js';
 import { getPageScopedState } from '../../lib/utils/pages.js';
 import { getBestHandle, getBorderPoint, getHandlePoint, getNearestHandle, getNodeCenter, getShapeConnectionPoint, getSmoothPath } from '../../lib/utils/geometry.js';
 import { collaborationStore } from '../../lib/stores/collaboration.js';
@@ -313,6 +314,7 @@ export default function Canvas({ children, onSvgRef }) {
 	const boxH = Math.abs(selectionBox.current.y - selectionBox.start.y);
 
 	const collab = useStore(collaborationStore);
+	const presence = presenceVisibility(preferences);
 	const themeDefaults = preferencesReady ? getDiagramThemeDefaults(diagramTheme) : {};
 	const canvasStyle = preferencesReady
 		? {
@@ -380,20 +382,25 @@ export default function Canvas({ children, onSvgRef }) {
 
 					{/* Remote Cursors — counter-scaled by 1/k so they keep a constant
 					    on-screen size regardless of the current zoom level. */}
-					{Object.entries(collab?.cursors || {}).map(([userId, pos]) => {
+					{presence.cursors ? Object.entries(collab?.cursors || {}).map(([userId, pos]) => {
 						const user = collab.users.find(u => u.id === userId);
 						if (!user) return null;
-						const label = user.name || user.id;
+						const showName = presence.names;
+						const label = showName ? (user.name || user.id) : '';
 						return (
-							<g key={userId} transform={`translate(${pos.x} ${pos.y}) scale(${1 / canvas.k})`} className="pointer-events-none transition-transform duration-75 ease-out" data-gradiol-ui="true">
+							<g key={userId} transform={`translate(${pos.x} ${pos.y}) scale(${1 / canvas.k})`} className="pointer-events-none transition-transform duration-75 ease-out" data-gradiol-ui="true" data-testid={`editor-remote-cursor-${userId}`}>
 								{/* Cursor SVG icon */}
 								<path d="M0,0 L11,11 L4.8,11 L0,20 Z" fill={user.color} stroke="var(--surface-elevated)" strokeWidth="1.5" />
 								{/* Name badge */}
-								<rect x="12" y="12" rx="4" width={label.length * 7 + 10} height="20" fill={user.color} />
-								<text x="17" y="25" fontSize="10" fill="var(--accent-ink)" fontWeight="bold">{label}</text>
+								{showName ? (
+									<>
+										<rect x="12" y="12" rx="4" width={label.length * 7 + 10} height="20" fill={user.color} />
+										<text x="17" y="25" fontSize="10" fill="var(--accent-ink)" fontWeight="bold">{label}</text>
+									</>
+								) : null}
 							</g>
 						);
-					})}
+					}) : null}
 				</g>
 			</svg>
 		</div>

@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { preferencesStore } from '../../lib/stores/preferences.js';
+import { applyDisplaySettings } from '../../lib/web/settingsEffects.js';
 
 export default function ThemeProvider({ children }) {
 	useEffect(() => {
@@ -17,6 +18,7 @@ export default function ThemeProvider({ children }) {
 			} else {
 				document.documentElement.removeAttribute('data-theme');
 			}
+			applyDisplaySettings(preferencesStore.get(), document.documentElement, theme);
 		};
 
 		// Re-apply whenever preferences change (settings page, other tabs).

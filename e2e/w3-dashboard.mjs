@@ -51,6 +51,9 @@ async function createBlank(page, title) {
 	await page.getByTestId('diagram-type-blank').click();
 	await page.getByTestId('diagram-create-submit').click();
 	await page.waitForURL(/\/editor\/[0-9a-f-]{36}/, { timeout: 30000 });
+	// Pastikan editor benar-benar terpasang sebelum berpindah halaman; Anda
+	// tidak boleh meninggalkan halaman saat inisialisasi sesi masih berjalan.
+	await page.getByTestId('editor-canvas').waitFor({ state: 'visible', timeout: 20000 });
 }
 
 try {

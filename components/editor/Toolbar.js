@@ -20,6 +20,7 @@ import { canvasStore, getLastPointer } from '../../lib/stores/canvas.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { historyStore } from '../../lib/stores/history.js';
 import { preferencesStore } from '../../lib/stores/preferences.js';
+import { exportOptions, filenameFromPattern } from '../../lib/web/settingsEffects.js';
 import { selectionStore } from '../../lib/stores/selection.js';
 import { pageStore } from '../../lib/stores/page.js';
 import { getPageScopedState } from '../../lib/utils/pages.js';
@@ -137,7 +138,9 @@ export default function Toolbar({
 	const [showForeignImportModal, setShowForeignImportModal] = useState(false);
 	const [showFind, setShowFind] = useState(false);
 	const [exportSelectionOnly, setExportSelectionOnly] = useState(false);
-	// Export options are local UI state; they are never written to the document.
+	// Opsi ekspor berasal dari preferensi, tetapi pilihan di modal tidak pernah
+	// ditulis ke dokumen. Render awal deterministik lalu disesuaikan setelah mount.
+	const [exportFormat, setExportFormat] = useState('png');
 	const [exportScale, setExportScale] = useState(2);
 	const [exportBackground, setExportBackground] = useState('transparent');
 	const [exportMargin, setExportMargin] = useState(40);
@@ -153,6 +156,16 @@ export default function Toolbar({
 	const [clipboardTick, setClipboardTick] = useState(0);
 	// Deterministic first render; the local preference is applied after mount.
 	const [layoutType, setLayoutType] = useState(() => normalizeLayoutType(DEFAULT_UI_PREFERENCES.layoutType));
+
+	const { exportFormat: preferredFormat, exportScale: preferredScale, exportBackground: preferredBackground, exportMargin: preferredMargin } = preferences;
+	useEffect(() => {
+		const options = exportOptions({ exportFormat: preferredFormat, exportScale: preferredScale, exportBackground: preferredBackground, exportMargin: preferredMargin });
+		setExportFormat(options.format);
+		setExportScale(options.scale);
+		setExportBackground(options.background);
+		setExportMargin(options.margin);
+	}, [preferredFormat, preferredScale, preferredBackground, preferredMargin]);
+
 	const canAlign = selection.nodes.length >= 2;
 	const canDistribute = selection.nodes.length >= 3;
 	const canStyleNodes = selection.nodes.length > 0;
@@ -254,16 +267,17 @@ export default function Toolbar({
 		const state = subset ? subset.state : full;
 		const filter = subset ? subset.selection : null;
 		const suffix = subset ? '-seleksi' : '';
-		const fileTitle = `${titleInput || title}${suffix}`;
+		const baseTitle = `${titleInput || title}${suffix}`;
+		const filename = filenameFromPattern(preferences.exportFilenamePattern, baseTitle);
 		const options = { scale: exportScale, background: exportBackground, margin: exportMargin };
-		if (format === 'png' && svgRef) exportPNG(svgRef, state, `${fileTitle}.png`, filter, options);
-		if (format === 'jpg' && svgRef) exportJPG(svgRef, state, `${fileTitle}.jpg`, filter, options);
-		if (format === 'webp' && svgRef) exportWebP(svgRef, state, `${fileTitle}.webp`, filter, options);
-		if (format === 'svg' && svgRef) exportSVG(svgRef, state, `${fileTitle}.svg`, filter, options);
+		if (format === 'png' && svgRef) exportPNG(svgRef, state, `${filename}.png`, filter, options);
+		if (format === 'jpg' && svgRef) exportJPG(svgRef, state, `${filename}.jpg`, filter, options);
+		if (format === 'webp' && svgRef) exportWebP(svgRef, state, `${filename}.webp`, filter, options);
+		if (format === 'svg' && svgRef) exportSVG(svgRef, state, `${filename}.svg`, filter, options);
 		// Direct download via jspdf. The Berkas → Cetak command remains window.print().
-		if (format === 'pdf' && svgRef) exportPDF(svgRef, state, `${fileTitle}.pdf`, filter, options);
-		if (format === 'json') exportJSON(state, `${fileTitle}.json`);
-		if (format === 'dsl') exportDSL(serializeToText(state, diagramType, fileTitle), `${fileTitle}.dsl`);
+		if (format === 'pdf' && svgRef) exportPDF(svgRef, state, `${filename}.pdf`, filter, options);
+		if (format === 'json') exportJSON(state, `${filename}.json`);
+		if (format === 'dsl') exportDSL(serializeToText(state, diagramType, baseTitle), `${filename}.dsl`);
 		setShowExportModal(false);
 	}
 
@@ -794,6 +808,7 @@ export default function Toolbar({
 							>
 								<option value="transparent">Transparan</option>
 								<option value="white">Putih</option>
+								<option value="theme">Ikuti tema</option>
 							</select>
 						</label>
 						<label className="editor-mini-label">
@@ -818,6 +833,7 @@ export default function Toolbar({
 								className="editor-export-card"
 								data-testid={`editor-export-format-${format}`}
 								aria-label={`Ekspor ${format.toUpperCase()}`}
+								aria-pressed={format === exportFormat}
 								onClick={() => handleExport(format)}
 							>
 								<div className="editor-export-name">{format === 'dsl' ? 'Teks DSL' : format.toUpperCase()}</div>

@@ -23,6 +23,7 @@ import { canvasStore } from '../../../../lib/stores/canvas.js';
 import { documentStore } from '../../../../lib/stores/document.js';
 import { pageStore } from '../../../../lib/stores/page.js';
 import { getPreferences, preferencesStore } from '../../../../lib/stores/preferences.js';
+import { autosaveDelayMs } from '../../../../lib/web/settingsEffects.js';
 import { selectionStore } from '../../../../lib/stores/selection.js';
 import { wsClient } from '../../../../lib/ws/client.js';
 import {
@@ -214,7 +215,7 @@ function EditorPageContent() {
 		// choice the user has not made yet.
 		if (conflictRef.current) return;
 		if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
-		autosaveTimer.current = setTimeout(() => performSave(docId, { source: 'autosave' }), 3000);
+		autosaveTimer.current = setTimeout(() => performSave(docId, { source: 'autosave' }), autosaveDelayMs(getPreferences()));
 	}, [performSave]);
 
 	useEffect(() => {

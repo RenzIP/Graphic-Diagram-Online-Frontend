@@ -52,7 +52,7 @@ console.log('P7 export UI is real and print stays a separate command');
 	check(toolbarSource.includes("'pdf'") && toolbarSource.includes('editor-export-format-${format}'), 'PDF is a real export card with a stable testid');
 	check(toolbarSource.includes('editor-export-scale') && toolbarSource.includes('editor-export-background') && toolbarSource.includes('editor-export-margin'), 'scale/background/margin controls are present');
 	check(toolbarSource.includes('editor-export-copy-image') && toolbarSource.includes('copyImageToClipboard('), 'copy-as-image calls the real clipboard exporter');
-	check(toolbarSource.includes('exportPDF(svgRef, state, `${fileTitle}.pdf`, filter, options)'), 'PDF receives the same selection filter as other formats');
+	check(toolbarSource.includes('exportPDF(svgRef, state, `${filename}.pdf`, filter, options)'), 'PDF receives the same selection filter as other formats');
 	check(toolbarSource.includes('printDiagram: () => window.print()'), 'Cetak still triggers the browser print dialog');
 	check(!/handleExport\(['"]print['"]\)/.test(toolbarSource), 'no fake print export card');
 }
