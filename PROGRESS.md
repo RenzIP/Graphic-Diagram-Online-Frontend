@@ -1092,3 +1092,21 @@ F4b (`8fcaa36`) dan F5 (`39d3f96`) sudah ada sebelum urutan ini; tidak di-revert
   5. Ulangi pada 375/768/1024/1440 px serta dark/light, lalu jalankan `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs`.
 - **Belum teruji pada W7b:** pembaca layar NVDA/JAWS/VoiceOver, perangkat sentuh/kapan ketik fisik, skor axe/WCAG otomatis, dan perbandingan pixel-for-pixel dengan draw.io. Tidak ada klaim visual "sudah cantik".
 - **Langkah berikutnya:** W7c - rapikan panel shapes dan samakan payload drag, ukuran, serta bentuk hasil drop.
+
+---
+
+## W7c - Panel shapes rapi dan payload drag konsisten (selesai)
+
+- **Commit:** W7c (hash dicatat menyusul dalam commit dokumentasi terpisah karena hash tidak dapat ditulis di dalam commit yang sama).
+- **File diubah:** `app/globals.css`, `components/editor/ShapeScratchpad.js`, `components/editor/Sidebar.js`, `lib/editor/shapeLibrary.js`, `test/test-w7-shapes.mjs` (baru), `e2e/w7-shapes.mjs` (baru), `e2e/w7-shapes-results.json` (baru), `PROGRESS.md`.
+- **Tugas:** rapikan tata letak dan urutan panel Bentuk, lalu samakan payload drag, ukuran preview, serta bentuk hasil drop untuk semua sumber bentuk.
+- **Hasil utama:** `buildShapeDragPayload()` sekarang dipakai pustaka, bentuk "Dalam diagram ini", alat Teks, dan Papan coret. Payload selalu berisi `type`, `label`, `width`, `height` dari `getDefaultNodeSize`/ukuran tersimpan; `style`/`data` hanya ikut untuk entri Papan coret, sehingga payload pustaka biasa tidak berubah. Semua tombol bentuk kini `draggable`, punya `data-testid` stabil, dan menampilkan ukuran asli di tooltip. Judul panel diganti dari `SHAPES` menjadi `Bentuk`; urutan bagian dibuat tetap: Papan coret → Dalam diagram ini → Alat → pustaka. CSS menambahkan pemisah atas bagian pertama, perataan baris grid, batas lebar tombol, dan line box label yang stabil. Tidak ada dependency, endpoint, skema, kredensial, atau kontrol mati baru.
+- **Gerbang:** `npm run lint` → 0 error, 1 warning lama `postcss.config.mjs`; `npm run build` → sukses, 12 halaman; `npm run test:unit` → seluruh file lulus, 0 gagal, termasuk `test-w7-shapes.mjs` 23/0, `test-p3-shape-panel.mjs` 30/0, dan `test-u5-affordance.mjs` 28/0; `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` → exit 0 dengan `w7-shapes` 28/0, `w7-edges` 23/0, `w4-settings` 88/0, `w5-consistency` 86/0, dan seluruh tur lama 0 gagal. Bukti browser mencakup payload keempat sumber drag, 87 tombol semuanya `draggable` dan berukuran, drop pustaka ke kanvas dengan bounding box 60×140 serta path lifeline yang sama dengan preview, nol error console/halaman, dan tanpa overflow horizontal 375/768/1024/1440 px pada dark dan light. Backend dev `8081` serta frontend `3000`/`3001` direstart dari build terbaru sebelum gerbang.
+- **Cara uji manual 3-5 langkah:**
+  1. Buka `/editor/demo` dan periksa panel kiri: judulnya `Bentuk`, Papan coret di atas, lalu "Dalam diagram ini", "Alat", dan pustaka bentuk.
+  2. Arahkan ke tombol bentuk mana pun; tooltip harus mencantumkan ukuran aslinya dalam px.
+  3. Klik bentuk untuk menambah node, lalu seret tombol yang sama ke kanvas; preview dan node akhir harus memakai bentuk serta ukuran yang sama.
+  4. Pilih node, klik "Tambah seleksi" di Papan coret, lalu seret entri tersebut; ukuran, warna, dan data salinan harus tetap terbawa.
+  5. Ulangi pada 375/768/1024/1440 px serta dark/light, lalu jalankan `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs`.
+- **Belum teruji pada W7c:** pembaca layar NVDA/JAWS/VoiceOver, perangkat sentuh/kapan ketik fisik, skor axe/WCAG otomatis, dan perbandingan pixel-for-pixel dengan draw.io. Tidak ada klaim visual "sudah cantik".
+- **Langkah berikutnya:** gerbang akhir W7 dan laporan ringkas yang jujur, lalu berhenti tanpa push, PR, review, atau merge.

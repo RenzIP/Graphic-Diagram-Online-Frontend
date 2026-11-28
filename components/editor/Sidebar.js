@@ -350,7 +350,7 @@ export default function EditorSidebar({ diagramType = 'flowchart', onKeyDown }) 
 	return (
 		<aside className="editor-shape-sidebar z-10 flex h-full w-64 flex-col border-r select-none" aria-label="Panel Bentuk" data-testid="editor-shape-panel" onKeyDown={onKeyDown}>
 			<div className="editor-shape-head">
-				<h3 className="editor-section-label">SHAPES</h3>
+				<h3 className="editor-section-label">Bentuk</h3>
 				<div className="relative">
 					<svg className="editor-search-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
 						<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="m21 21-4.35-4.35m1.6-5.15a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" />
@@ -394,7 +394,7 @@ export default function EditorSidebar({ diagramType = 'flowchart', onKeyDown }) 
 					</div>
 				) : null}
 
-				<div className="editor-category">
+				<div className="editor-category" data-testid="editor-category-diagram">
 					<button className="editor-category-button" onClick={() => toggleCategory('diagram')} aria-expanded={Boolean(expanded.diagram)}>
 						<span>Dalam diagram ini <span className="editor-category-count tabular-nums">{diagramShapes.length}</span></span>
 						<svg className={`editor-chevron ${expanded.diagram ? 'is-open' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -403,17 +403,28 @@ export default function EditorSidebar({ diagramType = 'flowchart', onKeyDown }) 
 					</button>
 					{expanded.diagram ? diagramShapes.length ? (
 						<div className="editor-shape-grid">
-							{diagramShapes.map((shape) => (
-								<button key={shape.type} className="editor-shape-button" onClick={() => addShape(shape.type, shape.label)} title={`${shape.label} (${shape.count} di dokumen)`}>
-									<span className="editor-shape-icon"><ShapeIcon type={shape.type} /></span>
-									<span className="editor-shape-label">{shape.label}</span>
-								</button>
-							))}
+							{diagramShapes.map((shape) => {
+								const size = getDefaultNodeSize(shape.type);
+								return (
+									<button
+										key={shape.type}
+										className="editor-shape-button"
+										data-testid={`editor-shape-diagram-${shape.type}`}
+										onClick={() => addShape(shape.type, shape.label)}
+										draggable
+										onDragStart={(event) => event.dataTransfer?.setData('application/gradiol-node', buildShapeDragPayload(shape, size))}
+										title={`${shape.label} — ${size.width} × ${size.height} px (${shape.count} di dokumen)`}
+									>
+										<span className="editor-shape-icon"><ShapeIcon type={shape.type} /></span>
+										<span className="editor-shape-label">{shape.label}</span>
+									</button>
+								);
+							})}
 						</div>
 					) : <p className="editor-scratchpad-empty">Belum ada bentuk di dokumen.</p> : null}
 				</div>
 
-				<div className="editor-category">
+				<div className="editor-category" data-testid="editor-category-tools">
 					<button className="editor-category-button" onClick={() => toggleCategory('tools')} aria-expanded={Boolean(expanded.tools)}>
 						<span>Alat</span>
 						<svg className={`editor-chevron ${expanded.tools ? 'is-open' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -422,7 +433,14 @@ export default function EditorSidebar({ diagramType = 'flowchart', onKeyDown }) 
 					</button>
 					{expanded.tools ? (
 						<div className="editor-shape-grid">
-							<button className="editor-shape-button" onClick={() => addShape('text', 'Teks')} title={previewTitle({ type: 'text', label: 'Teks' })}>
+							<button
+								className="editor-shape-button"
+								data-testid="editor-shape-tools-text"
+								onClick={() => addShape('text', 'Teks')}
+								draggable
+								onDragStart={(event) => event.dataTransfer?.setData('application/gradiol-node', buildShapeDragPayload({ type: 'text', label: 'Teks' }, getDefaultNodeSize('text')))}
+								title={previewTitle({ type: 'text', label: 'Teks' })}
+							>
 								<span className="editor-shape-icon"><ShapeIcon type="text" /></span>
 								<span className="editor-shape-label">Teks</span>
 							</button>

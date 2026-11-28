@@ -3020,9 +3020,9 @@
 .editor-shape-head {
 	display: flex;
 	flex-direction: column;
-	gap: 0.75rem;
+	gap: 0.625rem;
 	border-bottom: 1px solid var(--border);
-	padding: 1rem;
+	padding: 0.875rem 1rem;
 }
 
 .editor-section-label,
@@ -3071,6 +3071,10 @@
 	border-bottom: 1px solid var(--border);
 }
 
+.editor-category:first-child {
+	border-top: 1px solid var(--border);
+}
+
 .editor-category-button {
 	display: flex;
 	width: 100%;
@@ -3107,12 +3111,14 @@
 .editor-shape-grid {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
+	align-content: start;
 	gap: 0.25rem;
 	padding: 0.625rem;
 }
 
 .editor-shape-button {
 	display: flex;
+	min-width: 0;
 	min-height: 4rem;
 	flex-direction: column;
 	align-items: center;
@@ -3197,6 +3203,7 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+	line-height: 1.25;
 	font-size: 0.625rem;
 	letter-spacing: 0;
 	text-transform: none;
