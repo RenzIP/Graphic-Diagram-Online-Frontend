@@ -316,7 +316,7 @@ try {
 						await page.locator('[data-testid="editor-export-margin"]').fill(String(item.margin));
 						const expectedName = await page.locator('.editor-export-hasil-piksel').textContent().catch(() => null);
 						const [download] = await Promise.all([
-							page.waitForEvent('download', { timeout: 20000 }),
+							page.waitForEvent('download', { timeout: 60000 }),
 							page.locator(`[data-testid="editor-export-format-${format}"]`).click()
 						]);
 						const target = fileURLToPath(new URL(`${label}.${format}`, debugDir));

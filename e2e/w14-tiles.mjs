@@ -126,6 +126,10 @@ async function measureEffectiveColour() {
 		const panel = page.locator('[data-testid="editor-format-panel"]');
 		if (!(await panel.isVisible())) await page.locator('button[title="Panel Format"]').first().click();
 		await panel.waitFor({ state: 'visible', timeout: 15000 });
+		// Hovering the node paints `--accent` over its outline. Move the pointer
+		// to a neutral corner so the measured stroke is the real node stroke.
+		await page.mouse.move(2, 2);
+		await page.waitForTimeout(250);
 		const read = async () => page.evaluate((nodeId) => {
 			const group = document.querySelector(`[data-gradiol-node-id="${nodeId}"]`);
 			const element = group?.querySelector('.editor-node-outline') || group?.querySelector('path, rect');

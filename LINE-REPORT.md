@@ -105,3 +105,14 @@ Perbaikan harus: (a) mengembalikan geometri handle dalam koordinat lokal grup; (
 5. Ubah jendela ke 375/768/1024/1440px; tidak boleh ada penggulir horizontal pada dokumen.
 
 **Belum teruji:** kombinasi tema terang/gelap untuk semua 9 template warna belum diukur satu per satu; pengukuran warna memakai tema default pada dokumen demo. Label sengaja satu baris dengan ellipsis, bukan dua baris, karena satu baris sudah lolos tanpa irisan pada semua lebar yang diuji.
+
+---
+
+## C0 — Pemeriksaan regresi garis (selesai)
+
+- C0 hanya mengaudit template dan menambah test murni; tidak ada perubahan pada geometri handle, edge renderer, atau status sementara. Tidak ada akar garis baru.
+- `test/test-c0-templates.mjs` juga memastikan edge pesan urutan memakai `straight`, `sourceHandle`/`targetHandle` eksplisit, dan `markerEnd: arrow`, sehingga tidak ada pratinjau koneksi atau edge cacat yang dibuat diam-diam.
+- Gerbang penuh C0 mengulang `w13-line.mjs` (130/0) dan `p4-interactions.mjs` (15/0) melalui `run-all`; keduanya tetap 0 fail. `w10-axe` tetap 0 serious/critical dan 0 error konsol.
+- Akar garis yang ditemukan saat gerbang C0 bukan regresi A/B: hover node melukis `--accent` di atas outline, sehingga `w14-tiles` bisa mengukur warna hover sebagai warna garis. Pengujian kini menjauhkan pointer terlebih dahulu; geometri dan warna tersimpan tidak diubah. `colorToHex` juga diperbaiki untuk token hex 8 digit agar swatch tidak lagi jatuh ke putih.
+- **Uji manual:** (1) pilih node di editor demo zoom 100%; (2) pastikan tidak ada garis aksen panjang; (3) buat dua kotak aktivasi untuk pesan urutan dan hubungkan; (4) tekan Escape saat menarik koneksi; (5) reload dan pilih ulang node — tidak boleh muncul garis sisa; (6) arahkan kursor ke node lalu jauhkan dan pastikan garis kembali ke warna aslinya.
+- **Belum teruji:** C0 tidak menguji pesan urutan di browser; bukti C0 berupa unit murni, sedangkan bukti browser ada di A1/A2 dan akan diperluas di C5. Perilaku hover pada semua jenis bentuk belum diukur satu per satu.

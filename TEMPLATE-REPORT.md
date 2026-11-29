@@ -9,3 +9,50 @@ Laporan ini mengikuti `../TUGAS-GARIS-TILE-TEMPLATE.md`. Catatan B disertakan ka
 - **Bukti:** `e2e/w14-tiles.mjs` 79 pass / 0 fail; `npm run test:unit` 113 pass; gerbang penuh hijau; 0 error konsol; tanpa overflow horizontal 375/768/1024/1440px. Tidak ada nilai gaya tersimpan yang ditulis ulang.
 - **Uji manual:** (1) buka Panel Bentuk pada 240/280/320px; (2) pastikan tiga kolom sama lebar dan label tidak beririsan; (3) arahkan kursor ke “Server basis data” untuk tooltip nama lengkap; (4) pilih node baru dan bandingkan swatch Isi/Garis dengan warna yang tampil; (5) ubah jendela ke 375/768/1024/1440px dan pastikan tidak ada penggulir horizontal.
 - **Belum teruji:** kombinasi tema terang/gelap untuk semua palet warna belum diukur satu per satu; pengukuran memakai tema default pada dokumen demo.
+
+---
+
+## C0 — Audit template, pratinjau, dan pemakainya (selesai)
+
+### Akar yang dibuktikan
+
+1. **Data template bukan representasi judulnya.** `lib/utils/templates.js` berisi data P6 lama: label Inggris (`Start Request`, `Customer`, `Project Launch`, `Frontend`), `sequence` sengaja `8 node / 0 edge`, `erd` memakai diamond `relationship` + node atribut terpisah, `orgchart` hanya satu staf per bidang, `bpmn` hanya satu end event, dan `wireframe` berupa kotak-kotak yang tidak membentuk navbar/hero/kartu/footer. ID sembilan template sudah stabil dan dipakai tautan `/dashboard?template=orgchart`, jadi ID tidak diubah.
+2. **Metadata tampilan tidak memadai.** `lib/utils/templateGallery.js` hanya menyimpan nama + jumlah node/edge; `lib/web/landingData.js` hanya `label`, `href`, `meta`, `thumbnail`. Tidak ada `filter`, `type`, `description`, atau `icon`, sehingga chip filter dan pilihan “Kosong” belum bisa dibedakan dari bentuk node (dashboard menebak tipe dari ada/tidaknya node `decision`).
+3. **Renderer pratinjau menyederhanakan diagram.** `lib/web/diagramThumbnail.js` memakai padding tetap 12px, skala maksimal 4, edge lurus tanpa panah/label, font 7px tanpa knock-out, isi `var(--surface-elevated)` yang hampir sama dengan latar `var(--canvas)`. Tidak ada dot-grid, glyph bentuk, atau mode terang/gelap eksplisit. Perhitungan kontras kasar pada token aktual: `#0a0a0b` vs `#151517` ≈ 1,09:1 (gelap) dan `#faf9f6` vs `#ffffff` ≈ 1,05:1 (terang), jauh di bawah 3:1. Pratinjau galeri editor juga memakai renderer kedua di `components/editor/TemplateGalleryModal.js`.
+4. **Alur klik sudah benar, tampilan yang kurang.** `/` merender 8 kartu dari `LANDING_TEMPLATES` dengan `href=/dashboard?template=<id>`; dashboard membaca query, membuka dialog, lalu `createDiagram` menyalin template ke dokumen nyata dan mengarahkan ke editor (tamu memakai `local-*` + `?type=`). Editor membaca `?type=` dan memakai `DIAGRAM_TEMPLATES[type]`. Tidak ada perubahan alur yang diperlukan.
+
+### Keputusan representasi pesan urutan
+
+Editor **dapat** merepresentasikan pesan pada ketinggian tertentu tanpa fitur baru. `test/test-c0-templates.mjs` membuktikan:
+
+- `lifeline` dan `process` adalah shape terdaftar; `straight`/`default`/`step`/`bezier` dan marker `arrow` serta `crowfoot-one/many` tersedia.
+- Empat lifeline Indonesia memakai shape `lifeline` dengan `style.verticalAlign = 'top'` agar header terbaca.
+- Kotak aktivasi sempit memakai shape `process` berukuran `16×28`, ditempatkan tepat pada ketinggian pesan; ini dipilih daripada tipe `activation` karena glyph `bar` pada registry menggambar batang horizontal pendek, bukan kotak vertikal.
+- Pesan memakai edge `straight` berlabel dengan `sourceHandle`/`targetHandle` kanan–kiri (atau kiri–kanan untuk balasan) dan `markerEnd: 'arrow'`. `getEdgeGeometry` menghasilkan dua ujung dengan `y` identik, sehingga pesan benar-benar horizontal.
+- `serializeToText` → `parseDSL` mempertahankan keempat lifeline, kotak aktivasi berlabel unik (`1`…`12`), dan label pesan. `mergeDSL` mencocokkan node berdasarkan label sehingga posisi template tidak diacak saat DSL diterapkan.
+
+Konsekuensi yang jujur: kotak aktivasi sengaja beririsan dengan lifeline induknya; pemeriksaan “tidak ada irisan” pada C1 akan mengecualikan pasangan `lifeline ↔ activation`, tetapi tetap melarang irisan antar-kotak aktivasi, antar-lifeline, dan antar-node non-urutan.
+
+### File dibaca
+
+`lib/utils/templates.js`, `lib/utils/templateGallery.js`, `lib/web/landingData.js`, `lib/web/copy.js`, `lib/web/diagramThumbnail.js`, `app/page.js`, `app/(app)/dashboard/page.js`, `app/(app)/editor/[id]/page.js`, `components/ui/WebPrimitives.js`, `components/editor/TemplateGalleryModal.js`, `lib/dsl/parser.js`, `lib/dsl/serializer.js`, `lib/dsl/transformer.js`, `lib/dsl/merger.js`, `lib/utils/geometry.js`, `lib/utils/shapeRegistry.js`, `lib/utils/shapeRegistryF2b.js`, `lib/utils/constants.js`, `lib/utils/colorDisplay.js`, `app/globals.css`, `package.json`, `e2e/shots.mjs`, `e2e/run-all.mjs`, serta test/e2e P6, F5, W1, W2, W3, W6, dan F2a.
+
+### File diubah pada C0
+
+`test/test-c0-templates.mjs` (baru), `lib/utils/colorDisplay.js`, `test/test-b14-tiles.mjs`, `e2e/w14-tiles.mjs`, `e2e/w11-export.mjs`, `e2e/w12-scroll.mjs`, `PROGRESS.md`, `LINE-REPORT.md`, `TEMPLATE-REPORT.md`. Tiga perubahan pertama/keempat adalah stabilisasi gerbang yang akarnya dijelaskan di `PROGRESS.md`; kelima dan keenam hanya menaikkan batas tunggu dan menunggu konten stabil. Tidak ada data template atau renderer pratinjau yang diubah pada C0.
+
+### Gerbang C0
+
+Lint 0 error (1 warning lama), build 12 route, kedua server frontend di-restart dari build terbaru, unit 116 pass / 0 fail, `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` exit 0. `w10-axe` 0 serious/critical, 0 error konsol, tanpa overflow horizontal 375/768/1024/1440. Tiga kegagalan gate sempat terjadi dan diperbaiki: server lama menguasai port sehingga menyajikan `.next` lama; swatch gagal membaca token hex alfa 8 digit; unduhan PNG dan ekor halaman pengaturan terukur sebelum beban selesai.
+
+### Uji manual C0
+
+1. Buka `/dashboard?template=orgchart` pada aplikasi tamu; dialog “Diagram baru” harus terbuka dengan template terpilih.
+2. Klik kartu “Diagram urutan” di landing, lanjutkan alur yang ada, dan amati bahwa edge belum ada pada data lama (baseline masalah).
+3. Buka editor demo, tambah dua node `process` sempit sejajar, hubungkan dengan edge berlabel, dan lihat bahwa label tampil di tengah garis.
+4. Working DSL: serialisasi dua node itu lalu tempel kembali; label node dan label edge harus bertahan.
+5. Periksa `npm run test:unit` — tiga test C0 harus lulus tanpa mengubah test lama.
+
+### Belum teruji
+
+Belum ada pengukuran kontras dan batas pratinjau di browser pada C0 (C2/C5). Belum ada klik template baru untuk 9 template (C1/C5). Tidak ada akun nyata yang dipakai; alur tamu dan backend development `8081` yang dipakai pada gerbang.

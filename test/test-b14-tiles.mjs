@@ -25,6 +25,11 @@ test('b14. nested CSS variable fallback resolves to a display hex', () => {
 		getPropertyValue: (name) => (name === '--node-default-stroke' ? '#c9a96e' : root.getPropertyValue(name))
 	}), '#c9a96e');
 	assert.equal(resolveCssColor('rgba(10, 20, 30, 1)', root), '#0a141e');
+	// The real canvas exposes alpha hex tokens such as #ffffff24 for
+	// --border-strong. A colour input cannot show the alpha, so it must still
+	// receive the painted RGB instead of falling back to white.
+	assert.equal(resolveCssColor('var(--border-strong)', { getPropertyValue: () => '#ffffff24' }), '#ffffff');
+	assert.equal(resolveCssColor('#abcd', root), '#aabbcc');
 	assert.equal(resolveCssColor('var(--missing)', root), '');
 	assert.equal(resolveCssColor('var(--node-default-fill)', root), '');
 });

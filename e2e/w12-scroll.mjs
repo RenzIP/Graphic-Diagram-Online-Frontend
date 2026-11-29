@@ -137,10 +137,16 @@ try {
 								};
 							});
 
-							await page.evaluate(() => {
+							// Late-rendered setting rows can grow the scroller after the
+							// first jump. Keep pinning to the bottom until it settles so
+							// the tail is measured at the real end of the content.
+							await page.waitForFunction(() => {
 								const main = document.querySelector('.page-main');
+								if (!main) return false;
+								const before = main.scrollTop;
 								main.scrollTop = main.scrollHeight;
-							});
+								return Math.abs(main.scrollTop - before) <= 1 && main.scrollTop + main.clientHeight >= main.scrollHeight - 1;
+							}, null, { timeout: 10000 }).catch(() => {});
 							await page.waitForTimeout(100);
 							const bottom = await page.evaluate(() => {
 								const main = document.querySelector('.page-main');
