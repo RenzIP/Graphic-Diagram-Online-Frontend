@@ -3024,6 +3024,45 @@
 	color: var(--text-faint);
 }
 
+/* W11 export preview and honest size warning. */
+.editor-export-preview {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding: 1rem 1.5rem 0;
+}
+
+.editor-export-preview-image {
+	display: block;
+	width: 100%;
+	min-height: 96px;
+	max-height: 180px;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-md);
+	background-color: var(--surface);
+	background-position: center;
+	background-repeat: no-repeat;
+	background-size: contain;
+}
+
+.editor-export-preview-meta {
+	display: flex;
+	justify-content: space-between;
+	gap: 0.75rem;
+	font-size: 0.6875rem;
+	color: var(--text-muted);
+}
+
+.editor-export-error,
+.editor-export-oversize {
+	margin: 1rem 1.5rem 0;
+	padding: 0.5rem 0.75rem;
+	border: 1px solid var(--danger, #b91c1c);
+	border-radius: var(--radius-md);
+	font-size: 0.75rem;
+	color: var(--danger, #b91c1c);
+}
+
 /* Left shapes sidebar */
 .editor-shape-sidebar {
 	width: 232px;
