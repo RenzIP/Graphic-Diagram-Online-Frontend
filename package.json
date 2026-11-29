@@ -11,7 +11,8 @@
 		"test:unit": "node --test test/*.mjs",
 		"test:e2e": "node e2e/control-tour.mjs",
 		"test:all": "node e2e/run-all.mjs",
-		"shots": "node e2e/shots.mjs"
+		"shots": "node e2e/shots.mjs",
+		"shots:export": "node e2e/shots-export.mjs"
 	},
 	"dependencies": {
 		"@supabase/ssr": "^0.8.0",

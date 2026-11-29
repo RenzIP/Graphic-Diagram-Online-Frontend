@@ -9,7 +9,10 @@ node_modules
 /.next
 /.next-e2e
 /e2e/screens/
+/e2e/export-debug/
 /e2e/*-results.json
+/e2e/*-evidence.json
+/e2e/x-export-diagnose.json
 next-env.d.ts
 dev-server.log
 
