@@ -165,11 +165,26 @@ try {
 	const sourceId = (await nodeIds())[0];
 	await selectNode(sourceId);
 	await page.locator(`[data-gradiol-node-id="${sourceId}"]`).hover();
-	const dot = page.locator(`[data-gradiol-node-id="${sourceId}"] .editor-connection-dot`).first();
-	const dotBox = await dot.boundingBox();
-	if (!dotBox) throw new Error('connection dot is missing');
-	const startX = dotBox.x + dotBox.width / 2;
-	const startY = dotBox.y + dotBox.height / 2;
+	// The top dot can sit under the floating toolbar at some zoom levels. Pick
+	// a dot that is genuinely hit-testable instead of assuming the first one.
+	const dots = page.locator(`[data-gradiol-node-id="${sourceId}"] .editor-connection-dot`);
+	let dotBox = null;
+	let startX = 0;
+	let startY = 0;
+	for (let index = 0; index < await dots.count(); index += 1) {
+		const candidate = await dots.nth(index).boundingBox();
+		if (!candidate) continue;
+		const x = candidate.x + candidate.width / 2;
+		const y = candidate.y + candidate.height / 2;
+		const hittable = await page.evaluate(({ px, py }) => Boolean(document.elementFromPoint(px, py)?.closest?.('.editor-connection-dot')), { px: x, py: y });
+		if (hittable) {
+			dotBox = candidate;
+			startX = x;
+			startY = y;
+			break;
+		}
+	}
+	if (!dotBox) throw new Error('no hittable connection dot');
 
 	await page.mouse.move(startX, startY);
 	await page.mouse.down();

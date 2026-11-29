@@ -1297,3 +1297,15 @@ $env:E2E_STRICT='1'; $env:E2E_BACKEND='1'; node e2e/run-all.mjs
 - **Test merah lebih dulu:** `e2e/w13-line.mjs` dan `test/test-w13-line.mjs` ditulis sebelum perbaikan aplikasi. Unit: `SyntaxError` karena `rotationHandleGeometry` belum ada (0/1 file). Browser: `e2e/w13-line.mjs` **9 pass, 109 fail**, exit 1 — garis UI 264–739px, tangkai putar tidak tetap 24px, event pembatalan belum lengkap, dan modul validasi edge belum ada. `lint`/`build` tetap hijau; gerbang penuh sengaja **belum** dijalankan sampai A1 karena A0 adalah tahap pembuktian merah (bukan klaim lulus).
 - **File:** `LINE-REPORT.md`, `e2e/w13-line.mjs`, `e2e/x-line-probe.mjs`, `test/test-w13-line.mjs`, `PROGRESS.md`.
 - **Berikutnya:** A1 — perbaiki koordinat handle putar menjadi 24px layar, lengkapi cleanup state sementara, validasi edge tanpa mengubah data tersimpan; lalu jalankan gerbang penuh.
+
+---
+
+## A1 — Perbaikan akar garis aneh
+
+- **Akar yang diperbaiki:** `rotationHandlePoint` menghasilkan koordinat dokumen absolut yang ditambahkan di dalam `<g transform="translate(node.position.x node.position.y)">`. Helper baru `rotationHandleGeometry(node, zoom)` mengembalikan koordinat lokal grup dengan jarak layar tetap `24 / zoom`; helper lama sengaja dipertahankan untuk kontrak U5.
+- **Akar regresi yang ditemukan saat uji:** `lostpointercapture` dari `EdgeHandleRenderer` memicu siaran `gradiol:cancel-interaction` global sehingga drag putar dibatalkan (`p4.rotate.handle` merah). Sekarang siaran hanya terjadi bila ada pratinjau koneksi aktif. Knob yang kini berada dekat node juga tertutup latar bilah alat mengambang; latar bilah dibuat click-through sementara tombolnya tetap aktif.
+- **File diubah:** `lib/utils/affordance.js`, `components/nodes/NodeItem.js`, `components/canvas/Canvas.js`, `lib/stores/canvas.js`, `lib/utils/edgeValidation.js` (baru), `components/edges/EdgeRenderer.js`, `components/edges/BaseEdge.js`, `app/globals.css`, `e2e/w13-line.mjs`, `LINE-REPORT.md`, `PROGRESS.md`.
+- **Gerbang A1:** `npm run lint` 0 error (1 warning lama `postcss.config.mjs`); `npm run build` sukses 12 route; kedua server `3000`/`3001` direstart dari build terbaru (health 200, backend 8081 sehat); `npm run test:unit` 105/105; `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` lolos sampai skrip terakhir; `e2e/w13-line.mjs` 130 pass/0 fail; `e2e/p4-interactions.mjs` 15 pass/0 fail; `w10-axe` 0 serious/critical; 0 error konsol; tanpa overflow pada 375/768/1024/1440.
+- **Uji manual A1:** (1) pilih node di zoom 66/100/150 dan ukur tangkai ±24px layar; (2) seret knob putar pada node dekat tepi atas; (3) mulai sambungan lalu tekan Escape / batalkan dengan pointercancel / lepas di luar jendela; (4) pindah seleksi saat pratinjau aktif; (5) ekspor SVG dengan node terpilih dan pastikan tidak ada `editor-rotate-stem`.
+- **Belum teruji di A1:** variasi jenis node persegi/belah ketupat/elips/aktor/silinder/berputar/grup untuk A2; dokumen pengguna dengan edge cacat (hanya unit dan console-dev yang diuji).
+- **Berikutnya:** A2 — perluas e2e zoom/jenis node/pembatalan dan unit geometri/validasi edge.

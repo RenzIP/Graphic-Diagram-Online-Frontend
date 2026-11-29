@@ -3,8 +3,8 @@
 ## Status
 
 - **A0 diagnosis:** selesai, dibuktikan dengan browser nyata (Microsoft Edge via `playwright-core`) pada build produksi terbaru. Kedua server frontend (`3000`, `3001`) direstart dari build yang sama sebelum pengambilan bukti; backend development `8081` sehat.
-- **A1 perbaikan:** belum dikerjakan.
-- **A2 test:** regression test merah sudah ditulis lebih dulu di `e2e/w13-line.mjs`; unit test geometri/validasi edge menyusul di A2.
+- **A1 perbaikan:** selesai. Akar (koordinat dokumen dipakai di dalam grup yang sudah ditranslasikan) dihilangkan dengan helper geometri lokal `rotationHandleGeometry(node, zoom)`; state sementara punya satu batas pembatalan; edge cacat dilewati saat menggambar tanpa mengubah data. Gerbang penuh A1 hijau.
+- **A2 test:** regression `e2e/w13-line.mjs` dan `test/test-w13-line.mjs` hijau; perluasan kasus zoom/jenis node/pembatalan sesuai daftar A2 masih menyusul.
 
 ## Cara mereproduksi dan mengukur
 
@@ -45,9 +45,19 @@ Kotak node `1` pada zoom 100% hanya `632,156.3 140×60`; garis itu keluar ratusa
 
 Perbaikan harus: (a) mengembalikan geometri handle dalam koordinat lokal grup; (b) memakai jarak tangkai **tetap 24px pada layar**, sehingga dibagi `canvas.k`, tidak bergantung zoom maupun pointer; (c) tetap mempertahankan perilaku helper lama `rotationHandlePoint` yang dikunci test U5; (d) membersihkan state sementara koneksi/drag pada pointerup, pointercancel, lostpointercapture, blur, visibilitychange, Escape, perubahan seleksi, dan unmount.
 
+## Perbaikan A1 (terukur)
+
+- `lib/utils/affordance.js`: helper baru `rotationHandleGeometry(node, zoom, screenDistance = 24)` mengembalikan `stemStart`/`knob` dalam koordinat **lokal grup**, dengan jarak dokumen `24 / zoom`. Helper lama `rotationHandlePoint`/`visualRotationHandlePoint` tidak diubah (`test/test-u5-affordance.mjs` tetap hijau).
+- `components/nodes/NodeItem.js`: memanggil persis `rotationHandleGeometry(node, canvas.k)`; knob kini berada di atas tengah node dengan tangkai 24px layar. Drag/rotate/resize dilepas saat unmount (batch histori dibatalkan dan kunci node dilepas).
+- `components/canvas/Canvas.js` + `lib/stores/canvas.js`: `pointerup` di luar node, `pointercancel`, `lostpointercapture`, `blur`, `visibilitychange`, Escape dan perubahan seleksi mengakhiri pratinjau koneksi; `clearLastPointer()` ditambahkan. Pelepasan pointer capture tidak lagi membatalkan drag/rotate node yang tidak bersangkutan (regresi `p4.rotate.handle` ditemukan dan diperbaiki).
+- `lib/utils/edgeValidation.js` + `components/edges/EdgeRenderer.js`: edge tanpa `source`/`target` string valid atau dengan endpoint yang tidak ada dilewati saat menggambar dan dilaporkan sekali di konsol dev tanpa mutasi dokumen tersimpan.
+- `components/edges/BaseEdge.js`: `foreignObject` editor label bertanda `data-gradiol-ui="true"` sehingga tidak ikut ekspor.
+- `app/globals.css`: latar bilah alat mengambang tidak lagi menelan klik kanvas (`pointer-events: none`, tombol tetap `pointer-events: auto`). Knob putar yang berada 24px di atas node sempat tertutup bilah ini pada node dekat tepi atas; sekarang knob dapat diklik (dibuktikan `hit=circle.editor-rotate-knob`).
+- Hasil: `e2e/w13-line.mjs` **130 pass, 0 fail** (sebelumnya 9/109); `test/test-w13-line.mjs` hijau; `e2e/p4-interactions.mjs` **15 pass, 0 fail**; seluruh gerbang A1 lolos (lint 0 error/1 warning lama, build 12 route, unit 105/105, `run-all.mjs` dengan `E2E_STRICT=1`/`E2E_BACKEND=1` sampai akhir tanpa kegagalan, `w10-axe` 0 serious/critical, 0 error konsol, tanpa overflow pada 375/768/1024/1440).
+
 ## Uji manual (5 langkah)
 
-1. Buka `http://localhost:3000/editor/demo`, atur zoom 100%, klik node pertama — handle putar harus berupa lingkaran kecil tepat di atas tengah node dengan tangkai pendek ±24px, bukan garis panjang.
+1. Buka `http://localhost:3000/editor/demo`, atur zoom 100%, klik node pertama — handle putar harus berupa lingkaran kecil tepat di atas tengah node dengan tangkai pendek ±24px, bukan garis panjang; knob tetap bisa diklik walaupun berada di bawah bilah alat mengambang.
 2. Ganti zoom 66% lalu 150%, klik node yang sama — panjang tangkai di layar harus tetap ±24px.
 3. Klik node di posisi kanan/bawah kanvas — ujung garis tidak boleh bergeser mengikuti posisi node.
 4. Mulai sambungan dari titik koneksi, tekan `Escape` — pratinjau harus hilang; ulangi dengan melepas di luar jendela.

@@ -171,7 +171,7 @@ function BaseEdge({ edge, sourceNode, targetNode, bundle = { index: 0, total: 1 
 			) : null}
 
 			{isEditing ? (
-				<foreignObject x={labelPosition.x - 48} y={labelPosition.y - 14} width="96" height="28">
+				<foreignObject x={labelPosition.x - 48} y={labelPosition.y - 14} width="96" height="28" data-gradiol-ui="true">
 					<input
 						autoFocus
 						value={label}

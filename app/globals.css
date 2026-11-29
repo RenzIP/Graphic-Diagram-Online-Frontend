@@ -3758,12 +3758,19 @@ textarea.editor-control {
 
 /* Floating node toolbar */
 .editor-floating-toolbar {
+	/* A1: the panel background must not swallow canvas gestures (the rotation
+	   knob sits above the node and can overlap this bar). Buttons stay live. */
+	pointer-events: none;
 	gap: 0.625rem;
 	border: 1px solid var(--border);
 	border-radius: 10px;
 	background: var(--surface-elevated);
 	padding: 0.375rem 0.5rem;
 	box-shadow: var(--shadow-elevated);
+}
+
+.editor-floating-toolbar button {
+	pointer-events: auto;
 }
 
 .editor-swatch-group {

@@ -22,8 +22,7 @@ import {
 	buildAdjacentEdge as visualBuildAdjacentEdge,
 	pointerAngle,
 	rotationFromDrag,
-	rotationHandlePoint as visualRotationHandlePoint,
-	visualHandle
+	rotationHandleGeometry
 } from '../../lib/utils/affordance.js';
 import { buildVisualUpdates } from '../../lib/editor/styleUpdates.js';
 import { getNewEdgeFields } from '../../lib/utils/constants.js';
@@ -70,9 +69,28 @@ function NodeItem({ node, isSelected, containerChildCount = 0 }) {
 	const [isEditing, setIsEditing] = useState(false);
 	const arrowGesture = useRef(null);
 	const nodeRef = useRef(node);
+	const transientRef = useRef({ drag: null, resize: null, rotate: null });
 	// F7: drag/resize/rotate moves are coalesced to one document update per
 	// frame; the history batch still records a single gesture.
 	const scheduler = useMemo(() => createFrameScheduler(), []);
+
+	// A1: an unmount during a gesture must release its history batch and lock,
+	// but the gesture state must be read from a ref so ordinary re-renders do
+	// not run this cleanup.
+	useEffect(() => {
+		transientRef.current = { drag, resize, rotate };
+	}, [drag, resize, rotate]);
+
+	useEffect(() => () => {
+		const active = transientRef.current;
+		arrowGesture.current = null;
+		scheduler.cancel();
+		canvasStore.endConnection();
+		if (active.drag || active.resize || active.rotate) {
+			documentStore.cancelBatch();
+			(active.drag?.ids ?? [nodeRef.current.id]).forEach((id) => wsClient.send({ type: 'unlock_node', node_id: id }));
+		}
+	}, [scheduler]);
 
 	const isLocked = Boolean(lockUserId) && (hasIdentity ? !isOwnLock : !drag && !resize && !rotate && !isEditing);
 	const lockerUser = isLocked && !isOwnLock ? collab.users.find(u => u.id === lockUserId) : null;
@@ -388,8 +406,11 @@ function NodeItem({ node, isSelected, containerChildCount = 0 }) {
 		const point = getHandlePoint(node, handle);
 		return { x: point.x - node.position.x, y: point.y - node.position.y };
 	};
-	const rotationKnob = visualRotationHandlePoint(node);
-	const rotationStemStart = localHandle(visualHandle(node, 'top'));
+	// A1: this group already carries translate(node.position), so the knob must
+	// stay in group-local coordinates and keep a fixed on-screen stem length.
+	const rotationHandle = rotationHandleGeometry(node, canvas.k);
+	const rotationKnob = rotationHandle.knob;
+	const rotationStemStart = rotationHandle.stemStart;
 	const handleDots = [
 		...['top', 'right', 'bottom', 'left'].map((handle) => ({ handle, point: localHandle(handle) })),
 		...getCustomHandles(node).map((point) => ({

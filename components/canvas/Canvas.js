@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../hooks/useStore.js';
-import { canvasStore, setLastPointer } from '../../lib/stores/canvas.js';
+import { canvasStore, clearLastPointer, setLastPointer } from '../../lib/stores/canvas.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { selectionStore } from '../../lib/stores/selection.js';
 import { pageStore } from '../../lib/stores/page.js';
@@ -131,6 +131,10 @@ export default function Canvas({ children, onSvgRef }) {
 			panningRef.current = false;
 			scheduler.cancel();
 			setIsPanning(false);
+			// A1: losing window focus is a cancellation, not a completed gesture.
+			canvasStore.endConnection();
+			clearLastPointer();
+			window.dispatchEvent(new CustomEvent('gradiol:cancel-interaction'));
 		}
 		function onGuides(event) {
 			setGuides(Array.isArray(event.detail?.lines) ? event.detail.lines : []);
@@ -230,6 +234,59 @@ export default function Canvas({ children, onSvgRef }) {
 			scheduler.cancel();
 		};
 	}, [screenToSvg, scheduler]);
+
+	// A1: every transient interaction (connection preview, drag, resize, rotate)
+	// converges on one cancellation boundary. A pointerup on a node is left to
+	// NodeItem's mouseup handler so a successful connection still commits.
+	useEffect(() => {
+		function cancelConnection() {
+			if (!canvasStore.get().connecting) return false;
+			canvasStore.endConnection();
+			clearLastPointer();
+			return true;
+		}
+		function cancelInteraction() {
+			// A released pointer capture must not undo an unrelated node drag or
+			// rotation. Only an active connection preview needs this broadcast;
+			// the editor page broadcasts Escape separately for node gestures.
+			if (cancelConnection()) window.dispatchEvent(new CustomEvent('gradiol:cancel-interaction'));
+		}
+		function onPointerUp(event) {
+			const target = event.target;
+			const onNode = target instanceof Element && target.closest?.('[data-gradiol-node-id]');
+			if (!onNode && canvasStore.get().connecting) {
+				canvasStore.endConnection();
+				clearLastPointer();
+			}
+		}
+		function onEscape(event) {
+			if (event.key === 'Escape') cancelInteraction();
+		}
+		function onVisibilityChange() {
+			cancelInteraction();
+		}
+		window.addEventListener('pointerup', onPointerUp);
+		window.addEventListener('pointercancel', cancelInteraction);
+		window.addEventListener('lostpointercapture', cancelInteraction, true);
+		window.addEventListener('keydown', onEscape);
+		globalThis.document.addEventListener('visibilitychange', onVisibilityChange);
+		const unsubscribeSelection = selectionStore.subscribe(() => {
+			if (canvasStore.get().connecting) {
+				canvasStore.endConnection();
+				clearLastPointer();
+			}
+		});
+		return () => {
+			window.removeEventListener('pointerup', onPointerUp);
+			window.removeEventListener('pointercancel', cancelInteraction);
+			window.removeEventListener('lostpointercapture', cancelInteraction, true);
+			window.removeEventListener('keydown', onEscape);
+			globalThis.document.removeEventListener('visibilitychange', onVisibilityChange);
+			unsubscribeSelection();
+			canvasStore.endConnection();
+			clearLastPointer();
+		};
+	}, []);
 
 	function parseDragData(event) {
 		try {
