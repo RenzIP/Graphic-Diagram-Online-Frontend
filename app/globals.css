@@ -36,6 +36,17 @@
 	--danger: #c4635b;
 	--info: #6c8ebf;
 
+	/* Thumbnail-only palette: the node surface is >=3:1 above the preview
+	   canvas so tiny cards stay legible in both document themes. */
+	--dt-canvas: #0a0a0b;
+	--dt-node: #606068;
+	--dt-accent: #c9a96e;
+	--dt-accent-ink: #14110a;
+	--dt-stroke: #d0d0ca;
+	--dt-edge: #8c8c86;
+	--dt-label: #ecebe7;
+	--dt-grid: rgba(255, 255, 255, 0.055);
+
 	/* Editor presentation tokens */
 	--grid-dot: rgba(255, 255, 255, 0.06);
 	--node-tint-champagne: rgba(201, 169, 110, 0.16);
@@ -103,6 +114,15 @@
 	--warning: #8a5a11;
 	--danger: #b23b32;
 	--info: #3c5f8a;
+
+	--dt-canvas: #8c8880;
+	--dt-node: #f7f6f2;
+	--dt-accent: #1f3a52;
+	--dt-accent-ink: #ffffff;
+	--dt-stroke: #35322d;
+	--dt-edge: #25231f;
+	--dt-label: #1a1917;
+	--dt-grid: rgba(0, 0, 0, 0.055);
 
 	--grid-dot: rgba(17, 17, 17, 0.06);
 	--node-tint-champagne: rgba(138, 106, 47, 0.12);

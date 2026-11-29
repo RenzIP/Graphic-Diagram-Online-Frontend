@@ -98,3 +98,33 @@ Lint 0 error (1 warning lama), build 12 route, kedua server frontend di-restart 
 ### Belum teruji
 
 Renderer pratinjau belum disentuh pada C1, jadi kontras dan batas thumbnail belum diukur ulang (C2/C5). Klik kesembilan template dari landing/dashboard belum dilakukan satu per satu (C5). Akun nyata tidak dipakai; alur tamu dan backend development `8081` yang dipakai.
+
+---
+
+## C2 — Renderer pratinjau yang dipakai empat permukaan (selesai)
+
+### Akar dan keputusan
+
+`renderDiagramThumbnail` belum mengikuti isi baru C1: padding masih 12px tetap, edge ditarik pusat-ke-pusat, font 7px tanpa knock-out, tidak ada marker crow’s foot/grid, dan palet node hampir sama dengan latar. C2 menjadikan `getThumbnailLayout` sebagai satu sumber skala/padding (12% per sumbu, terpusat, batas 4) untuk landing, dashboard, dialog “Diagram baru”, dan kartu dokumen. Geometri bentuk dan marker diambil langsung dari `getShapePath` serta `EDGE_MARKER_SHAPES`, sehingga awan, silinder, aktor, BPMN, wireframe, dan crow’s foot tidak digambar ulang. Titik sambung tersimpan dipakai bila ada; bila tidak, titik jangkar dihitung ke tepi node.
+
+Dua palet eksplisit dipakai: gelap memakai latar `#0a0a0b` dan node `#606068`; terang memakai latar `#8c8880` dan node `#f7f6f2`. Rasio node/latar berturut-turut 3,18:1 dan 3,26:1. Label utama memakai font minimal 8px dan knock-out; label sekunder (termasuk label edge pada skala kecil) disembunyikan. Dot grid memakai 105 lingkaran samar per SVG 240×120; tidak ada gradien, glow, atau filter.
+
+### File diubah pada C2
+
+`lib/web/diagramThumbnail.js` (ditulis ulang), `app/globals.css` (token `--dt-*` gelap/terang), `lib/web/landingData.js` (penanda seleksi hero mengikuti layout), `test/test-c2-thumbnails.mjs` (baru, 6 test), `PROGRESS.md`, `LINE-REPORT.md`, `TEMPLATE-REPORT.md`. Tidak ada dependency baru, tidak ada ID template yang diubah, dan tidak ada test lama yang dilemahkan.
+
+### Gerbang C2
+
+Lint 0 error (1 warning lama), build 12 route, kedua server frontend di-restart dari build terbaru, unit 125 pass / 0 fail, `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` exit 0. `w10-axe` 0 serious/critical, 0 error konsol, tanpa overflow horizontal 375/768/1024/1440. `w13` 130/0, `w14` 79/0, `p5` 12/0, `p6-templates` 11/0, `p7-view` 14/0, `p11l` 54/0. Tur pertama dan kedua sempat gagal karena proses server berhenti saat shell timeout serta `ERR_NETWORK_IO_SUSPENDED` sementara; keduanya diulang dengan server yang sehat dan bukan kegagalan asersi.
+
+### Uji manual C2
+
+1. Buka landing pada tema gelap, lalu ubah ke tema terang; bandingkan delapan pratinjau dan pastikan tidak ada bentuk yang terpotong.
+2. Perbesar kartu ERD; empat label entitas harus tetap memiliki latar knock-out dan tiga ujung crow’s foot harus tampil.
+3. Buka dashboard tamu dan kartu dokumen nyata; thumbnail keduanya harus berasal dari renderer yang sama.
+4. Buka dialog “Diagram baru”, pilih BPMN, dan pastikan dua end event masih terbaca di pratinjau kecil.
+5. Periksa penanda seleksi pada hero landing; kotaknya harus berimpitan dengan node pertama di pratinjau yang sama.
+
+### Belum teruji
+
+Klik kesembilan template satu per satu dan tangkapan wajib C5 belum dibuat. Browser/densitas layar lain belum diukur. “Pas” di sini hanya berarti batas node berada di dalam bingkai dan 0 pasangan label bertumpang tindih pada delapan kartu yang diukur; tidak ada klaim estetika. Akun nyata tidak dipakai; alur tamu dan backend development `8081` yang dipakai.

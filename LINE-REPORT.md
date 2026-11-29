@@ -127,3 +127,14 @@ Perbaikan harus: (a) mengembalikan geometri handle dalam koordinat lokal grup; (
 - Gerbang penuh C1 mengulang `w13-line.mjs` (130/0) dan `p4-interactions.mjs` (15/0) melalui `run-all`; `w10-axe` tetap 0 serious/critical dan 0 error konsol. `p5-edges` (12/0), `p7-view` (14/0), dan `p11l-control-matrix` (54/0) juga hijau setelah penyesuaian state uji yang dijelaskan di `PROGRESS.md`.
 - **Uji manual:** (1) buka editor demo dan pilih edge berlabel “Ya”/“Tidak”, lalu ubah rutenya—tidak boleh ada garis UI panjang; (2) zoom 66/100/150% dan pastikan tangkai putar tetap dekat node; (3) buka template urutan dan periksa enam pesan horizontal tidak bersilang di luar lifeline; (4) tekan Escape saat menarik koneksi baru pada template flowchart; (5) reload dan pastikan tidak ada garis sisa.
 - **Belum teruji:** pesan urutan belum diverifikasi satu per satu di browser pada C1 (dijadwalkan C5); perilaku hover keluarga bentuk baru (wireframe/BPMN) belum diukur satu per satu.
+
+---
+
+## C2 — Regresi garis pada pratinjau (selesai)
+
+- C2 tidak mengubah renderer kanvas, geometri tangkai, perilaku drag, maupun status sementara. Akar garis aneh A tetap tertutup oleh A0–A2 dan tidak muncul kembali di `w13` maupun `p4`.
+- Akar garis pada thumbnail lama: edge digambar dari pusat node ke pusat node sehingga garis menembus bentuk dan teks; marker crow’s foot tidak ikut dirender; stroke 1px dan warna latar/node hampir sama membuat garis tampak menyatu. C2 memetakan anchor ke tepi node memakai handle tersimpan atau arah ke pusat node lain, memakai stroke 1,25px, marker `arrow`/`crowfoot-*` dari registry yang sama dengan editor, dan knock-out di belakang setiap label.
+- `test/test-c2-thumbnails.mjs` memastikan path bentuk dan path marker tiap template sama persis dengan `getShapePath`/`EDGE_MARKER_SHAPES`, semua node berada di dalam padding 12%, dan fallback shape tak dikenal tetap aman. Tidak ada asersi lama yang dihapus atau dilemahkan.
+- Gerbang penuh C2 mengulang `w13-line.mjs` (130/0), `p4-interactions.mjs` (15/0), dan `p5-edges.mjs` (12/0) melalui `run-all`; `w10-axe` tetap 0 serious/critical dan 0 error konsol. Pengukuran delapan kartu landing pada tema gelap/terang menunjukkan 0 label bertumpang tindih dan seluruh batas node berada di dalam bingkai.
+- **Uji manual:** (1) buka kartu ERD dan pastikan garis berhenti di tepi entitas, bukan menembus teks; (2) periksa ujung crow’s foot pada tiga relasi ERD; (3) buka kartu jaringan dan pastikan panah tidak tertutup node; (4) perbesar kartu BPMN dan pastikan dua cabang akhir tetap terpisah; (5) bandingkan kartu yang sama pada tema gelap dan terang—garis harus tetap terlihat tanpa glow.
+- **Belum teruji:** ketajaman pada layar berdensitas tinggi dan printer belum diukur; perilaku garis saat dokumen pengguna memuat waypoints/orthogonal kompleks belum dipetakan satu per satu di thumbnail (fallback straight dipakai).
