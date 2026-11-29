@@ -1230,3 +1230,27 @@ $env:E2E_STRICT='1'; $env:E2E_BACKEND='1'; node e2e/run-all.mjs
 
 1. Tinjau item `incomplete` secara manual bila diperlukan, lalu lanjut ke uji papan ketik/sentuh fisik atau font/outline SVG lintas OS bila prasyarat perangkat/akun tersedia.
 2. Gerbang penuh diulang setelah perubahan ini; lihat `W10-REPORT.md`. Tetap tanpa push, PR, review, atau merge.
+
+---
+
+## W11 - Perbaikan ekspor blank/flat dan pembuktian browser nyata
+
+### Yang selesai
+
+- E0: diagnosis dengan `e2e/x-export-diagnose.mjs` pada Edge nyata membuktikan latar ditulis setelah konten sehingga menutup diagram; JPG flat `differentRatio=0`, 1 warna; PNG/WebP/PDF flat pada tema terang/ikuti tema. Bukti asli disimpan lokal di `e2e/export-debug/` dan `e2e/x-export-diagnose.json` (git-ignored). Dokumen pengguna `1f3e02a8-9203-4ec5-946c-f87d34061b41` balas 403 untuk akun E2E, jadi fixture dev yang setara dipakai dan batas ini dicatat jujur.
+- Regression test `e2e/w11-export.mjs` dibuat lebih dulu dan dijalankan pada build lama: `5 pass, 19 fail`. Ini adalah bukti merah sebelum kode produk diubah.
+- E1: `lib/utils/exportMath.js` ditambahkan untuk bounds murni dari model, palet, batas kanvas, validasi SVG, dan normalisasi opsi. `lib/utils/export.js` ditulis ulang: latar pertama, style computed di-inline, tanpa CSS host/`var()`, token/gradien/marker literal, font same-origin disematkan, `fonts.ready`/`img.decode()` ditunggu, JPG mengikuti palet, PDF minimal 2x dengan halaman sesuai konten, raster kosong ditolak, kanvas dibatasi 16384 px/64 MP dengan notifikasi, dan SVG divalidasi terhadap jumlah node/edge/teks.
+- Cacat lanjutan yang ditemukan saat iterasi hijau juga diperbaiki: URL font relatif terhadap stylesheet, konversi label sebelum penghapusan handle UI, validasi teks sadar seleksi, PDF `addImage(..., "NONE")` agar raster bisa diperiksa, dan penundaan `revokeObjectURL` untuk menghilangkan `ERR_FILE_NOT_FOUND`.
+- `components/editor/Toolbar.js` memakai pipeline yang sama untuk pratinjau dan copy-image, menampilkan ukuran/estimasi/peringatan, pesan diagram kosong, default dari Settings, dan opsi 4x. `lib/web/settingsEffects.js`, `lib/web/settingsSchema.js`, dan `app/globals.css` mengikuti perubahan ini tanpa mengubah kontrak normalizer lama.
+- E2: `test/test-w11-export.mjs` `45/0`; `e2e/w11-export.mjs` `24/0` dengan 0 error konsol; `npm run shots:export` menyimpan 8 contoh di `e2e/screens/export/`; `EXPORT-REPORT.md` mendokumentasikan root cause, perubahan, 5 langkah manual, dan batas yang tidak diuji.
+- Gerbang: `npm run lint` 0 error/1 warning lama; `npm run build` sukses 12 route; `npm run test:unit` semua suite 0 failed; server `3000`/`3001` direstart dari build terakhir dan health 200; P7 browser `11/0` tetap hijau.
+- Gerbang penuh akhir `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs`: **exit 0**, seluruh tur 0 fail. Termasuk `W11 export browser test: 24/0`, `W7 edges 23/0`, `W7 shapes 28/0`, `W8 waypoints 39/0`, `auth-cors 4/0`, `backend-real 12/0`, `B1 10/0`, `B2 12/0`, `B3 16/0`, `B4 15/0`, `B5 23/0`, `B6 18/0`, `p11h 15/23/18/0`, `p11i 23/0`, `p11j 24/0`, `p11k 27/0`, `p11l 54/0/1 skip`, `p11m 28/0/3 skip`, dan `oauth-smoke 14/0`.
+
+### Yang tertunda
+
+- Belum teruji: isi asli dokumen pengguna (403), renderer Inkscape/Figma/Illustrator, paritas font/outline lintas OS, alur OAuth provider penuh, NVDA/JAWS/VoiceOver, keyboard fisik/touch, dan pixel-parity draw.io. Item `incomplete` W10 juga tetap perlu tinjauan manusia.
+
+### Langkah berikutnya
+
+1. Commit per sub-task: perbaikan E1, regression E2, dan dokumentasi. Tidak ada push, PR, review, atau merge.
+2. Lanjut ke pekerjaan terpisah yang belum teruji hanya bila prasyarat perangkat/akun tersedia; jangan klaim parity atau aksesibilitas penuh tanpa bukti.
