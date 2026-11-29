@@ -1257,7 +1257,7 @@ $env:E2E_STRICT='1'; $env:E2E_BACKEND='1'; node e2e/run-all.mjs
 
 ---
 
-## W12 - Satu penggulir konten pada shell aplikasi (S0 selesai)
+## W12 - Satu penggulir konten pada shell aplikasi (S0–S1 selesai)
 
 ### Yang selesai
 
@@ -1265,12 +1265,18 @@ $env:E2E_STRICT='1'; $env:E2E_BACKEND='1'; node e2e/run-all.mjs
 - Regression test `e2e/w12-scroll.mjs` ditulis lebih dulu dan dijalankan pada kode lama: **583 pass, 108 fail**, exit `1`. Matriks: 4 halaman × 5 viewport × 3 skala × 2 tema, 691 assertion, 0 error konsol. `test/test-w12-scroll.mjs` sengaja merah sebagai kontrak perbaikan.
 - `SCROLL-REPORT.md` berisi ukuran baseline, akar penyebab terbukti, dan 5 langkah uji manual.
 
+### S1
+
+- `app/globals.css`: `html:has(.page-shell)`/`body` dikunci `100dvh` + `overflow:hidden` (fallback `100vh`), `.page-main` `min-height:0`, `.page-header` `flex:0 0 auto`, sidebar sticky setinggi viewport, dan `.app-sidebar-scroll` `min-height:0`.
+- `app/settings.css`: input berkas absolut ditahan `.settings-file-button { position:relative }`; catatan helper pindah ke aliran `.settings-layout`; offset nav/jangkar dipakai dari variabel yang diukur; chip nav tetap membungkus di layar sempit.
+- `app/(app)/settings/page.js`: `ResizeObserver` mengukur header/menu, klik nav menggulir `.page-main` dan menandai tautan aktif tanpa lompatan dokumen.
+- Build ulang dan kedua `next start` direstart; `e2e/w12-scroll.mjs` hijau **691/0** dengan 0 error konsol. Ukuran sesudah perbaikan dicatat di `SCROLL-REPORT.md`.
+
 ### Yang tertunda
 
-- S1: perbaiki kunci tinggi shell/sidebar, aliran header/catatan, dan offset jangkar; buktikan test hijau.
 - S2: perluas `npm run shots` dengan tiga posisi gulir `/settings`, jalankan gerbang penuh, selesaikan laporan, commit per sub-task.
 
 ### Langkah berikutnya
 
-1. Perbaiki S1 tanpa menyentuh backend, lalu jalankan ulang `e2e/w12-scroll.mjs` sampai 0 fail.
+1. S2: tambah tangkapan `/settings` awal/tengah/akhir, jalankan lint/build/unit/full gate/axe, perbarui dokumentasi.
 2. Gerbang penuh diulang setelah S2; tetap tanpa push, PR, review, atau merge.

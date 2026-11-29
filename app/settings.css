@@ -1,11 +1,14 @@
 /* W4 — Pengaturan. Dua kolom pada desktop, jangkar pada layar sempit. */
 
 .settings-page {
-	--settings-sticky-offset: 4.5rem;
+	/* Diubah oleh JS mengikuti tinggi header/menu yang terukur. */
+	--settings-sticky-offset: 3.5rem;
+	--settings-anchor-offset: 3.5rem;
 	min-width: 0;
 }
 
 .settings-page .page-main {
+	min-height: 0;
 	overflow-x: hidden;
 	overflow-y: auto;
 }
@@ -16,9 +19,12 @@
 }
 
 .settings-storage-note {
+	grid-column: 1 / -1;
 	margin: 0;
+	padding: 0.25rem 0 0;
 	color: var(--text-faint);
 	font-size: 0.75rem;
+	line-height: 1.5;
 }
 
 .settings-layout {
@@ -67,7 +73,7 @@
 	display: grid;
 	gap: 0.25rem;
 	min-width: 0;
-	scroll-margin-top: var(--settings-sticky-offset);
+	scroll-margin-top: var(--settings-anchor-offset);
 }
 
 .settings-section-head {
@@ -227,6 +233,8 @@
 }
 
 .settings-file-button {
+	/* Menahan input berkas absolut di dalam penggulir konten, bukan dokumen. */
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -270,10 +278,6 @@
 }
 
 @media (max-width: 767px) {
-	.settings-page {
-		--settings-sticky-offset: 6.5rem;
-	}
-
 	.setting-row,
 	.settings-password {
 		grid-template-columns: minmax(0, 1fr);

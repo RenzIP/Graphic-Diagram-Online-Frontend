@@ -14,6 +14,7 @@ test('w12.shell mengunci dokumen dan membatasi penggulir konten', () => {
 	assert.match(globals, /html:has\(\.page-shell\)/);
 	assert.match(globals, /\.page-shell\s*\{[^}]*height:\s*100vh;\s*height:\s*100dvh;/s);
 	assert.match(globals, /\.page-main\s*\{[^}]*min-height:\s*0;/s);
+	assert.match(globals, /\.page-header\s*\{[^}]*flex:\s*0 0 auto;/s);
 	assert.match(globals, /\.app-sidebar\s*\{[^}]*position:\s*sticky;/s);
 });
 

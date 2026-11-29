@@ -90,10 +90,50 @@ export default function SettingsPage() {
 	const [busy, setBusy] = useState(false);
 	const toastTimer = useRef(null);
 	const profileTimer = useRef(null);
+	const mainRef = useRef(null);
+	const headerRef = useRef(null);
+	const navRef = useRef(null);
+	const [activeSection, setActiveSection] = useState('profil');
 
 	useEffect(() => {
 		if (user) setProfile({ fullName: user.name || user.full_name || '', username: user.username || '' });
 	}, [user]);
+
+	// Header dan menu bersifat sticky di dalam satu penggulir konten. Ukur
+	// tinggi aktual mereka agar jangkar tidak pernah tertutup.
+	useEffect(() => {
+		const page = document.querySelector('.settings-page');
+		const main = mainRef.current;
+		const header = headerRef.current;
+		const nav = navRef.current;
+		if (!page || !main || !header || !nav) return undefined;
+		const updateOffsets = () => {
+			const headerHeight = Math.round(header.getBoundingClientRect().height);
+			const stickyNav = getComputedStyle(nav).position === 'sticky';
+			const navHeight = stickyNav ? Math.round(nav.getBoundingClientRect().height) : 0;
+			page.style.setProperty('--settings-sticky-offset', `${headerHeight}px`);
+			page.style.setProperty('--settings-anchor-offset', `${headerHeight + navHeight + 8}px`);
+		};
+		updateOffsets();
+		const observer = new ResizeObserver(updateOffsets);
+		observer.observe(header);
+		observer.observe(nav);
+		window.addEventListener('resize', updateOffsets);
+		return () => {
+			observer.disconnect();
+			window.removeEventListener('resize', updateOffsets);
+		};
+	}, []);
+
+	useEffect(() => {
+		const syncHash = () => {
+			const id = window.location.hash.replace('#pengaturan-', '');
+			if (SECTIONS.some((section) => section.id === id)) setActiveSection(id);
+		};
+		syncHash();
+		window.addEventListener('hashchange', syncHash);
+		return () => window.removeEventListener('hashchange', syncHash);
+	}, []);
 
 	// Profil tersimpan ke server dengan jeda singkat, bukan tombol simpan manual.
 	useEffect(() => {
@@ -197,6 +237,23 @@ export default function SettingsPage() {
 		}
 	}
 
+	function goToSection(event, id) {
+		event.preventDefault();
+		const main = mainRef.current;
+		const section = document.getElementById(`pengaturan-${id}`);
+		if (!main || !section) return;
+		const header = headerRef.current;
+		const nav = navRef.current;
+		const stickyNav = nav && getComputedStyle(nav).position === 'sticky';
+		const boundary = (header?.getBoundingClientRect().bottom || 0)
+			+ (stickyNav ? nav.getBoundingClientRect().height : 0) + 8;
+		const target = section.getBoundingClientRect().top - main.getBoundingClientRect().top
+			+ main.scrollTop - boundary;
+		main.scrollTop = Math.max(0, Math.round(target));
+		history.replaceState(null, '', `#pengaturan-${id}`);
+		setActiveSection(id);
+	}
+
 	function clearLocalData() {
 		localStorage.removeItem(STORAGE_KEY);
 		localStorage.removeItem(UI_PREFERENCES_KEY);
@@ -210,19 +267,25 @@ export default function SettingsPage() {
 	return (
 		<div className="page-shell app-v2 settings-page">
 			<AppSidebar />
-			<main className="page-main">
-				<header className="page-header settings-header">
+			<main className="page-main" ref={mainRef}>
+				<header className="page-header settings-header" ref={headerRef}>
 					<div>
 						<h1 className="app-page-title">Pengaturan</h1>
 						<p className="app-page-description">Sesuaikan profil, tampilan, editor, dan data kerja Anda.</p>
 					</div>
-					<p className="settings-storage-note">Tersimpan di browser ini, kecuali profil dan kata sandi.</p>
 				</header>
 
 				<div className="settings-layout">
-					<nav className="settings-nav" aria-label="Bagian pengaturan">
+					<p className="settings-storage-note">Tersimpan di browser ini, kecuali profil dan kata sandi.</p>
+					<nav className="settings-nav" aria-label="Bagian pengaturan" ref={navRef}>
 						{SECTIONS.map((section) => (
-							<a key={section.id} href={`#pengaturan-${section.id}`} data-testid={`settings-nav-${section.id}`}>
+							<a
+								key={section.id}
+								href={`#pengaturan-${section.id}`}
+								data-testid={`settings-nav-${section.id}`}
+								aria-current={activeSection === section.id ? 'true' : undefined}
+								onClick={(event) => goToSection(event, section.id)}
+							>
 								{section.label}
 							</a>
 						))}

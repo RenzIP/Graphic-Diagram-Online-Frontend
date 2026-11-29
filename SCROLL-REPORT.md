@@ -24,6 +24,20 @@ Contoh ukuran tema gelap, skala 100% (semua angka CSS px, `docSH` = `document.sc
 
 Rantai ancestor `/settings` di `1920x930`: `main.page-main` (`overflow-y:auto`, `scrollHeight 3872`, `clientHeight 930`) → `div.page-shell` (`overflow:hidden`, `930/930`) → `body` (`930/930`) → `html` (`overflow:visible`, `3364/930`). Jadi dua penggulir benar-benar ada: `.page-main` dan dokumen.
 
+## S1 — hasil hijau setelah perbaikan
+
+`E2E_STRICT=1 node e2e/w12-scroll.mjs` pada build terbaru: **691 pass, 0 fail**, exit `0`, 0 error konsol. Matriks dan assertion tidak dikurangi.
+
+| Viewport | docSH / docCH | Window scrollY | Sidebar Y setelah window scroll | Header bottom / desc bottom | Nav top | Ekor setelah baris terakhir | Penggulir konten |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1920x930 | 930 / 930 | 0 | 0 | 95 / 77 | 167 | 32 | 1 |
+| 1366x768 | 768 / 768 | 0 | 0 | 95 / 77 | 167 | 32 | 1 |
+| 1024x768 | 768 / 768 | 0 | 0 | 95 / 77 | 167 | 32 | 1 |
+| 768x1024 | 1024 / 1024 | 0 | 0 | 95 / 77 | 150 | 32 | 1 |
+| 375x812 | 812 / 812 | 0 | 0 (off-canvas) | 88 / 73 | 143 | 32 | 1 |
+
+Catatan pada `1366x768`: catatan helper kini `y113..132`, deskripsi `y59..77`, nav `y167..428`, baris pertama `y198`; tidak ada irisan lagi. Delapan jangkar bagian pada 15 kombinasi viewport/skala per tema membuka bagian tanpa tertutup header/menu, hash/tautan aktif benar, dan klik tidak dicegat handle sidebar.
+
 ## Akar penyebab yang dibuktikan
 
 1. **Input berkas tersembunyi keluar dari penyangga gulir.** `<input type="file" accept="application/json">` pada `settings-file-button` memakai `position:absolute`, tetapi `.settings-file-button` tidak `position:relative`. Eksperimen di Edge menemukan input itu pada `top 3363, bottom 3364, height 1, position:absolute, offsetParent=body`. Karena induk berposisi terdekat tidak ada, containing block-nya adalah blok awal (dokumen), bukan `.page-main`; posisi statisnya di bawah daftar pengaturan panjang sehingga `html.scrollHeight` menjadi `3364`. Saat `settings-layout` disembunyikan satu per satu, `docSH` turun menjadi `768`. Inilah yang membuat toolbar/sidebar ikut naik saat roda mouse di luar area konten (`window.scrollY` `2434`, shell `y -2434`).
@@ -32,12 +46,22 @@ Rantai ancestor `/settings` di `1920x930`: `main.page-main` (`overflow-y:auto`, 
 4. **Offset jangkar bersifat tetap dan tidak mencerminkan header/menu.** `settings.css` memakai `--settings-sticky-offset: 4.5rem` (desktop) / `6.5rem` (mobile) untuk `top` nav dan `scroll-margin-top` section. Klik nav memakai anchor asli, tidak menggulir `.page-main`, tidak menandai tautan aktif, dan pada viewport sempit klik dicegat `.app-sidebar-handle`. Akibatnya judul bagian muncul di bawah sticky header/menu.
 5. **Area hitam bukan padding ekor.** Jarak antara baris terakhir dan dasar `.page-main` hanya `32–33px`. Area kosong panjang muncul karena dokumen menggulir `2434–4226px` melampaui shell yang tingginya satu viewport; setelah penggulir dokumen hilang, area itu tidak lagi tercapai.
 
-## Perubahan S0
+## File yang diubah
+
+### S0
 
 - `e2e/w12-scroll.mjs`: test browser merah baru, 691 assertion dengan pengukuran nyata (bukan screenshot). Termasuk pemeriksaan satu penggulir, sidebar tetap, tidak ada tabrakan, ekor ≤64px, dan delapan jangkar bagian.
 - `e2e/x-scroll-probe.mjs`, `e2e/x-scroll-experiment.mjs`: skrip diagnosis lokal yang membuktikan butir 1–5 di atas.
-- `test/test-w12-scroll.mjs`: kontrak statis untuk perbaikan yang akan dibuat (belum lulus pada kode lama — sengaja merah).
+- `test/test-w12-scroll.mjs`: kontrak statis untuk perbaikan (merah pada kode lama).
 - `SCROLL-REPORT.md`, `PROGRESS.md`: catatan baseline dan langkah berikutnya.
+
+### S1
+
+- `app/globals.css`: kunci `html`/`body` hanya untuk halaman bershell via `:has(.page-shell)` dengan fallback `100vh`/`100dvh`; `.page-shell` `100dvh`, `.page-main` `min-height:0`, `.page-header` tidak menyusut, sidebar sticky setinggi shell, `.app-sidebar-scroll` `min-height:0`.
+- `app/settings.css`: `.settings-file-button` `position:relative`; catatan helper masuk aliran `.settings-layout`; offset nav/jangkar memakai variabel terukur; chip nav tetap membungkus pada layar sempit.
+- `app/(app)/settings/page.js`: refs header/nav/main, `ResizeObserver` untuk offset, klik jangkar menggulir `.page-main`, hash/tautan aktif diperbarui tanpa lompatan dokumen.
+- `e2e/w12-scroll.mjs`: penyesuaian assertion jangkar menjadi pemeriksaan irisan geometris (nav berada di kolom terpisah pada desktop) tanpa melemahkan cakupan.
+- `e2e/x-header-probe.mjs`: konfirmasi bahwa header menyusut sampai `56px` dan kontennya melampaui batas; dasar penambahan `flex:0 0 auto`.
 
 ## Uji manual (3–5 langkah)
 

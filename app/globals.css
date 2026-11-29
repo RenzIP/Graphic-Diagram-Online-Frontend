@@ -149,6 +149,15 @@
 		-moz-osx-font-smoothing: grayscale;
 	}
 
+	/* W12 — Halaman bershell mengunci dokumen agar hanya konten yang digulir.
+	   Halaman pemasaran/auth sengaja tidak terkena aturan ini. */
+	html:has(.page-shell),
+	html:has(.page-shell) body {
+		height: 100%;
+		height: 100dvh;
+		overflow: hidden;
+	}
+
 	a,
 	button,
 	input,
@@ -198,6 +207,7 @@
 	.page-shell {
 		display: flex;
 		height: 100vh;
+		height: 100dvh;
 		overflow: hidden;
 		background: var(--canvas);
 		color: var(--text);
@@ -206,6 +216,7 @@
 	.page-main {
 		display: flex;
 		min-width: 0;
+		min-height: 0;
 		flex: 1;
 		flex-direction: column;
 		overflow: hidden;
@@ -216,6 +227,8 @@
 		top: 0;
 		z-index: 30;
 		display: flex;
+		/* W12 — jangan biarkan header menyusut sampai menimpa isinya sendiri. */
+		flex: 0 0 auto;
 		min-height: 4rem;
 		align-items: center;
 		justify-content: space-between;
@@ -964,7 +977,11 @@
 /* Batch 2 — application shell and app pages. Unlayered so it refines the
    existing utility strings without removing any old class. */
 .app-sidebar {
+	position: sticky;
+	top: 0;
 	width: 212px;
+	height: 100%;
+	min-height: 0;
 	flex: 0 0 212px;
 	background: var(--surface);
 	border-right: 1px solid var(--border);
@@ -1038,6 +1055,7 @@
 
 .app-sidebar-scroll {
 	min-width: 0;
+	min-height: 0;
 	padding-right: 0.125rem;
 }
 

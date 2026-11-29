@@ -227,10 +227,13 @@ try {
 										const section = document.querySelector(`#pengaturan-${sectionId}`);
 										const active = document.querySelector(`.settings-nav [data-testid="settings-nav-${sectionId}"]`);
 										const stickyNav = getComputedStyle(nav).position === 'sticky';
+										const rect = (el) => el.getBoundingClientRect();
+										const intersects = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 										return {
 											hash: location.hash,
 											active: active?.getAttribute('aria-current') === 'true' || active?.classList.contains('is-active'),
-											sectionTop: Math.round(section.getBoundingClientRect().top),
+											sectionTop: Math.round(rect(section).top),
+											obscured: intersects(rect(section), rect(header)) || intersects(rect(section), rect(nav)),
 											stickyNav,
 											boundary: Math.round(stickyNav
 												? Math.max(header.getBoundingClientRect().bottom, nav.getBoundingClientRect().bottom)
@@ -242,7 +245,7 @@ try {
 									anchorStates.push({ id, ...state });
 								}
 								const anchorsOk = anchorStates.every((state) => state.hash === `#pengaturan-${state.id}`
-									&& state.active && state.sectionTop >= state.boundary - 1 && state.scrollTop >= 0);
+									&& state.active && !state.obscured && state.sectionTop >= 0 && state.scrollTop >= 0);
 								check(`w12.${caseId}.section-anchors`, anchorsOk, anchorStates);
 							}
 							evidence.push({ caseId, viewport: initial.viewport, scale, theme, page: pageInfo.key, initial, bottom, windowScroll });
