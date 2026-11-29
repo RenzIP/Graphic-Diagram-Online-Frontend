@@ -211,6 +211,9 @@ export function ColorField({ label, value, displayValue, mixed, onChange, canPic
 					spellCheck={false}
 				/>
 				<MiniLabel>{label}</MiniLabel>
+				{displayValue !== undefined && displayValue !== value ? (
+					<span className="editor-color-effective" title="Warna yang tampil; nilai tersimpan tidak diubah">Efektif</span>
+				) : null}
 			</div>
 			{canPick ? (
 				<button

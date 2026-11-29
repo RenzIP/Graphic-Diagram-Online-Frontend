@@ -32,6 +32,8 @@ export default function NodeStyleSection({
 	allSupportRadius,
 	canPick,
 	recentColors,
+	effectiveFill,
+	effectiveStroke,
 	sharedStyle,
 	sharedResolved,
 	sharedData,
@@ -99,7 +101,7 @@ export default function NodeStyleSection({
 			</div>
 
 			<CollapsibleSection id="inspector-fold-isi" title="Isi" open={sections.isi !== false} onToggle={() => onToggleSection?.('isi')}>
-				<ColorField label="Warna isi node" value={sharedStyle('fill')} mixed={sharedStyle('fill') === MIXED} onChange={pickNodeColor('fill')} canPick={canPick} />
+				<ColorField label="Warna isi node" value={sharedStyle('fill')} displayValue={effectiveFill === MIXED ? undefined : effectiveFill} mixed={sharedStyle('fill') === MIXED || effectiveFill === MIXED} onChange={pickNodeColor('fill')} canPick={canPick} />
 				<PaletteRow onPick={pickNodeColor('fill')} />
 				<RecentColors recent={recentColors} onPick={pickNodeColor('fill')} />
 				<SharedToggle label="Gradien" checked={sharedStyle('gradient')} mixed={sharedStyle('gradient') === MIXED} onChange={(value) => applyNodePatch({ style: { gradient: value } })} />
@@ -116,7 +118,7 @@ export default function NodeStyleSection({
 			</CollapsibleSection>
 
 			<CollapsibleSection id="inspector-fold-garis" title="Garis" open={sections.garis !== false} onToggle={() => onToggleSection?.('garis')}>
-				<ColorField label="Warna batas" value={sharedStyle('stroke')} mixed={sharedStyle('stroke') === MIXED} onChange={pickNodeColor('stroke')} canPick={canPick} />
+				<ColorField label="Warna batas" value={sharedStyle('stroke')} displayValue={effectiveStroke === MIXED ? undefined : effectiveStroke} mixed={sharedStyle('stroke') === MIXED || effectiveStroke === MIXED} onChange={pickNodeColor('stroke')} canPick={canPick} />
 				<PaletteRow onPick={pickNodeColor('stroke')} label="Palet batas" />
 				<div className="editor-field-grid">
 					<SharedNumber label="Ketebalan" value={sharedStyle('strokeWidth') ?? 2} mixed={sharedStyle('strokeWidth') === MIXED} min={0} max={20} onChange={(value) => applyNodePatch({ style: { strokeWidth: value } })} />

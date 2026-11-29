@@ -3192,6 +3192,7 @@
 .editor-shape-button {
 	display: flex;
 	min-width: 0;
+	width: 100%;
 	min-height: 4rem;
 	flex-direction: column;
 	align-items: center;
@@ -3210,9 +3211,12 @@
 	color: var(--text);
 }
 
-/* F2b Recent/Favorit entries keep the same grid cell and add a real star. */
+/* F2b Recent/Favorit entries keep the same grid cell and add a real star.
+   Without min-width:0 the grid item keeps its unbreakable label's min-content
+   width and overflows the equal 1fr column, so neighbouring tiles overlap. */
 .editor-shape-entry {
 	position: relative;
+	min-width: 0;
 }
 
 .editor-shape-favorite {
@@ -3560,6 +3564,14 @@ textarea.editor-control {
 
 .editor-color-copy {
 	min-width: 0;
+}
+
+.editor-color-effective {
+	display: inline-block;
+	margin-top: 0.125rem;
+	font-size: 0.625rem;
+	line-height: 1.2;
+	color: var(--text-faint);
 }
 
 .editor-control-value {
@@ -4546,6 +4558,13 @@ textarea.editor-control {
 	.editor-toolbar-center {
 		overflow-x: auto;
 		scrollbar-width: none;
+	}
+
+	/* Tool groups must keep their inline buttons on one line. Shrinking them
+	   to fit the viewport wraps the buttons into a tall column that is centred
+	   around the 2.5rem tool row, pushing the shape-panel button off-screen. */
+	.editor-toolbar-center > * {
+		flex: 0 0 auto;
 	}
 }
 

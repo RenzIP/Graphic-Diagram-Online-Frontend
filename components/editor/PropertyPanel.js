@@ -35,6 +35,7 @@ import {
 	supportsNodeCornerRadius
 } from '../../lib/utils/nodeStyle.js';
 import { groupMemberIds } from '../../lib/utils/nodeArrange.js';
+import { resolveEffectiveNodeColors } from '../../lib/utils/effectiveColors.js';
 import CanvasSection from './inspector/CanvasSection.js';
 import EdgeSection from './inspector/EdgeSection.js';
 import NodeArrangeSection from './inspector/NodeArrangeSection.js';
@@ -139,6 +140,15 @@ export default function PropertyPanel({ onKeyDown }) {
 	const sharedTop = (key) => sharedValue(nodes.map((node) => node[key]));
 	const sharedStyle = (key) => sharedValue(nodes.map((node) => node.style?.[key]));
 	const sharedResolved = (key) => sharedValue(nodes.map((node) => resolveNodeStyle(node)[key]));
+	// B: Inspector swatches must show what the renderer paints, not a white
+	// placeholder for empty stored values. Theme defaults are injected on the
+	// canvas surface, so resolve against that element before falling back to
+	// the document root. Resolution is display-only.
+	const canvasRoot = typeof document !== 'undefined' ? document.querySelector('.editor-canvas-surface') : null;
+	const colorRoot = typeof document !== 'undefined' ? getComputedStyle(canvasRoot || document.documentElement) : null;
+	const theme = preferences?.diagramTheme;
+	const effectiveFill = sharedValue(nodes.map((node) => resolveEffectiveNodeColors(node, theme, colorRoot).fill));
+	const effectiveStroke = sharedValue(nodes.map((node) => resolveEffectiveNodeColors(node, theme, colorRoot).stroke));
 	const sharedData = (key) => sharedValue(nodes.map((node) => node.data?.[key]));
 	const sharedVisual = (key) => sharedValue(nodes.map((node) => getNodeVisual(node)[key]));
 	const sharedGroup = sharedValue(nodes.map((node) => getNodeGroupId(node)));
@@ -309,6 +319,8 @@ export default function PropertyPanel({ onKeyDown }) {
 							allSupportRadius={allSupportRadius}
 							canPick={canPick}
 							recentColors={recentColors}
+							effectiveFill={effectiveFill}
+							effectiveStroke={effectiveStroke}
 							sharedStyle={sharedStyle}
 							sharedResolved={sharedResolved}
 							sharedData={sharedData}

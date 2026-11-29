@@ -71,3 +71,37 @@ Perbaikan harus: (a) mengembalikan geometri handle dalam koordinat lokal grup; (
 3. Klik node di posisi kanan/bawah kanvas — ujung garis tidak boleh bergeser mengikuti posisi node.
 4. Mulai sambungan dari titik koneksi, tekan `Escape` — pratinjau harus hilang; ulangi dengan melepas di luar jendela.
 5. Ekspor SVG dengan node terpilih — berkas tidak boleh memuat `editor-rotate-stem` / `editor-rotate-knob`.
+
+---
+
+## Kelompok B — Tile sidebar dan warna efektif (selesai)
+
+### Akar yang dibuktikan
+
+1. **Tile bertumpuk:** `.editor-shape-grid` sudah `repeat(3, minmax(0, 1fr))`, tetapi `.editor-shape-entry` sebagai grid item tidak memiliki `min-width: 0`. Karena `.editor-shape-label` memakai `white-space: nowrap`, lebar minimum konten entry mengalahkan kolom `1fr`. Probe browser pada 240px mengukur kolom `59.5 / 59.5 / 59.5px`; tombol "Server basis data" masih selebar 78.8px (`left=71.75`, `right=150.55`) dan menimpa "Awan" yang mulai di `left=134.75`. Ini sesuai gejala pengguna, bukan masalah warna atau data.
+2. **Tombol panel tersembunyi:** pada 280/320px, `.editor-toolbar-center > *` menyusut menjadi 34px, tombol inline terbungkus menjadi kolom tinggi 314px, dan karena baris alat 2.5rem di-center, tombol "Panel Bentuk" berada di `y=-38.25px` (di luar layar). E2E tidak bisa mengklik tombol itu sampai akar ini diperbaiki.
+3. **Swatch putih:** Inspector memanggil `resolveColorForDisplay`, yang hanya menangani satu `var()`, sementara default tema berupa `var(--node-default-fill, var(--surface-elevated))` dan disuntikkan pada `.editor-canvas-surface`, bukan root dokumen. Nilai yang tak terselesaikan jatuh ke `#ffffff` walaupun node tampil gelap.
+
+### Perbaikan
+
+- `app/globals.css`: `.editor-shape-entry` diberi `min-width: 0`; `.editor-shape-button` diberi `width: 100%` sambil tetap `min-width: 0` dan `min-height: 4rem`; label tetap `max-width:100%`, `overflow:hidden`, `text-overflow:ellipsis`, `white-space:nowrap`, dengan `title` nama lengkap dari `Sidebar.js`. Pada ≤1023px, grup toolbar memakai `flex: 0 0 auto` agar bilah menggulir horizontal, bukan terbungkus menjadi kolom tinggi.
+- `lib/utils/colorDisplay.js`: `resolveCssColor` mengikuti `var()` bersarang dan fallback inline tanpa menulis ke dokumen.
+- `lib/utils/effectiveColors.js` (baru): `resolveNodeColorTokens` meniru urutan `ShapeNode` (gaya tersimpan → `NODE_COLOR_STYLE_MAP` → default bentuk → tema); `resolveEffectiveNodeColors` mengembalikan hex untuk swatch.
+- `components/editor/PropertyPanel.js`: resolver membaca `getComputedStyle(.editor-canvas-surface)` sehingga melihat variabel tema yang sama dengan kanvas; `NodeStyleSection` dan `sharedControls.js` memakai `displayValue` hanya untuk tampilan dan menandai "Efektif" bila berbeda dari nilai tersimpan.
+
+### Bukti terukur
+
+- `e2e/w14-tiles.mjs`: **79 pass, 0 fail**, 0 error konsol/page. Mengukur 11 kategori pada 240/280/320px: tiga kolom sama lebar (`max−min ≤ 1px`), setiap tombol minimal 4rem, label tidak keluar dari tile, tidak ada irisan antar-tile dalam satu baris, dan `title` memuat nama lengkap.
+- Node baru tanpa `style.fill`/`style.stroke`: swatch Isi `#151517` sama dengan `fill` yang dilukis, swatch Garis `#c9a96e` sama dengan `stroke` yang dilukis; dokumen tersimpan tetap tidak memiliki kedua kunci gaya itu; badge "Efektif" muncul.
+- `test/test-b14-tiles.mjs`: 3 test murni untuk `var()` bersarang/default bertingkat, prioritas warna, dan kontrak CSS grid/label. `npm run test:unit` 113/113.
+- Gerbang penuh: lint 0 error (1 warning lama), build 12 route, server 3000/3001 direstart, `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` lolos, axe 0 serious/critical, tanpa overflow horizontal 375/768/1024/1440px (ditambah 240/280/320px di w14).
+
+### Uji manual (5 langkah)
+
+1. Buka editor di 240px, klik tombol Panel Bentuk, lalu buka semua kategori — kolom harus tetap tiga dan sama lebar.
+2. Ulangi di 280px dan 320px; pastikan tombol Panel Bentuk masih terlihat dan bisa diklik.
+3. Pada kategori "Cloud / Jaringan", bandingkan "Server basis data" dengan "Awan"; keduanya tidak boleh saling menimpa, dan tooltip `title` menampilkan nama lengkap.
+4. Tambah node tanpa gaya tersimpan, pilih, buka Panel Format → Gaya; swatch Isi/Garis harus menyerupai warna node yang terlihat, bukan putih, dengan label "Efektif".
+5. Ubah jendela ke 375/768/1024/1440px; tidak boleh ada penggulir horizontal pada dokumen.
+
+**Belum teruji:** kombinasi tema terang/gelap untuk semua 9 template warna belum diukur satu per satu; pengukuran warna memakai tema default pada dokumen demo. Label sengaja satu baris dengan ellipsis, bukan dua baris, karena satu baris sudah lolos tanpa irisan pada semua lebar yang diuji.
