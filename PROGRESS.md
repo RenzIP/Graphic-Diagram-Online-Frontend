@@ -1252,5 +1252,25 @@ $env:E2E_STRICT='1'; $env:E2E_BACKEND='1'; node e2e/run-all.mjs
 
 ### Langkah berikutnya
 
-1. Commit per sub-task: perbaikan E1, regression E2, dan dokumentasi. Tidak ada push, PR, review, atau merge.
+1. Commit per sub-task: perbaikan E1, regression E2, dan dokumentasi. Tidak ada push, PR, review, atau merge. (Semua sudah dibuat: `2f02427`, `164f3fd`, `ddb7a84`.)
 2. Lanjut ke pekerjaan terpisah yang belum teruji hanya bila prasyarat perangkat/akun tersedia; jangan klaim parity atau aksesibilitas penuh tanpa bukti.
+
+---
+
+## W12 - Satu penggulir konten pada shell aplikasi (S0 selesai)
+
+### Yang selesai
+
+- S0: build produksi dibangun ulang; `next start` `3000`/`3001` direstart dari build yang sama; backend development `8081` sehat. Diagnosis Edge nyata di `e2e/x-scroll-probe.mjs` dan `e2e/x-scroll-experiment.mjs` membuktikan akar utama: input berkas `position:absolute` di dalam `.settings-file-button` tanpa `position:relative`, containing block-nya menjadi dokumen, sehingga `html.scrollHeight` `3364` dan shell ikut bergeser `2434px`.
+- Regression test `e2e/w12-scroll.mjs` ditulis lebih dulu dan dijalankan pada kode lama: **583 pass, 108 fail**, exit `1`. Matriks: 4 halaman × 5 viewport × 3 skala × 2 tema, 691 assertion, 0 error konsol. `test/test-w12-scroll.mjs` sengaja merah sebagai kontrak perbaikan.
+- `SCROLL-REPORT.md` berisi ukuran baseline, akar penyebab terbukti, dan 5 langkah uji manual.
+
+### Yang tertunda
+
+- S1: perbaiki kunci tinggi shell/sidebar, aliran header/catatan, dan offset jangkar; buktikan test hijau.
+- S2: perluas `npm run shots` dengan tiga posisi gulir `/settings`, jalankan gerbang penuh, selesaikan laporan, commit per sub-task.
+
+### Langkah berikutnya
+
+1. Perbaiki S1 tanpa menyentuh backend, lalu jalankan ulang `e2e/w12-scroll.mjs` sampai 0 fail.
+2. Gerbang penuh diulang setelah S2; tetap tanpa push, PR, review, atau merge.
