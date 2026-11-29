@@ -1,0 +1,54 @@
+# LINE-REPORT — Garis aksen aneh saat node dipilih (Kelompok A)
+
+## Status
+
+- **A0 diagnosis:** selesai, dibuktikan dengan browser nyata (Microsoft Edge via `playwright-core`) pada build produksi terbaru. Kedua server frontend (`3000`, `3001`) direstart dari build yang sama sebelum pengambilan bukti; backend development `8081` sehat.
+- **A1 perbaikan:** belum dikerjakan.
+- **A2 test:** regression test merah sudah ditulis lebih dulu di `e2e/w13-line.mjs`; unit test geometri/validasi edge menyusul di A2.
+
+## Cara mereproduksi dan mengukur
+
+Skrip `e2e/x-line-probe.mjs` membuka `http://localhost:3000/editor/demo`, mengatur zoom 66/100/150 lewat kolom zoom nyata, mengklik tujuh node berbeda, lalu mengukur geometri elemen SVG UI-only di DOM. Bukti mentah: `e2e/x-line-probe-results.json` (git-ignored, disimpan lokal).
+
+## Temuan terukur
+
+| Node | `transform` | Zoom | `x1,y1 → x2,y2` (koordinat grup) | Kotak garis di layar |
+|---|---|---:|---|---|
+| `1` | `translate(400 50)` | 66% | `70,0 → 470,22` | x 814.5, y 118.1, w 264, h 14.5 |
+| `1` | `translate(400 50)` | 100% | `70,0 → 470,22` | x 702, y 156.3, w 400, h 22 |
+| `1` | `translate(400 50)` | 150% | `70,0 → 470,22` | x 536.5, y 212.4, w 600, h 33 |
+| `4` | `translate(600 280)` | 66% | `70,0 → 670,252` | x 946.5, y 269.9, w 396, h 166.3 |
+| `4` | `translate(600 280)` | 100% | `70,0 → 670,252` | x 902, y 386.3, w 600, h 252 |
+| `7` | `translate(400 650)` | 100% | `70,0 → 470,622` | x 702, y 756.3, w 400, h 622 |
+
+Kotak node `1` pada zoom 100% hanya `632,156.3 140×60`; garis itu keluar ratusan piksel dari node. Panjangnya berubah sesuai posisi node (dan tampak berubah sesuai zoom), persis seperti gejala pengguna.
+
+## Identitas elemen dan pemilik
+
+- Tag: `<line class="editor-rotate-stem">`.
+- Induk: `<g class="editor-rotate-handle" data-gradiol-ui="true" role="button">`, beserta `<circle class="editor-rotate-knob">` dan `<circle class="editor-rotate-mark">` di ujung garis — inilah "lingkaran kecil di ujungnya".
+- Induk berikutnya: `<g data-gradiol-node-id="…">`.
+- Komponen pemilik: `components/nodes/NodeItem.js:496-509`.
+- Helper geometri: `lib/utils/affordance.js:165-169` (`rotationHandlePoint`), dipanggil sebagai `visualRotationHandlePoint(node)` di `NodeItem.js:391`; pangkal garis memakai `localHandle(visualHandle(node,'top'))` (`NodeItem.js:392`, `387-390`).
+
+## State yang menentukan (bukan menebak)
+
+- Garis muncul hanya bila `isSelected && !isLocked && node.locked !== true`. Tidak ada pratinjau koneksi: `previewCount = 0` untuk ke-21 sampel; `canvas.connecting` tidak terlibat. Posisi mouse terakhir tidak dipakai dalam perhitungan garis.
+- Tidak ada waypoint: dokumen demo memiliki 6 edge, 0 di antaranya memiliki `waypoints`.
+- Tidak ada edge cacat: `invalidEdges = []` (semua edge punya `source` dan `target` valid).
+- Tidak ada handle label/waypoint yang terekspos saat hanya memilih node.
+- Error konsol: 0.
+
+## Akar masalah yang dibuktikan
+
+`rotationHandlePoint(node)` mengembalikan **koordinat dokumen absolut** (`{ x: local.x + box.x, y: local.y + box.y }`), tetapi `NodeItem` merender seluruh isi node di dalam `<g transform="translate(node.position.x node.position.y)">`. Posisi node dengan demikian **ditambahkan dua kali**: untuk node `translate(400 50)`, pangkal garis lokal `x1=70`, ujung `x2=470` (= `70 + 400`); untuk node `translate(600 280)`, `x2=670` dan `y2=252` (= `22 + 280`). Besarnya garis mengikuti posisi node, dan panjang di layar ikut skala zoom. Ini bukan edge, bukan koneksi yang gagal dibersihkan, bukan waypoint, dan bukan ikut terekspor: grup tersebut bertanda `data-gradiol-ui="true"`, dan `lib/utils/export.js:478-483` membuang selector itu dari klon SVG sebelum ekspor.
+
+Perbaikan harus: (a) mengembalikan geometri handle dalam koordinat lokal grup; (b) memakai jarak tangkai **tetap 24px pada layar**, sehingga dibagi `canvas.k`, tidak bergantung zoom maupun pointer; (c) tetap mempertahankan perilaku helper lama `rotationHandlePoint` yang dikunci test U5; (d) membersihkan state sementara koneksi/drag pada pointerup, pointercancel, lostpointercapture, blur, visibilitychange, Escape, perubahan seleksi, dan unmount.
+
+## Uji manual (5 langkah)
+
+1. Buka `http://localhost:3000/editor/demo`, atur zoom 100%, klik node pertama — handle putar harus berupa lingkaran kecil tepat di atas tengah node dengan tangkai pendek ±24px, bukan garis panjang.
+2. Ganti zoom 66% lalu 150%, klik node yang sama — panjang tangkai di layar harus tetap ±24px.
+3. Klik node di posisi kanan/bawah kanvas — ujung garis tidak boleh bergeser mengikuti posisi node.
+4. Mulai sambungan dari titik koneksi, tekan `Escape` — pratinjau harus hilang; ulangi dengan melepas di luar jendela.
+5. Ekspor SVG dengan node terpilih — berkas tidak boleh memuat `editor-rotate-stem` / `editor-rotate-knob`.

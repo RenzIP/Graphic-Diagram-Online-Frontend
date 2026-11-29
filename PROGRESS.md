@@ -1286,3 +1286,14 @@ $env:E2E_STRICT='1'; $env:E2E_BACKEND='1'; node e2e/run-all.mjs
 
 1. Berhenti dan menunggu pengguna. Tidak ada push, PR, review, atau merge.
 2. Ulangi gerbang penuh bila ada perubahan kode berikutnya.
+
+---
+
+## A0 — Diagnosis garis aksen saat node dipilih (tahap test merah)
+
+- Dokumen tugas: `../TUGAS-GARIS-TILE-TEMPLATE.md` (dibaca seluruhnya, 50 baris). Aturan Bagian 1 `final-completion.md` tetap berlaku. Branch frontend `web-polish`, backend `main`; backend tidak disentuh.
+- **Build dan server:** `npm run build` sukses 12 route; kedua `next start` (3000/3001) direstart dari build yang sama; health 3000/3001/8081 = 200.
+- **Bukti browser nyata:** `e2e/x-line-probe.mjs` pada Edge mengukur 21 kombinasi (7 node × zoom 66/100/150). Garis adalah `<line class="editor-rotate-stem">` di dalam `<g class="editor-rotate-handle" data-gradiol-ui="true">` milik `components/nodes/NodeItem.js:496-509`, berujung `<circle class="editor-rotate-knob">`. Untuk node `translate(400 50)`: `x1,y1=70,0 → x2,y2=470,22`; kotak layar 400×22 px di zoom 100%, 264×14.5 px di 66%, 600×33 px di 150%. `previewCount=0`, `invalidEdges=[]`, tanpa waypoint, 0 error konsol. Akar: helper `rotationHandlePoint` mengembalikan koordinat dokumen absolut yang ditambahkan di dalam grup yang sudah ditranslasikan oleh posisi node (lihat `LINE-REPORT.md`).
+- **Test merah lebih dulu:** `e2e/w13-line.mjs` dan `test/test-w13-line.mjs` ditulis sebelum perbaikan aplikasi. Unit: `SyntaxError` karena `rotationHandleGeometry` belum ada (0/1 file). Browser: `e2e/w13-line.mjs` **9 pass, 109 fail**, exit 1 — garis UI 264–739px, tangkai putar tidak tetap 24px, event pembatalan belum lengkap, dan modul validasi edge belum ada. `lint`/`build` tetap hijau; gerbang penuh sengaja **belum** dijalankan sampai A1 karena A0 adalah tahap pembuktian merah (bukan klaim lulus).
+- **File:** `LINE-REPORT.md`, `e2e/w13-line.mjs`, `e2e/x-line-probe.mjs`, `test/test-w13-line.mjs`, `PROGRESS.md`.
+- **Berikutnya:** A1 — perbaiki koordinat handle putar menjadi 24px layar, lengkapi cleanup state sementara, validasi edge tanpa mengubah data tersimpan; lalu jalankan gerbang penuh.
