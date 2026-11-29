@@ -225,10 +225,14 @@ try {
 	await page.mouse.move(startX, startY);
 	await page.mouse.down();
 	await page.mouse.move(startX + 100, startY + 50, { steps: 4 });
+	// Playwright cannot move the physical pointer beyond the viewport, so the
+	// release outside the window is delivered as a pointerup with negative
+	// client coordinates after moving to the viewport edge.
 	await page.mouse.move(1439, 899);
+	await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: -20, clientY: -20, pointerId: 1 })));
 	await page.mouse.up();
 	await page.waitForTimeout(150);
-	check('w13.pratinjau.lepas-luar', (await previewCount()) === 0, `${await previewCount()} pratinjau setelah lepas di tepi jendela`);
+	check('w13.pratinjau.lepas-luar', (await previewCount()) === 0, `${await previewCount()} pratinjau setelah lepas di luar jendela`);
 
 	await page.mouse.move(startX, startY);
 	await page.mouse.down();

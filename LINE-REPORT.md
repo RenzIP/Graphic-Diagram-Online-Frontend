@@ -4,7 +4,7 @@
 
 - **A0 diagnosis:** selesai, dibuktikan dengan browser nyata (Microsoft Edge via `playwright-core`) pada build produksi terbaru. Kedua server frontend (`3000`, `3001`) direstart dari build yang sama sebelum pengambilan bukti; backend development `8081` sehat.
 - **A1 perbaikan:** selesai. Akar (koordinat dokumen dipakai di dalam grup yang sudah ditranslasikan) dihilangkan dengan helper geometri lokal `rotationHandleGeometry(node, zoom)`; state sementara punya satu batas pembatalan; edge cacat dilewati saat menggambar tanpa mengubah data. Gerbang penuh A1 hijau.
-- **A2 test:** regression `e2e/w13-line.mjs` dan `test/test-w13-line.mjs` hijau; perluasan kasus zoom/jenis node/pembatalan sesuai daftar A2 masih menyusul.
+- **A2 test:** selesai. `e2e/w13-line.mjs` mengukur zoom 66/100/150 untuk node demo dan tujuh jenis bentuk; jalur pembatalan (Escape, pointercancel, blur, visibilitychange, lepas di luar jendela, perubahan seleksi) dan reload diuji di browser; `test/test-a2-line.mjs` mengunci geometri murni dan validasi edge. Semua hijau.
 
 ## Cara mereproduksi dan mengukur
 
@@ -54,6 +54,15 @@ Perbaikan harus: (a) mengembalikan geometri handle dalam koordinat lokal grup; (
 - `components/edges/BaseEdge.js`: `foreignObject` editor label bertanda `data-gradiol-ui="true"` sehingga tidak ikut ekspor.
 - `app/globals.css`: latar bilah alat mengambang tidak lagi menelan klik kanvas (`pointer-events: none`, tombol tetap `pointer-events: auto`). Knob putar yang berada 24px di atas node sempat tertutup bilah ini pada node dekat tepi atas; sekarang knob dapat diklik (dibuktikan `hit=circle.editor-rotate-knob`).
 - Hasil: `e2e/w13-line.mjs` **130 pass, 0 fail** (sebelumnya 9/109); `test/test-w13-line.mjs` hijau; `e2e/p4-interactions.mjs` **15 pass, 0 fail**; seluruh gerbang A1 lolos (lint 0 error/1 warning lama, build 12 route, unit 105/105, `run-all.mjs` dengan `E2E_STRICT=1`/`E2E_BACKEND=1` sampai akhir tanpa kegagalan, `w10-axe` 0 serious/critical, 0 error konsol, tanpa overflow pada 375/768/1024/1440).
+
+## Cakupan A2
+
+- `e2e/w13-line.mjs`: **130 pass, 0 fail**. Pengukuran mencakup 5 node demo pada zoom 66/100/150 serta tujuh jenis bentuk yang ditambahkan lewat panel nyata (persegi, belah ketupat, elips, aktor, silinder, grup, dan bentuk berputar 15°). Untuk setiap kombinasi diukur: tidak ada garis UI-only `line`/`path` lebih dari 48px, tidak ada yang keluar dari kotak node + 40px, dan tangkai putar 16–30px layar.
+- Pembatalan pratinjau: pratinjau memang aktif saat drag (`1`), lalu hilang (`0`) setelah Escape, `pointercancel`, blur jendela, `visibilitychange`, pelepasan dengan koordinat klien negatif di luar jendela, dan perpindahan seleksi. Setelah reload dan pemilihan ulang tetap `0`.
+- `test/test-a2-line.mjs`: **5 test murni** — tangkai 24px layar pada zoom 0.1/0.5/0.66/1/1.5/3, koordinat lokal grup (tanpa `position`), rotasi 0/90/180/270/45/−30° dan flip vertikal, input zoom cacat, validasi endpoint, serta edge cacat terdeteksi tanpa mutasi objek.
+- Helper putar kini juga mengikuti flip vertikal (memakai `visualHandle(node,'top')`), selaras dengan affordance visual lain.
+- Gerbang A2: lint 0 error (1 warning lama), build 12 route, server 3000/3001 direstart dari build terbaru, unit keseluruhan hijau, `run-all.mjs` dengan `E2E_STRICT=1`/`E2E_BACKEND=1` lolos, axe 0 serious/critical, 0 error konsol, tanpa overflow 375/768/1024/1440.
+- **Belum teruji:** lepas di luar jendela disimulasikan dengan `pointerup` berkoodinat negatif karena Playwright tidak dapat menggerakkan pointer fisik di luar viewport; flip vertikal diuji secara unit, belum lewat gesture browser.
 
 ## Uji manual (5 langkah)
 

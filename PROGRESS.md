@@ -1309,3 +1309,15 @@ $env:E2E_STRICT='1'; $env:E2E_BACKEND='1'; node e2e/run-all.mjs
 - **Uji manual A1:** (1) pilih node di zoom 66/100/150 dan ukur tangkai ±24px layar; (2) seret knob putar pada node dekat tepi atas; (3) mulai sambungan lalu tekan Escape / batalkan dengan pointercancel / lepas di luar jendela; (4) pindah seleksi saat pratinjau aktif; (5) ekspor SVG dengan node terpilih dan pastikan tidak ada `editor-rotate-stem`.
 - **Belum teruji di A1:** variasi jenis node persegi/belah ketupat/elips/aktor/silinder/berputar/grup untuk A2; dokumen pengguna dengan edge cacat (hanya unit dan console-dev yang diuji).
 - **Berikutnya:** A2 — perluas e2e zoom/jenis node/pembatalan dan unit geometri/validasi edge.
+
+---
+
+## A2 — Test garis dan handle putar
+
+- **Cakupan browser:** `e2e/w13-line.mjs` 130 pass/0 fail; zoom 66/100/150 untuk 5 node demo dan 7 jenis bentuk (persegi, belah ketupat, elips, aktor, silinder, grup, berputar); tidak ada garis UI-only > 48px atau keluar kotak node + 40px; tangkai 16–30px layar; pratinjau hilang setelah Escape, pointercancel, blur, visibilitychange, lepas di luar jendela, perubahan seleksi, dan reload.
+- **Cakupan unit:** `test/test-a2-line.mjs` baru berisi 5 test murni (zoom 0.1–3, rotasi 0–270° dan 45/−30°, flip vertikal, zoom cacat, validasi endpoint, edge cacat tanpa mutasi). `test/test-u5-affordance.mjs` dan `test/test-w13-line.mjs` tetap hijau.
+- **File diubah:** `lib/utils/affordance.js` (flip-aware), `e2e/w13-line.mjs`, `test/test-a2-line.mjs` (baru), `LINE-REPORT.md`, `PROGRESS.md`.
+- **Gerbang A2:** lint 0 error (1 warning lama), build 12 route, kedua server direstart dari build terbaru, unit hijau, `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` lolos sampai akhir, `w10-axe` 0 serious/critical, 0 error konsol, tanpa overflow pada 375/768/1024/1440.
+- **Uji manual A2:** (1) pilih tiap jenis bentuk pada zoom 66/100/150; (2) bandingkan panjang tangkai dengan penggaris layar ±24px; (3) batalkan sambungan dengan Escape; (4) batalkan dengan pointercancel dan dengan melepas di luar jendela; (5) reload lalu pilih ulang node.
+- **Belum teruji:** pelepasan di luar jendela disimulasikan (bukan pointer fisik); flip vertikal hanya di unit.
+- **Berikutnya:** B — perbaiki tile sidebar dan warna efektif Inspector.
