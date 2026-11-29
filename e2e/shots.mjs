@@ -21,6 +21,13 @@ const themes = [
 	{ label: 'gelap', value: 'dark' },
 	{ label: 'terang', value: 'light' }
 ];
+// W12: tiga posisi gulir nyata pada /settings. Screenshot hanya pelengkap
+// visual; bukti struktural ada pada pengukuran DOM di e2e/w12-scroll.mjs.
+const scrollStates = [
+	{ key: 'awal', fraction: 0 },
+	{ key: 'tengah', fraction: 0.5 },
+	{ key: 'akhir', fraction: 1 }
+];
 
 const manifest = {
 	dibuat: new Date().toISOString(),
@@ -169,6 +176,51 @@ async function captureSurface(name, path, ready, token = null, afterReady = null
 	}
 }
 
+async function captureSettingsScroll() {
+	for (const theme of themes) {
+		const context = await makeContext(theme, null);
+		try {
+			const page = await context.newPage();
+			watch(page, `settings-scroll.${theme.label}`);
+			await page.goto(`${origin}/settings`, { waitUntil: 'networkidle', timeout: 60000 });
+			await page.getByTestId('settings-section-tampilan').waitFor({ state: 'visible', timeout: 30000 });
+			for (const width of widths) {
+				await page.setViewportSize({ width, height: 900 });
+				await waitTheme(page, theme);
+				await page.waitForTimeout(180);
+				const positions = [];
+				for (const state of scrollStates) {
+					const scrollTop = await page.evaluate((fraction) => {
+						const main = document.querySelector('.page-main');
+						const max = Math.max(0, main.scrollHeight - main.clientHeight);
+						main.scrollTop = Math.round(max * fraction);
+						return main.scrollTop;
+					}, state.fraction);
+					positions.push(scrollTop);
+					await page.waitForTimeout(120);
+					const file = `settings-scroll-${state.key}-${width}-${theme.label}.png`;
+					await page.screenshot({ path: fileURLToPath(new URL(file, screenDir)), fullPage: false });
+					manifest.berkas.push({
+						berkas: `e2e/screens/${file}`,
+						halaman: 'settings-scroll',
+						keadaan: state.key,
+						lebar: width,
+						tema: theme.label,
+						penuh: false,
+						scrollTop
+					});
+					console.log(`Tangkapan: ${file} (scrollTop ${scrollTop})`);
+				}
+				if (!(positions[0] === 0 && positions[1] > 0 && positions[2] > positions[1])) {
+					throw new Error(`posisi gulir /settings tidak berbeda pada ${width}px ${theme.label}: ${positions.join(',')}`);
+				}
+			}
+		} finally {
+			await context.close();
+		}
+	}
+}
+
 async function ensureFilledState(token) {
 	// ID dicatat segera setelah respons API diterima, sehingga pembersihan di
 	// finally tetap berjalan walaupun PUT konten atau browser gagal setelahnya.
@@ -231,6 +283,7 @@ try {
 	}, 'berisi');
 
 	await captureSurface('pengaturan', '/settings', 'settings-section-tampilan', null, null, 'pengaturan');
+	await captureSettingsScroll();
 } catch (error) {
 	problems.push(`fatal: ${error?.message || error}`);
 } finally {
@@ -259,7 +312,8 @@ try {
 	if (browser) await browser.close();
 	writeFileSync(new URL('./manifest.json', screenDir), `${JSON.stringify({ ...manifest, masalah: problems }, null, 2)}\n`);
 	console.log(`W6 tangkapan layar: ${manifest.berkas.length} berkas, ${problems.length} masalah`);
-	if (problems.length > 0 || manifest.berkas.length !== 30) {
+	const expectedFiles = 30 + widths.length * themes.length * scrollStates.length;
+	if (problems.length > 0 || manifest.berkas.length !== expectedFiles) {
 		for (const problem of problems.slice(0, 5)) console.error(problem);
 		process.exitCode = 1;
 	}

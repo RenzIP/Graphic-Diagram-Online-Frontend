@@ -37,6 +37,7 @@ test('w12.tangkapan menyimpan tiga posisi gulir pengaturan', () => {
 	assert.match(shots, /settings-scroll/);
 	for (const state of ['awal', 'tengah', 'akhir']) assert.ok(shots.includes(`'${state}'`), `posisi ${state} belum diambil`);
 	assert.match(shots, /scrollTop/);
+	assert.match(shots, /expectedFiles/);
 });
 
 test('w12.test browser mencakup seluruh gejala', () => {

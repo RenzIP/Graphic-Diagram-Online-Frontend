@@ -1257,7 +1257,7 @@ $env:E2E_STRICT='1'; $env:E2E_BACKEND='1'; node e2e/run-all.mjs
 
 ---
 
-## W12 - Satu penggulir konten pada shell aplikasi (S0–S1 selesai)
+## W12 - Satu penggulir konten pada shell aplikasi (S0–S2 selesai)
 
 ### Yang selesai
 
@@ -1272,11 +1272,17 @@ $env:E2E_STRICT='1'; $env:E2E_BACKEND='1'; node e2e/run-all.mjs
 - `app/(app)/settings/page.js`: `ResizeObserver` mengukur header/menu, klik nav menggulir `.page-main` dan menandai tautan aktif tanpa lompatan dokumen.
 - Build ulang dan kedua `next start` direstart; `e2e/w12-scroll.mjs` hijau **691/0** dengan 0 error konsol. Ukuran sesudah perbaikan dicatat di `SCROLL-REPORT.md`.
 
+### S2
+
+- `e2e/shots.mjs` kini menyimpan `/settings` pada posisi awal, tengah, dan akhir gulir untuk 375/768/1440px pada kedua tema. `scrollTop` diverifikasi berbeda; `npm run shots` menghasilkan 48 berkas, 0 masalah di `e2e/screens/` (git-ignored). Screenshot tetap bukan bukti; assertion memakai ukuran DOM (`e2e/w12-scroll.mjs`).
+- Gerbang akhir setelah build terakhir dan restart `3000`/`3001`: lint 0 error/1 warning lama; build sukses 12 route; unit 101/101; `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` exit 0; W12 browser 691/0; W10 axe 32/0 tanpa pelanggaran `serious`/`critical`; 0 error konsol.
+- `SCROLL-REPORT.md` memuat akar penyebab terbukti, ukuran sebelum/sesudah, file yang diubah, dan 5 langkah uji manual.
+
 ### Yang tertunda
 
-- S2: perluas `npm run shots` dengan tiga posisi gulir `/settings`, jalankan gerbang penuh, selesaikan laporan, commit per sub-task.
+- Di luar W12: uji papan ketik/sentuh fisik, NVDA/JAWS/VoiceOver, isi asli dokumen pengguna (403), paritas font/outline SVG lintas OS, alur OAuth penuh, item `incomplete` axe, dan klaim estetika/parity draw.io. Tidak ada yang diklaim selesai oleh W12.
 
 ### Langkah berikutnya
 
-1. S2: tambah tangkapan `/settings` awal/tengah/akhir, jalankan lint/build/unit/full gate/axe, perbarui dokumentasi.
-2. Gerbang penuh diulang setelah S2; tetap tanpa push, PR, review, atau merge.
+1. Berhenti dan menunggu pengguna. Tidak ada push, PR, review, atau merge.
+2. Ulangi gerbang penuh bila ada perubahan kode berikutnya.

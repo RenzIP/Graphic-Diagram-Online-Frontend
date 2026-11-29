@@ -38,6 +38,15 @@ Rantai ancestor `/settings` di `1920x930`: `main.page-main` (`overflow-y:auto`, 
 
 Catatan pada `1366x768`: catatan helper kini `y113..132`, deskripsi `y59..77`, nav `y167..428`, baris pertama `y198`; tidak ada irisan lagi. Delapan jangkar bagian pada 15 kombinasi viewport/skala per tema membuka bagian tanpa tertutup header/menu, hash/tautan aktif benar, dan klik tidak dicegat handle sidebar.
 
+## S2 — artefak dan gerbang akhir
+
+- `npm run shots` menghasilkan **48 berkas, 0 masalah**: 30 tangkapan lama + 18 tangkapan `/settings` baru (3 posisi × 3 lebar × 2 tema). `scrollTop` terukur: `375px` `0 / 2062 / 4123`, `768px` `0 / 1421 / 2841`, `1440px` `0 / 1282 / 2564` — keduanya tema gelap dan terang. Berkas masuk `e2e/screens/` (git-ignored). Masih memakai `fullPage:false`; ini **bukan** bukti perbaikan, hanya bantuan visual. Bukti adalah assertion ukuran DOM di `e2e/w12-scroll.mjs`.
+- `npm run lint`: 0 error, 1 warning lama `postcss.config.mjs`.
+- `npm run build`: sukses, 12 route.
+- `npm run test:unit`: 101 test, 101 pass, 0 fail.
+- `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs`: **exit 0**, seluruh tur 0 fail; `W12 browser test: 691 pass, 0 fail`; `W10 axe audit: 32 pass, 0 fail` (0 pelanggaran `serious`/`critical`); 0 error konsol.
+- Server `3000`/`3001` direstart dari build akhir; health backend development `8081` dan kedua frontend `200`. Tidak ada push, PR, review, atau merge.
+
 ## Akar penyebab yang dibuktikan
 
 1. **Input berkas tersembunyi keluar dari penyangga gulir.** `<input type="file" accept="application/json">` pada `settings-file-button` memakai `position:absolute`, tetapi `.settings-file-button` tidak `position:relative`. Eksperimen di Edge menemukan input itu pada `top 3363, bottom 3364, height 1, position:absolute, offsetParent=body`. Karena induk berposisi terdekat tidak ada, containing block-nya adalah blok awal (dokumen), bukan `.page-main`; posisi statisnya di bawah daftar pengaturan panjang sehingga `html.scrollHeight` menjadi `3364`. Saat `settings-layout` disembunyikan satu per satu, `docSH` turun menjadi `768`. Inilah yang membuat toolbar/sidebar ikut naik saat roda mouse di luar area konten (`window.scrollY` `2434`, shell `y -2434`).
@@ -62,6 +71,12 @@ Catatan pada `1366x768`: catatan helper kini `y113..132`, deskripsi `y59..77`, n
 - `app/(app)/settings/page.js`: refs header/nav/main, `ResizeObserver` untuk offset, klik jangkar menggulir `.page-main`, hash/tautan aktif diperbarui tanpa lompatan dokumen.
 - `e2e/w12-scroll.mjs`: penyesuaian assertion jangkar menjadi pemeriksaan irisan geometris (nav berada di kolom terpisah pada desktop) tanpa melemahkan cakupan.
 - `e2e/x-header-probe.mjs`: konfirmasi bahwa header menyusut sampai `56px` dan kontennya melampaui batas; dasar penambahan `flex:0 0 auto`.
+
+### S2
+
+- `e2e/shots.mjs`: tiga posisi gulir `/settings` (awal/tengah/akhir) pada 3 lebar × 2 tema, dengan pemeriksaan bahwa ketiga `scrollTop` benar-benar berbeda; total manifest 48 berkas.
+- `test/test-w12-scroll.mjs`: kontrak statis tambahan untuk konfigurasi `flex:0 0 auto`, variabel jangkar, dan tiga posisi tangkapan.
+- `SCROLL-REPORT.md`, `PROGRESS.md`: hasil hijau, gerbang akhir, dan batas pengukuran.
 
 ## Uji manual (3–5 langkah)
 
