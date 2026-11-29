@@ -116,3 +116,14 @@ Perbaikan harus: (a) mengembalikan geometri handle dalam koordinat lokal grup; (
 - Akar garis yang ditemukan saat gerbang C0 bukan regresi A/B: hover node melukis `--accent` di atas outline, sehingga `w14-tiles` bisa mengukur warna hover sebagai warna garis. Pengujian kini menjauhkan pointer terlebih dahulu; geometri dan warna tersimpan tidak diubah. `colorToHex` juga diperbaiki untuk token hex 8 digit agar swatch tidak lagi jatuh ke putih.
 - **Uji manual:** (1) pilih node di editor demo zoom 100%; (2) pastikan tidak ada garis aksen panjang; (3) buat dua kotak aktivasi untuk pesan urutan dan hubungkan; (4) tekan Escape saat menarik koneksi; (5) reload dan pilih ulang node — tidak boleh muncul garis sisa; (6) arahkan kursor ke node lalu jauhkan dan pastikan garis kembali ke warna aslinya.
 - **Belum teruji:** C0 tidak menguji pesan urutan di browser; bukti C0 berupa unit murni, sedangkan bukti browser ada di A1/A2 dan akan diperluas di C5. Perilaku hover pada semua jenis bentuk belum diukur satu per satu.
+
+---
+
+## C1 — Regresi garis setelah isi template ditulis ulang (selesai)
+
+- C1 hanya mengganti isi sembilan template; geometri handle, edge renderer, dan status sementara tidak diubah. Tidak ada akar garis baru.
+- Pesan urutan sekarang benar-benar memakai 6 edge `straight` berlabel dengan `markerEnd: arrow`. `test/test-c1-templates.mjs` membuktikan setiap ujung pesan memiliki `y` sama (horizontal), kotak aktivasi `16×28` tidak saling beririsan, dan pasangan lifeline↔aktivasi tetap boleh beririsan sesuai keputusan C0.
+- Urutan node flowchart sengaja diubah agar lima node pertama yang dipakai `w13-line.mjs` masih berada di area kanvas yang dapat diklik pada zoom 150%; ini menghindari node yang tertutup panel samping. Tidak ada asersi `w13` yang dilemahkan.
+- Gerbang penuh C1 mengulang `w13-line.mjs` (130/0) dan `p4-interactions.mjs` (15/0) melalui `run-all`; `w10-axe` tetap 0 serious/critical dan 0 error konsol. `p5-edges` (12/0), `p7-view` (14/0), dan `p11l-control-matrix` (54/0) juga hijau setelah penyesuaian state uji yang dijelaskan di `PROGRESS.md`.
+- **Uji manual:** (1) buka editor demo dan pilih edge berlabel “Ya”/“Tidak”, lalu ubah rutenya—tidak boleh ada garis UI panjang; (2) zoom 66/100/150% dan pastikan tangkai putar tetap dekat node; (3) buka template urutan dan periksa enam pesan horizontal tidak bersilang di luar lifeline; (4) tekan Escape saat menarik koneksi baru pada template flowchart; (5) reload dan pastikan tidak ada garis sisa.
+- **Belum teruji:** pesan urutan belum diverifikasi satu per satu di browser pada C1 (dijadwalkan C5); perilaku hover keluarga bentuk baru (wireframe/BPMN) belum diukur satu per satu.

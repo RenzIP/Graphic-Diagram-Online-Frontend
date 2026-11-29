@@ -39,7 +39,9 @@ try {
 	const edgeCount = await page.locator('path.editor-edge-line').count();
 	check('p5.demo.has-edges', edgeCount >= 2, `${edgeCount} visible edges`);
 
-	const edgeId = await labelledEdgeId('Yes');
+	// C1 mengganti label cabang flowchart menjadi bahasa Indonesia; pilih
+	// salah satu label yang memang ada pada templat demo.
+	const edgeId = await labelledEdgeId('Ya') ?? await labelledEdgeId('Tidak');
 	const point = edgeId ? await edgeMidpoint(edgeId) : null;
 	check('p5.edge.labelled-edge-found', Boolean(edgeId && point), `edge=${edgeId ?? 'none'}`);
 

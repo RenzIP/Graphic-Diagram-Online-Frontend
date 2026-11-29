@@ -51,7 +51,9 @@ try {
 
 	await page.keyboard.press('Control+f');
 	await page.locator('[data-testid="editor-find-bar"]').waitFor({ state: 'visible', timeout: 10000 });
-	await page.locator('[data-testid="editor-find-input"]').fill('data');
+	// C1 mengganti label demo menjadi bahasa Indonesia; cari kata yang memang
+	// ada pada template flowchart baru.
+	await page.locator('[data-testid="editor-find-input"]').fill('stok');
 	await page.waitForTimeout(150);
 	const findCount = await page.locator('[data-testid="editor-find-count"]').textContent();
 	check('p7.view.find-matches', /^[1-9]\d*\/\d+$/.test(findCount.trim()), findCount.trim());

@@ -54,7 +54,14 @@ const near = (a, b, tolerance = 1) => Number.isFinite(a) && Number.isFinite(b) &
 // Several responsive inspector copies can be mounted at once; only the
 // visible panel holds the controls the user can actually operate.
 const visiblePanel = () => page.locator('[data-testid="editor-format-panel"]:visible').first();
-const panelField = (label, exact = true) => visiblePanel().getByLabel(label, { exact });
+// Several responsive inspector copies may be visible at once after earlier
+// families toggle panels. Target the copy that actually owns the control,
+// rather than assuming the first visible panel is the active one.
+const panelField = (label, exact = true) => page
+	.locator('[data-testid="editor-format-panel"]:visible')
+	.filter({ has: page.getByLabel(label, { exact }) })
+	.first()
+	.getByLabel(label, { exact });
 
 async function readJSON(key, fallback = {}) {
 	return page.evaluate((storageKey) => {
@@ -112,10 +119,50 @@ async function edgeMidpoint(id) {
 }
 
 async function selectEdge(id) {
-	const point = await edgeMidpoint(id);
-	if (!point) throw new Error(`edge ${id} has no clickable midpoint`);
-	await page.mouse.click(point.x, point.y);
-	await page.waitForTimeout(100);
+	// Earlier families may move nodes over an edge midpoint. Click a point on
+	// the real edge hit area (verified by elementFromPoint) and confirm the
+	// Inspector switched to the edge before continuing.
+	await page.keyboard.press('Escape');
+	await page.mouse.move(2, 2);
+	await page.waitForTimeout(80);
+	const tried = [];
+	for (const fraction of [0.5, 0.35, 0.65, 0.25, 0.75, 0.1, 0.9, 0.45, 0.55]) {
+		const point = await page.evaluate(({ edgeId, at }) => {
+			const path = document.querySelector(`[data-gradiol-edge-id="${edgeId}"] path.editor-edge-line`);
+			if (!path || typeof path.getPointAtLength !== 'function') return null;
+			const local = path.getPointAtLength(path.getTotalLength() * at);
+			const client = local.matrixTransform(path.getScreenCTM());
+			const hit = document.elementFromPoint(client.x, client.y);
+			return {
+				x: client.x,
+				y: client.y,
+				hitEdge: hit?.closest('[data-gradiol-edge-id]')?.getAttribute('data-gradiol-edge-id') === edgeId,
+				hit: hit ? `${hit.tagName}.${hit.getAttribute('class') || ''}` : null,
+				hitId: hit?.closest('[data-gradiol-node-id]')?.getAttribute('data-gradiol-node-id') || null,
+				hitChain: hit ? [hit, hit.parentElement, hit.parentElement?.parentElement, hit.parentElement?.parentElement?.parentElement].map((item) => item && `${item.tagName}.${item.getAttribute('class') || ''}`) : []
+			};
+		}, { edgeId: id, at: fraction });
+		tried.push(point && { fraction, x: Math.round(point.x), y: Math.round(point.y), hitEdge: point.hitEdge, hit: point.hit, hitId: point.hitId, hitChain: point.hitChain });
+		if (!point?.hitEdge) continue;
+		await page.mouse.click(point.x, point.y);
+		await page.waitForTimeout(100);
+		const panelText = await page.locator('[data-testid="editor-format-panel"]:visible').first().textContent();
+		if ((panelText || '').includes('Edge')) return;
+	}
+	throw new Error(`edge ${id} has no unobstructed clickable point: ${JSON.stringify(tried)}`);
+}
+
+async function usableEdgeId() {
+	const ids = await edgeIds();
+	for (const id of ids) {
+		try {
+			await selectEdge(id);
+			return id;
+		} catch {
+			// Short or overlaid edges cannot be clicked reliably; try the next.
+		}
+	}
+	throw new Error('no edge can be selected by a real click');
 }
 
 async function clearSelection() {
@@ -338,9 +385,7 @@ try {
 	});
 
 	await family('p11l.edge-style-toolbar', async () => {
-		const ids = await edgeIds();
-		if (!ids.length) throw new Error('demo has no edge to style');
-		const id = ids[0];
+		const id = await usableEdgeId();
 		await selectEdge(id);
 		const dBefore = await edgeLine(id).getAttribute('d');
 
@@ -672,9 +717,7 @@ try {
 	});
 
 	await family('p11l.inspector-edge', async () => {
-		const ids = await edgeIds();
-		if (!ids.length) throw new Error('no edge available for inspector checks');
-		const id = ids[0];
+		const id = await usableEdgeId();
 		await selectEdge(id);
 		const labelField = panelField('Teks');
 		await labelField.fill('P11L edge label');

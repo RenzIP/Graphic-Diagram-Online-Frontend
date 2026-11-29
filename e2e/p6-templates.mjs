@@ -47,7 +47,7 @@ try {
 	const appliedIds = await page.locator('[data-gradiol-node-id]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-gradiol-node-id')));
 	check('p6.gallery.template-applies', appliedIds.length === 6 && appliedIds.every((id) => !originalIds.includes(id)), `${originalIds.length} -> ${appliedIds.length} nodes`);
 	const labels = await page.evaluate(() => [...document.querySelectorAll('[data-gradiol-node-id] foreignObject div')].map((node) => node.textContent.trim()));
-	check('p6.gallery.bpmn-content', labels.includes('Ajukan') && labels.includes('Setujui'), labels.filter(Boolean).join(' | '));
+	check('p6.gallery.bpmn-content', labels.includes('Ajukan cuti') && labels.includes('Cuti disetujui'), labels.filter(Boolean).join(' | '));
 
 	await page.keyboard.press('Control+z');
 	await page.waitForTimeout(220);

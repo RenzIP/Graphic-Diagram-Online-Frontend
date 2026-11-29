@@ -21,12 +21,14 @@ function check(condition, message) {
 
 console.log('P6 keeps legacy template ids and adds the full requested gallery');
 {
-	const legacy = { flowchart: [7, 6], erd: [8, 7], usecase: [7, 5], sequence: [8, 0], mindmap: [7, 6] };
-	for (const [id, [nodes, edges]] of Object.entries(legacy)) {
-		check(DIAGRAM_TEMPLATES[id]?.nodes.length === nodes && DIAGRAM_TEMPLATES[id]?.edges.length === edges, `${id} keeps its original shape`);
+	// C1 mengganti isi template agar sesuai judulnya. ID tetap, jumlah node/edge
+	// mengikuti representasi baru yang dibuktikan di TEMPLATE-REPORT.md.
+	const shapes = { flowchart: [10, 10], erd: [4, 3], usecase: [7, 5], sequence: [16, 6], mindmap: [13, 12] };
+	for (const [id, [nodes, edges]] of Object.entries(shapes)) {
+		check(DIAGRAM_TEMPLATES[id]?.nodes.length === nodes && DIAGRAM_TEMPLATES[id]?.edges.length === edges, `${id} has the C1 representation`);
 	}
-	const added = ['orgchart', 'network', 'bpmn', 'wireframe'];
-	for (const id of added) {
+	const allIds = ['flowchart', 'orgchart', 'erd', 'network', 'sequence', 'bpmn', 'wireframe', 'mindmap', 'usecase'];
+	for (const id of allIds) {
 		const template = DIAGRAM_TEMPLATES[id];
 		check(template && template.nodes.length >= 4 && template.edges.length >= 3, `${id} is a usable template`);
 		const ids = new Set(template.nodes.map((node) => node.id));

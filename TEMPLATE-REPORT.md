@@ -56,3 +56,45 @@ Lint 0 error (1 warning lama), build 12 route, kedua server frontend di-restart 
 ### Belum teruji
 
 Belum ada pengukuran kontras dan batas pratinjau di browser pada C0 (C2/C5). Belum ada klik template baru untuk 9 template (C1/C5). Tidak ada akun nyata yang dipakai; alur tamu dan backend development `8081` yang dipakai pada gerbang.
+
+---
+
+## C1 — Isi sembilan template sesuai judulnya (selesai)
+
+### Akar dan keputusan
+
+`lib/utils/templates.js` ditulis ulang tanpa mengganti kesembilan ID stabil. Semua label kini bahasa Indonesia dan tiap template memakai bentuk/edge/marker yang sudah terdaftar:
+
+| ID | Struktur baru | Node/Edge |
+| --- | --- | --- |
+| `flowchart` | Mulai → periksa stok → keputusan bercabang “Ya”/“Tidak” → pengiriman → selesai | 10/10 |
+| `erd` | Empat entitas dengan atribut + kardinalitas crow’s foot | 4/3 |
+| `usecase` | Dua aktor, sistem toko daring, empat use case | 7/5 |
+| `sequence` | Empat lifeline + 12 kotak aktivasi + 6 pesan horizontal berlabel | 16/6 |
+| `mindmap` | Akar, enam cabang, enam daun, edge bezier tanpa panah | 13/12 |
+| `orgchart` | Direktur, empat kepala bidang, enam staf | 10/9 |
+| `network` | Internet → firewall → penyeimbang beban → server → cache/basis data | 7/7 |
+| `bpmn` | Mulai, dua tugas, XOR, dua end event | 6/5 |
+| `wireframe` | Browser, navbar, hero, tombol, tiga kartu, footer | 9/7 |
+
+Kotak aktivasi sequence memakai `process` 16×28, bukan tipe `activation` yang glyphnya berupa batang horizontal. Pasangan lifeline↔aktivasi sengaja beririsan; irisan antar-aktivasi dan antar-node non-urutan dilarang oleh `test/test-c1-templates.mjs`.
+
+### File diubah pada C1
+
+`lib/utils/templates.js`, `test/test-c1-templates.mjs` (baru), `test/test-p6-templates.mjs`, `e2e/p5-edges.mjs`, `e2e/p7-view.mjs`, `e2e/p11l-control-matrix.mjs`, `PROGRESS.md`, `LINE-REPORT.md`, `TEMPLATE-REPORT.md`. Perubahan e2e hanya menyesuaikan label baru, pencarian, dan pemilihan edge yang benar-benar bisa diklik; tidak ada asersi yang dihapus atau dilemahkan.
+
+### Gerbang C1
+
+Lint 0 error (1 warning lama), build 12 route, kedua server frontend di-restart dari build terbaru, unit 120 pass / 0 fail, `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` exit 0. `w10-axe` 0 serious/critical, 0 error konsol, tanpa overflow horizontal 375/768/1024/1440. `w13` 130/0, `w14` 79/0, `p5` 12/0, `p6-templates` 11/0, `p7-view` 14/0, `p11l` 54/0.
+
+### Uji manual C1
+
+1. Buka `/dashboard?template=sequence` dan konfirmasi dialog memilih template urutan dengan enam pesan berlabel.
+2. Buka editor demo; cabang “Ya”/“Tidak” harus tampil dengan label edge di tengah garis.
+3. Terapkan template BPMN dari galeri editor; dua end event (“Cuti disetujui”, “Cuti ditolak”) harus tampil.
+4. Salin DSL flowchart baru, tempel kembali, lalu periksa label cabang dan node tetap ada.
+5. Tekan `Ctrl+F` pada demo dan cari “stok”; hit pencarian harus muncul.
+
+### Belum teruji
+
+Renderer pratinjau belum disentuh pada C1, jadi kontras dan batas thumbnail belum diukur ulang (C2/C5). Klik kesembilan template dari landing/dashboard belum dilakukan satu per satu (C5). Akun nyata tidak dipakai; alur tamu dan backend development `8081` yang dipakai.
