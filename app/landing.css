@@ -347,6 +347,8 @@
 .landing-section {
 	border-top: 1px solid var(--border);
 	padding: clamp(5rem, 10vw, 9rem) 0;
+	/* NAV 64px + 16px: judul tidak tertutup nav sticky saat ditautkan. */
+	scroll-margin-top: 80px;
 }
 
 .landing-split {
@@ -645,6 +647,8 @@
 @media (min-width: 768px) {
 	.landing-feature-grid,
 	.landing-template-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.landing-template-grid .web-template-card.is-featured { grid-column: span 2; grid-row: span 2; }
+	.landing-template-grid .web-template-card.is-wide { grid-column: span 2; grid-row: span 1; }
 }
 
 @media (min-width: 900px) {
@@ -658,6 +662,7 @@
 	.landing-feature-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 	.landing-template-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 	.landing-template-grid .web-template-card.is-featured { grid-column: span 2; grid-row: span 2; }
+	.landing-template-grid .web-template-card.is-wide { grid-column: span 2; grid-row: span 1; }
 }
 
 @media (max-width: 899px) {

@@ -440,7 +440,7 @@
 
 	.web-card-title {
 		color: var(--text);
-		font-size: 0.9375rem;
+		font-size: 15px;
 		font-weight: 500;
 		line-height: 1.45;
 	}
@@ -448,7 +448,7 @@
 	.web-card-description {
 		margin: 0;
 		color: var(--text-muted);
-		font-size: 0.8125rem;
+		font-size: 13px;
 		line-height: 1.65;
 	}
 
@@ -483,6 +483,8 @@
 
 	.web-template-preview {
 		display: block;
+		flex: 1 1 auto;
+		min-height: 120px;
 		aspect-ratio: 16 / 10;
 		overflow: hidden;
 		border: 1px solid var(--border);
@@ -505,6 +507,7 @@
 	.web-template-copy {
 		display: flex;
 		min-width: 0;
+		flex: 0 0 auto;
 		flex-direction: column;
 		gap: 0.25rem;
 	}
@@ -523,22 +526,21 @@
 	}
 
 	.web-template-description {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		overflow-wrap: anywhere;
+		white-space: normal;
 	}
 
 	.web-template-meta {
-		color: var(--accent);
-		font-size: 0.6875rem;
+		color: var(--text-muted);
+		font-size: 12px;
 		font-variant-numeric: tabular-nums;
 	}
 
 	.web-template-action {
 		display: inline-flex;
 		align-items: center;
-		color: var(--accent);
-		font-size: 0.6875rem;
+		color: var(--text);
+		font-size: 12px;
 		opacity: 0;
 		transform: translateY(2px);
 		transition: opacity 160ms ease, transform 160ms ease;

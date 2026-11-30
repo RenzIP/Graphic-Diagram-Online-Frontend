@@ -245,3 +245,48 @@ Enam chip menghasilkan tepat: Semua = 8 kartu; Alur = `flowchart, sequence, bpmn
 
 Tangkapan hanya diverifikasi keberadaan, jumlah per grup, dan manifestnya; tidak ada penilaian estetika. Pembaca layar, sentuhan fisik, browser selain Edge headless, densitas piksel tinggi, dan waypoints kompleks pada dokumen pengguna belum diuji. Akun nyata tidak dipakai; alur tamu dan backend development `8081` yang dipakai. Tidak ada push, PR, review, atau merge.
 
+---
+
+## C6 — Galeri tanpa sel kosong dan pratinjau yang terbaca (selesai)
+
+### Akar dan keputusan
+
+Enam temuan di galeri "Mulai dari template" dan renderer bersama berasal dari: kartu unggulan 2×2 yang menyisakan sel kosong pada kisi 4 kolom; bingkai pratinjau berasio tetap 16/10; pemotongan label dengan `…`; marker `userSpaceOnUse` yang ikut menyusut saat SVG diskalakan; tata letak template padat yang membuat label penting tidak muat; `TEMPLATE_ICONS` yang hanya unik per kategori; serta meta 11px berwarna aksen dan anchor tanpa `scroll-margin-top`. C6 memperbaiki tampilan/renderer tanpa menambah template, mengubah ID, atau mengubah DSL. `thumbLabel` dan `thumbLayout` hanya metadata pratinjau; `getDocumentTemplate` membuangnya sebelum data masuk dokumen, localStorage, atau API. `TEMPLATE_ICONS` dashboard tidak diubah; ikon judul unik memakai `TEMPLATE_TITLE_ICONS` landing-only.
+
+Satu asersi lama yang mewajibkan elipsis diganti dengan uji yang lebih ketat: label asli atau alias harus tampil utuh, dan label tanpa alias yang tidak muat harus hilang. Asersi lama yang mengharuskan rasio pratinjau 16/10 diganti dengan uji `flex-grow: 1`, `min-height: 120px`, dan SVG yang mengisi bingkai. Asersi sequence lama (`dt-node-label` = 0) tetap dipertahankan; lifeline memakai kelas `dt-lifeline-label` yang terpisah.
+
+### Bukti terukur
+
+| Pengukuran | Hasil |
+| --- | --- |
+| Kisi 1920/1440/1280/1024px | 12/12 sel tertutup, 4×3 |
+| Kisi 768px | 12/12 sel tertutup, 2×6 |
+| Kisi 375px | 8/8 sel tertutup, 1×8 |
+| Pratinjau | `flex-grow=1`, `min-height=120px`, SVG mengisi bingkai pada 8 kartu |
+| Tipografi | judul 15px, deskripsi 13px, meta 12px `tabular-nums`, rasio teks meta/latar kartu 5,66:1 |
+| Ikon judul | 8 ikon berbeda pada 8 kartu |
+| Jangkar `#template` | `scroll-margin-top: 80px` |
+| Hover | kotak kartu dan blok teks tidak bergeser (<0,5px) |
+| Overflow horizontal | tidak ada pada 1920/1440/1280/1024/768/375px |
+| Error konsol/page | 0 pada c3 dan c5 |
+
+Label penting yang terbaca di browser tanpa elipsis: Organisasi `Direktur`, `Kepala`, `Staf`; ERD `Pelanggan`, `Pesanan`, `Produk`, `Detail`; Jaringan `Internet`, `Firewall`, `LB`, `Server`, `Cache`, `DB`; alur `Mulai`, `Keputusan`, `Terima stok`, `Selesai`; wireframe `Navbar`, `Hero`, `Kartu`, `Footer`; peta pikiran pusat `Peluncuran` dan enam cabang `Pemasaran`, `Produk`, `Tim`, `Dana`, `Risiko`, `Jadwal`. Sequence menampilkan `Pengguna`, `Web`, `API`, `DB` pada kepala lifeline, 12 kotak aktivasi, dan enam pesan horizontal berurutan yang semuanya memiliki `marker-end`. Setiap sambungan pada sembilan template memiliki path; marker `markerWidth=5,2` dengan stroke `1,25px` ≈ 6,5px layar dan `refX=10` di ujung garis.
+
+Sembilan template hasil klik (delapan kartu landing plus `usecase`) memiliki node/sambungan sesuai registry dan tidak mengandung `thumbLabel`, `thumbLayout`, atau `thumbColumns` pada dokumen lokal. ID dan tautan `/dashboard?template=<id>` tidak berubah.
+
+### Gerbang C6
+
+Lint 0 error (1 warning lama `postcss.config.mjs`), build 12 route, server `3000`/`3001` di-restart dari build final, backend development `8081` sehat, unit terkait 35 pass / 0 fail, `c3-landing` 40/0, `c4-dashboard` 43/0, `c5-templates` 104/0, `w14-tiles` 79/0, `w10-axe` 32 pass / 0 violation (serious/critical=0). `npm run shots` menghasilkan 68 berkas dengan 0 masalah, termasuk `landing-templat-1440-gelap.png`, `landing-templat-375-gelap.png`, `landing-templat-1440-terang.png`, dan `landing-templat-375-terang.png`; ukuran terukur masing-masing 1440×1506 dan 375×2995 piksel. **Gerbang penuh `run-all` TIDAK dijalankan.** Tidak ada push, PR, review, merge, secret, dependency baru, migrasi, atau perubahan backend.
+
+### Uji manual C6
+
+1. Buka `/#template` pada 1920/1440/1280/1024/768/375px dan cocokkan cakupan sel kisi serta absennya scroll horizontal.
+2. Bandingkan ikon judul delapan kartu; tiap kartu memakai ikon berbeda.
+3. Perbesar delapan pratinjau dan cocokkan daftar label penting di atas; pastikan tidak ada elipsis.
+4. Arahkan kursor ke kartu, lalu bandingkan kotak kartu dan blok teks sebelum/sesudah hover.
+5. Klik satu kartu, terapkan template, lalu periksa dokumen hasil tidak memuat metadata pratinjau.
+
+### Belum teruji
+
+Tangkapan hanya diverifikasi keberadaan, jumlah, dan ukurannya; tidak ada penilaian estetika. Pembaca layar, sentuhan fisik, browser selain Edge headless, densitas piksel tinggi, font fallback, dan gerbang penuh `run-all` belum diuji. Akun nyata tidak dipakai; alur tamu dan backend development `8081` yang dipakai.
+

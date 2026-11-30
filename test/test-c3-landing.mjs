@@ -67,7 +67,8 @@ test('c3.landing CSS makes the grid asymmetric, responsive, and motion-safe', ()
 	assert.match(landingCss, /\.landing-template-chip\.is-active/);
 	assert.match(globalCss, /\.web-template-preview\s*\{[^}]*aspect-ratio:\s*16 \/ 10/);
 	assert.match(globalCss, /\.web-template-meta\s*\{[^}]*font-variant-numeric:\s*tabular-nums/);
-	assert.match(globalCss, /\.web-template-description\s*\{[^}]*text-overflow:\s*ellipsis/);
+	assert.match(globalCss, /\.web-template-description\s*\{[^}]*overflow-wrap:\s*anywhere/);
+	assert.doesNotMatch(globalCss, /\.web-template-description\s*\{[^}]*text-overflow:\s*ellipsis/);
 	assert.match(globalCss, /\.web-template-card:focus-visible/);
 	assert.match(globalCss, /pointer: coarse[\s\S]*?\.web-template-action \{ opacity: 1/);
 	assert.match(globalCss, /transition: (?:border-color|background-color|transform|opacity)[^;]*160ms/);

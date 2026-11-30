@@ -80,6 +80,8 @@ try {
 			}
 			const knockout = nodeLabels.every((label) => label.parentElement?.querySelector('rect.dt-node-label-knockout'))
 				&& edgeLabels.every((label) => label.previousElementSibling?.classList.contains('dt-edge-label-knockout'));
+			const texts = [...(svg?.querySelectorAll('text.dt-node-label, text.dt-edge-label, text.dt-lifeline-label') ?? [])]
+				.map((item) => item.textContent.trim());
 			return {
 				key,
 				nodeCount: nodes.length,
@@ -88,6 +90,13 @@ try {
 				bounds: bounds.map((r) => [r.left, r.top, r.right, r.bottom].map((value) => +value.toFixed(3))),
 				overlaps,
 				knockout,
+				texts,
+				ellipsis: texts.some((value) => value.includes('…')),
+				edgePaths: svg?.querySelectorAll('path.dt-edge').length ?? 0,
+				arrowHeads: svg?.querySelectorAll('path.dt-edge[marker-end]').length ?? 0,
+				markerWidths: [...(svg?.querySelectorAll('marker') ?? [])].map((item) => Number(item.getAttribute('markerWidth'))),
+				lifelines: [...(svg?.querySelectorAll('text.dt-lifeline-label') ?? [])].map((item) => item.textContent.trim()),
+				activations: svg?.querySelectorAll('g.dt-node[data-activation="true"]').length ?? 0,
 				fontSizes: [...(svg?.querySelectorAll('text.dt-node-label, text.dt-edge-label') ?? [])].map((item) => Number(item.getAttribute('font-size')))
 			};
 		});
@@ -98,7 +107,28 @@ try {
 		check(`c5.pratinjau.${item.key}.label-tak-irisan`, item.overlaps.length === 0, `${item.labelCount} label, ${item.overlaps.length} irisan`);
 		check(`c5.pratinjau.${item.key}.knock-out`, item.knockout, `${item.labelCount} label`);
 		check(`c5.pratinjau.${item.key}.font-minimal`, item.fontSizes.every((size) => size >= 8), item.fontSizes.join(','));
+		check(`c5.pratinjau.${item.key}.tanpa-elipsis`, !item.ellipsis, item.texts.join(' | '));
+		const expectedArrows = DIAGRAM_TEMPLATES[item.key].edges.filter((edge) => edge.markerEnd && edge.markerEnd !== 'none').length;
+		check(`c5.pratinjau.${item.key}.sambungan-berpath`, item.edgePaths === DIAGRAM_TEMPLATES[item.key].edges.length && item.arrowHeads === expectedArrows,
+			`${item.edgePaths} path, ${item.arrowHeads}/${expectedArrows} kepala panah`);
+		check(`c5.pratinjau.${item.key}.marker-terbatas`, item.markerWidths.every((size) => size >= 5 && size <= 6), item.markerWidths.join(','));
 	}
+
+	const important = {
+		flowchart: ['Mulai', 'Selesai', 'Keputusan'],
+		orgchart: ['Direktur', 'Kepala', 'Staf'],
+		erd: ['Pelanggan', 'Pesanan', 'Produk', 'Detail'],
+		network: ['Internet', 'Firewall', 'LB', 'Server', 'Cache', 'DB'],
+		wireframe: ['Navbar', 'Hero', 'Kartu', 'Footer'],
+		mindmap: ['Peluncuran', 'Pemasaran', 'Produk', 'Tim', 'Anggaran', 'Risiko', 'Jadwal']
+	};
+	for (const [key, wanted] of Object.entries(important)) {
+		const preview = previews.find((item) => item.key === key);
+		check(`c5.label.${key}.penting`, wanted.every((label) => preview.texts.includes(label)), preview.texts.join(' | '));
+	}
+	const sequencePreview = previews.find((item) => item.key === 'sequence');
+	check('c5.label.sequence.lifeline', ['Pengguna', 'Web', 'API', 'DB'].every((label) => sequencePreview.lifelines.includes(label)), sequencePreview.lifelines.join(' | '));
+	check('c5.label.sequence.aktivasi', sequencePreview.activations === DIAGRAM_TEMPLATES.sequence.nodes.length - 4, `${sequencePreview.activations} kotak aktivasi`);
 
 	// --- Chip filter dan navigasi keyboard. ---
 	for (const [id, expected] of Object.entries(expectedFilters)) {
@@ -134,6 +164,23 @@ try {
 		const edges = await page.locator('[data-gradiol-edge-id]').count();
 		check(`c5.klik.${item.key}.struktur`, nodes === template.nodes.length && edges === template.edges.length,
 			`${nodes}/${edges} vs ${template.nodes.length}/${template.edges.length}`);
+		const stored = await page.evaluate(() => {
+			const id = location.pathname.split('/').pop();
+			const raw = localStorage.getItem(`diagram-${id}`);
+			if (!raw) return { found: false };
+			try {
+				const state = JSON.parse(raw);
+				return {
+					found: true,
+					previewKeys: Object.keys(state).filter((key) => key.startsWith('thumb')),
+					nodeAliases: (state.nodes ?? []).filter((node) => 'thumbLabel' in node).length
+				};
+			} catch {
+				return { found: false, invalid: true };
+			}
+		});
+		check(`c5.klik.${item.key}.tanpa-metadata-pratinjau`, stored.found && stored.previewKeys.length === 0 && stored.nodeAliases === 0,
+			JSON.stringify(stored));
 	}
 
 	// --- Template kesembilan tetap dapat dibuka lewat tautan lama. ---
@@ -147,6 +194,23 @@ try {
 	const nineEdges = await page.locator('[data-gradiol-edge-id]').count();
 	check('c5.klik.usecase.struktur', nineNodes === DIAGRAM_TEMPLATES.usecase.nodes.length && nineEdges === DIAGRAM_TEMPLATES.usecase.edges.length,
 		`${nineNodes}/${nineEdges} vs ${DIAGRAM_TEMPLATES.usecase.nodes.length}/${DIAGRAM_TEMPLATES.usecase.edges.length}`);
+	const usecaseStored = await page.evaluate(() => {
+		const id = location.pathname.split('/').pop();
+		const raw = localStorage.getItem(`diagram-${id}`);
+		if (!raw) return { found: false };
+		try {
+			const state = JSON.parse(raw);
+			return {
+				found: true,
+				previewKeys: Object.keys(state).filter((key) => key.startsWith('thumb')),
+				nodeAliases: (state.nodes ?? []).filter((node) => 'thumbLabel' in node).length
+			};
+		} catch {
+			return { found: false, invalid: true };
+		}
+	});
+	check('c5.klik.usecase.tanpa-metadata-pratinjau', usecaseStored.found && usecaseStored.previewKeys.length === 0 && usecaseStored.nodeAliases === 0,
+		JSON.stringify(usecaseStored));
 
 	await page.goto(landingUrl, { waitUntil: 'networkidle', timeout: 60000 });
 	for (const width of [1440, 1024, 768, 375]) await noOverflow(page, width, 'c5.landing');

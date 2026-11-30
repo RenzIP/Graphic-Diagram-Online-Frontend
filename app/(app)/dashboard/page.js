@@ -26,7 +26,7 @@ import Input from '../../../components/ui/Input.js';
 import Modal from '../../../components/ui/Modal.js';
 import { ConfirmDialog, Select, Skeleton, TemplateCard } from '../../../components/ui/WebPrimitives.js';
 import { DIAGRAM_TYPES } from '../../../lib/utils/constants.js';
-import { DIAGRAM_TEMPLATES } from '../../../lib/utils/templates.js';
+import { DIAGRAM_TEMPLATES, getDocumentTemplate } from '../../../lib/utils/templates.js';
 import { parseDSL } from '../../../lib/dsl/parser.js';
 import { transformAST } from '../../../lib/dsl/transformer.js';
 import { documentsApi } from '../../../lib/api/documents.js';
@@ -276,7 +276,7 @@ export default function DashboardPage() {
 	async function createDiagram(type, templateKey = '', projectId = '') {
 		setBusy(true);
 		try {
-			const templateState = templateKey ? DIAGRAM_TEMPLATES[templateKey] : null;
+			const templateState = templateKey ? getDocumentTemplate(templateKey) : null;
 			const title = newTitle.trim() || (templateKey ? LANDING_TEMPLATES.find((item) => item.key === templateKey)?.label : `${typeLabel(type)} baru`) || copy.kosong.kanvasKosong;
 			if (!user) {
 				const id = localId();

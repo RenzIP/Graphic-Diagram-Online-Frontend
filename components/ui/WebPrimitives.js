@@ -27,7 +27,7 @@ export function FeatureCard({ icon, title, description, featured = false, childr
 	);
 }
 
-export function TemplateCard({ name, description, thumbnail, href, onSelect, meta, namePrefix, icon, featured = false, active = false, compact = false, actionLabel, ...props }) {
+export function TemplateCard({ name, description, thumbnail, href, onSelect, meta, namePrefix, icon, featured = false, wide = false, active = false, compact = false, actionLabel, ...props }) {
 	const body = (
 		<>
 			{namePrefix ? <span className="sr-only">{namePrefix}</span> : null}
@@ -45,7 +45,7 @@ export function TemplateCard({ name, description, thumbnail, href, onSelect, met
 			</span>
 		</>
 	);
-	const className = `web-template-card${featured ? ' is-featured' : ''}${active ? ' is-active' : ''}${compact ? ' is-compact' : ''}`;
+	const className = `web-template-card${featured ? ' is-featured' : ''}${wide ? ' is-wide' : ''}${active ? ' is-active' : ''}${compact ? ' is-compact' : ''}`;
 	if (href) {
 		return <Link className={className} href={href} {...props}>{body}</Link>;
 	}

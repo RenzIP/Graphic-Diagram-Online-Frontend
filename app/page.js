@@ -22,7 +22,7 @@ import Button from '../components/ui/Button.js';
 import BrandLogo from '../components/ui/BrandLogo.js';
 import { FeatureCard, SectionHeader, TemplateCard } from '../components/ui/WebPrimitives.js';
 import { WEB_COPY } from '../lib/web/copy.js';
-import { TEMPLATE_ICONS } from '../lib/web/templateIcons.js';
+import { TEMPLATE_TITLE_ICONS } from '../lib/web/templateIcons.js';
 import {
 	HERO_SELECTION,
 	LANDING_DSL,
@@ -262,7 +262,7 @@ export default function LandingPage() {
 						</div>
 						<div className="landing-template-grid" data-testid="landing-templates">
 							{visibleTemplates.map((item) => {
-								const Icon = TEMPLATE_ICONS[item.icon] ?? LayoutTemplate;
+								const Icon = TEMPLATE_TITLE_ICONS[item.key] ?? TEMPLATE_TITLE_ICONS.lainnya;
 								return (
 									<TemplateCard
 										key={item.key}
@@ -273,6 +273,7 @@ export default function LandingPage() {
 										href={item.href}
 										icon={<Icon size={14} strokeWidth={1.5} />}
 										featured={item.featured}
+										wide={item.wide}
 										actionLabel={copy.template.gunakan}
 										data-testid={`template-${item.key}`}
 										namePrefix={`${copy.template.buka}: `}

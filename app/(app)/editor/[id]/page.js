@@ -18,7 +18,7 @@ import StatusBar from '../../../../components/editor/StatusBar.js';
 import Toolbar from '../../../../components/editor/Toolbar.js';
 import NodeRenderer from '../../../../components/nodes/NodeRenderer.js';
 import VersionHistory from '../../../../components/editor/VersionHistory.js';
-import { DIAGRAM_TEMPLATES } from '../../../../lib/utils/templates.js';
+import { DIAGRAM_TEMPLATES, getDocumentTemplate } from '../../../../lib/utils/templates.js';
 import { canvasStore } from '../../../../lib/stores/canvas.js';
 import { documentStore } from '../../../../lib/stores/document.js';
 import { pageStore } from '../../../../lib/stores/page.js';
@@ -249,7 +249,7 @@ function EditorPageContent() {
 					setLoadError('Diagram lokal tidak dapat dibaca. Template bawaan digunakan sebagai gantinya.');
 				}
 			}
-			if (DIAGRAM_TEMPLATES[type]) documentStore.set(JSON.parse(JSON.stringify(DIAGRAM_TEMPLATES[type])));
+			if (DIAGRAM_TEMPLATES[type]) documentStore.set(getDocumentTemplate(type));
 			initializedRef.current = true;
 			setIsDirty(false);
 			setLoading(false);

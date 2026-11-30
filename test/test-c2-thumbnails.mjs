@@ -150,19 +150,23 @@ test('c2.thumbnail hides secondary labels below the readability floor', () => {
   const flowchart = renderDiagramThumbnail(DIAGRAM_TEMPLATES.flowchart);
   assert.equal((flowchart.match(/class="dt-edge-label"/g) ?? []).length, 0, 'small edge labels are hidden');
 
+  const sourceNode = { id: '1', type: 'process', label: 'Laporan penjualan bulanan yang sangat panjang', position: { x: 0, y: 0 }, width: 40, height: 20 };
+  const shortNode = { id: '2', type: 'process', label: 'Arsip', position: { x: 70, y: 0 }, width: 40, height: 20 };
   const readable = renderDiagramThumbnail({
-    nodes: [
-      { id: '1', type: 'process', label: 'Laporan penjualan bulanan yang sangat panjang', position: { x: 0, y: 0 }, width: 40, height: 20 },
-      { id: '2', type: 'process', label: 'Arsip', position: { x: 70, y: 0 }, width: 40, height: 20 }
-    ],
+    nodes: [{ ...sourceNode, thumbLabel: 'Laporan' }, shortNode],
     edges: [{ source: '1', target: '2', label: 'Ya' }]
   });
   const nodeLabels = (readable.match(/class="dt-node-label"/g) ?? []).length;
-  assert.equal(nodeLabels, 2, 'primary labels survive when they fit');
-  assert.ok(readable.includes('…'), 'long labels are truncated with ellipsis');
+  assert.equal(nodeLabels, 2, 'full alias and fitting label survive');
+  assert.ok(!readable.includes('…'), 'no truncated label is rendered');
+  assert.ok(readable.includes('>Laporan</text>'), 'alias is written in full');
   assert.match(readable, /class="dt-node-label"[^>]*font-size="(8|9|10)(\.\d+)?"/, 'node label font >= 8px');
   assert.equal((readable.match(/class="dt-node-label-knockout"/g) ?? []).length, nodeLabels);
   assert.ok((readable.match(/class="dt-edge-label"/g) ?? []).length === 1, 'readable edge label is shown');
   assert.ok((readable.match(/class="dt-edge-label-knockout"/g) ?? []).length === 1, 'edge label has a knock-out');
+
+  const hidden = renderDiagramThumbnail({ nodes: [sourceNode, shortNode], edges: [] });
+  assert.equal((hidden.match(/class="dt-node-label"/g) ?? []).length, 1, 'unaliased text that cannot fit is hidden');
+  assert.ok(!hidden.includes('…'), 'hidden label leaves no ellipsis behind');
   assert.ok(THUMBNAIL_MIN_FONT_SIZE === 8, 'readability floor is explicit');
 });
