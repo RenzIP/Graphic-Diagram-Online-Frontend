@@ -7,6 +7,7 @@ import {
 	ChevronDown,
 	FolderInput,
 	Grid2X2,
+	ImageOff,
 	List,
 	MoreHorizontal,
 	Pin,
@@ -34,6 +35,13 @@ import { workspacesApi } from '../../../lib/api/workspaces.js';
 import { renderDiagramThumbnail } from '../../../lib/web/diagramThumbnail.js';
 import { formatRelativeTime } from '../../../lib/web/formatRelativeTime.js';
 import { LANDING_TEMPLATES } from '../../../lib/web/landingData.js';
+import { TEMPLATE_ICONS } from '../../../lib/web/templateIcons.js';
+import {
+	filterTemplateGallery,
+	projectsForWorkspace,
+	templateDiagramType,
+	templateTypeOptions
+} from '../../../lib/web/dashboardTemplates.js';
 import {
 	SORT_OPTIONS,
 	deriveMetrics,
@@ -48,6 +56,7 @@ import { WEB_COPY } from '../../../lib/web/copy.js';
 
 const copy = WEB_COPY.dashboard;
 const TEMPLATE_KEYS = Object.keys(DIAGRAM_TEMPLATES).slice(0, 8);
+const TEMPLATE_TYPE_OPTIONS = templateTypeOptions(LANDING_TEMPLATES);
 const PAGE_SIZE = 12;
 
 function localId() {
@@ -89,6 +98,8 @@ export default function DashboardPage() {
 	const [bannerDismissed, setBannerDismissed] = useState(false);
 	const [selected, setSelected] = useState([]);
 	const [thumbnails, setThumbnails] = useState({});
+	const [thumbnailErrors, setThumbnailErrors] = useState({});
+	const thumbnailObserverRef = useRef(null);
 
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState(false);
@@ -110,7 +121,10 @@ export default function DashboardPage() {
 	const [newTitle, setNewTitle] = useState('');
 	const [selectedType, setSelectedType] = useState(settings.defaultDiagramType || 'flowchart');
 	const [selectedTemplate, setSelectedTemplate] = useState('');
+	const [templateQuery, setTemplateQuery] = useState('');
+	const [templateTypeFilter, setTemplateTypeFilter] = useState('');
 	const [targetWorkspace, setTargetWorkspace] = useState('');
+	const [targetProject, setTargetProject] = useState('');
 	const [moveTarget, setMoveTarget] = useState('');
 	const [newWorkspaceName, setNewWorkspaceName] = useState('');
 	const [importError, setImportError] = useState('');
@@ -150,8 +164,11 @@ export default function DashboardPage() {
 		const params = new URLSearchParams(window.location.search);
 		const template = params.get('template');
 		if (template && DIAGRAM_TEMPLATES[template]) {
+			const detail = LANDING_TEMPLATES.find((item) => item.key === template);
 			setSelectedTemplate(template);
-			setSelectedType(DIAGRAM_TEMPLATES[template].nodes.some((node) => node.type === 'decision') ? 'flowchart' : settings.defaultDiagramType || 'flowchart');
+			setSelectedType(detail?.tipe ?? (DIAGRAM_TEMPLATES[template].nodes.some((node) => node.type === 'decision') ? 'flowchart' : settings.defaultDiagramType || 'flowchart'));
+			setTemplateQuery('');
+			setTemplateTypeFilter('');
 			setShowNewDiagram(true);
 		}
 		if (params.get('workspace') === 'new' && localStorage.getItem('auth_token')) setShowNewWorkspace(true);
@@ -179,19 +196,64 @@ export default function DashboardPage() {
 	const steps = useMemo(() => onboardingSteps(documents), [documents]);
 	const favorites = settings.dashboardFavorites ?? [];
 
-	// Permintaan dibatasi antrean dan di-cache modul, jadi memuat langsung
-	// kartu yang sedang tampil lebih deterministik daripada observer.
-	useEffect(() => {
-		[...pinned, ...rest.slice(0, visibleCount)].forEach((doc) => loadThumbnail(doc.id));
-	}, [pinned, rest, visibleCount]);
+	const dialogTemplates = useMemo(
+		() => filterTemplateGallery(LANDING_TEMPLATES, { query: templateQuery, type: templateTypeFilter }),
+		[templateQuery, templateTypeFilter]
+	);
+	const templateRowOpen = settings.dashboardTemplatesOpen !== false;
 
-	function loadThumbnail(id) {
-		if (!id || cachedThumbnail(id) !== null) return;
+	const loadThumbnail = useCallback((id) => {
+		if (!id || cachedThumbnail(id) !== null || thumbnails[id]) return;
 		requestThumbnail(id, async () => {
 			const response = await documentsApi.get(id);
-			return renderDiagramThumbnail(response?.content ?? {});
-		}).then((svg) => setThumbnails((current) => ({ ...current, [id]: svg })));
-	}
+			const svg = renderDiagramThumbnail(response?.content ?? {});
+			if (!svg) throw new Error('Pratinjau kosong');
+			return svg;
+		}).then((svg) => {
+			if (svg) setThumbnails((current) => ({ ...current, [id]: svg }));
+			else setThumbnailErrors((current) => ({ ...current, [id]: true }));
+		}).catch(() => setThumbnailErrors((current) => ({ ...current, [id]: true })));
+	}, [thumbnails]);
+
+	// Thumbnail dokumen nyata dimuat hanya saat kartu mendekati layar. Antrean
+	// tetap membatasi paralelisme; observer hanya menentukan kapan dimulai.
+	useEffect(() => {
+		if (typeof IntersectionObserver === 'undefined') return undefined;
+		const observer = new IntersectionObserver((entries) => {
+			entries.forEach((entry) => {
+				if (!entry.isIntersecting) return;
+				const id = entry.target.getAttribute('data-thumbnail-id');
+				observer.unobserve(entry.target);
+				loadThumbnail(id);
+			});
+		}, { rootMargin: '1200px 0px' });
+		thumbnailObserverRef.current = observer;
+		return () => {
+			observer.disconnect();
+			thumbnailObserverRef.current = null;
+		};
+	}, [loadThumbnail]);
+
+	useEffect(() => {
+		// Kartu baru saja berpindah dari kondisi memuat ke daftar dokumen.
+		// Jadwalkan sesudah commit agar observer melihat DOM yang sudah terpasang.
+		const frame = requestAnimationFrame(() => {
+			const cards = Array.from(document.querySelectorAll('[data-thumbnail-id]'));
+			[...pinned, ...rest.slice(0, visibleCount)].forEach((doc) => {
+				if (!doc.id || cachedThumbnail(doc.id) !== null || thumbnails[doc.id]) return;
+				const card = cards.find((node) => node.getAttribute('data-thumbnail-id') === doc.id);
+				if (!card) return;
+				const dekat = card.getBoundingClientRect().top < window.innerHeight + 1200;
+				if (dekat || !thumbnailObserverRef.current) {
+					thumbnailObserverRef.current?.unobserve(card);
+					loadThumbnail(doc.id);
+				} else {
+					thumbnailObserverRef.current.observe(card);
+				}
+			});
+		});
+		return () => cancelAnimationFrame(frame);
+	}, [pinned, rest, visibleCount, thumbnails, loadThumbnail, loading]);
 
 	function toast(message, kind = 'success') {
 		window.__gradiol_toast?.(message, kind);
@@ -211,7 +273,7 @@ export default function DashboardPage() {
 		preferencesStore.save({ dashboardView: view });
 	}
 
-	async function createDiagram(type, templateKey = '') {
+	async function createDiagram(type, templateKey = '', projectId = '') {
 		setBusy(true);
 		try {
 			const templateState = templateKey ? DIAGRAM_TEMPLATES[templateKey] : null;
@@ -227,7 +289,7 @@ export default function DashboardPage() {
 				setShowNewWorkspace(true);
 				return;
 			}
-			const created = await documentsApi.create({ workspace_id: targetWorkspace, title, diagram_type: type });
+			const created = await documentsApi.create({ workspace_id: targetWorkspace, project_id: projectId || undefined, title, diagram_type: type });
 			if (templateState) {
 				await documentsApi.update(created.id, { content: { nodes: templateState.nodes, edges: templateState.edges }, view: {} });
 			}
@@ -360,10 +422,21 @@ export default function DashboardPage() {
 
 	function renderCard(doc) {
 		const favorite = favorites.includes(doc.id);
+		const svg = thumbnails[doc.id];
+		const failed = Boolean(thumbnailErrors[doc.id]);
 		return (
-			<article className="dashboard-card" key={doc.id} data-testid={`dashboard-card-${doc.id}`} data-thumbnail-id={doc.id}>
+			<article className="dashboard-card" key={doc.id} data-testid={`dashboard-card-${doc.id}`} data-thumbnail-id={doc.id} data-thumbnail-state={svg ? 'siap' : failed ? 'gagal' : 'menunggu'}>
 				<button type="button" className="dashboard-card-preview" onClick={() => { window.location.href = `/editor/${doc.id}`; }} aria-label={`${copy.kartu.buka}: ${doc.title}`}>
-					{thumbnails[doc.id] ? <span dangerouslySetInnerHTML={{ __html: thumbnails[doc.id] }} /> : <Skeleton width="100%" height="100%" testId={`dashboard-thumbnail-${doc.id}`} />}
+					{svg ? (
+						<span dangerouslySetInnerHTML={{ __html: svg }} />
+					) : failed ? (
+						<span className="dashboard-thumbnail-fallback" data-testid={`dashboard-thumbnail-fallback-${doc.id}`}>
+							<ImageOff size={22} strokeWidth={1.5} aria-hidden="true" />
+							<span>{copy.templat.pratinjauGagal}</span>
+						</span>
+					) : (
+						<Skeleton width="100%" height="100%" testId={`dashboard-thumbnail-${doc.id}`} />
+					)}
 				</button>
 				<div className="dashboard-card-body">
 					<div className="dashboard-card-heading">
@@ -373,7 +446,7 @@ export default function DashboardPage() {
 						</button>
 					</div>
 					<p className="dashboard-card-meta">{typeLabel(doc.diagram_type)} · {doc.workspace_name ?? 'Tanpa workspace'}{doc.project_name ? ` / ${doc.project_name}` : ''}</p>
-					<p className="dashboard-card-time">{formatRelativeTime(doc.updated_at)}</p>
+					<p className="dashboard-card-time">{copy.kartu.diubah} {formatRelativeTime(doc.updated_at)}</p>
 					<details className="dashboard-menu" data-testid={`dashboard-menu-${doc.id}`}>
 						<summary aria-label={`Aksi untuk ${doc.title}`}><MoreHorizontal size={18} strokeWidth={1.5} /></summary>
 						<div className="dashboard-menu-list">
@@ -404,7 +477,7 @@ export default function DashboardPage() {
 					</div>
 					<div className="app-header-actions">
 						<Button variant="secondary" size="sm" data-testid="dashboard-import" onClick={() => setShowImport(true)}><Upload size={14} strokeWidth={1.5} /> {copy.impor}</Button>
-						<Button variant="accent" size="sm" data-testid="dashboard-header-new" disabled={auth.isLoading} onClick={() => setShowNewDiagram(true)}><Plus size={14} strokeWidth={1.5} /> {copy.diagramBaru}</Button>
+						<Button variant="accent" size="sm" data-testid="dashboard-header-new" disabled={auth.isLoading} onClick={() => { setTemplateQuery(''); setTemplateTypeFilter(''); setShowNewDiagram(true); }}><Plus size={14} strokeWidth={1.5} /> {copy.diagramBaru}</Button>
 					</div>
 				</header>
 
@@ -434,7 +507,7 @@ export default function DashboardPage() {
 									<input ref={searchRef} type="search" className="field-sm" placeholder={copy.alat.cari} aria-label={copy.alat.cari} value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} data-testid="dashboard-search" />
 									<span className="dashboard-kbd">/</span>
 								</div>
-								<Select label={copy.alat.tipe} testId="dashboard-filter-type" value={filterType} onChange={setFilterType} options={[{ value: '', label: copy.alat.tipe }, ...DIAGRAM_TYPES.map((type) => ({ value: type.id, label: type.name }))]} />
+								<Select label={copy.alat.tipe} testId="dashboard-filter-type" value={filterType} onChange={setFilterType} options={[{ value: '', label: copy.alat.tipe }, ...DIAGRAM_TYPES.map((type) => ({ value: type.id, label: typeLabel(type.id) }))]} />
 								<Select label={copy.alat.workspace} testId="dashboard-filter-workspace" value={filterWorkspace} onChange={setFilterWorkspace} options={[{ value: '', label: copy.alat.workspace }, ...workspaces.map((ws) => ({ value: ws.id, label: ws.name }))]} />
 								<Select label={copy.alat.urut} testId="dashboard-sort" value={sortBy} onChange={setSortBy} options={SORT_OPTIONS} />
 								<button type="button" className="dashboard-sort-direction" aria-label={sortDirection === 'desc' ? 'Urut menurun' : 'Urut naik'} onClick={() => setSortDirection((value) => (value === 'desc' ? 'asc' : 'desc'))}><ArrowDownUp size={15} strokeWidth={1.5} /></button>
@@ -449,6 +522,54 @@ export default function DashboardPage() {
 									<div key={metric.key}><span>{metric.label}</span><strong>{metric.value}</strong></div>
 								))}
 							</div>
+							<section className="dashboard-template-row" data-testid="dashboard-template-row">
+								<div className="dashboard-template-row-heading">
+									<div>
+										<h2>{copy.templat.judulRingkas}</h2>
+										<p>{copy.templat.deskripsiRingkas} <span className="dashboard-local-note">{copy.templat.tersimpan}</span></p>
+									</div>
+									<button
+										type="button"
+										className="dashboard-template-row-toggle"
+										aria-expanded={templateRowOpen}
+										aria-controls="dashboard-compact-templates"
+										data-testid="dashboard-template-row-toggle"
+										onClick={() => preferencesStore.save({ dashboardTemplatesOpen: !templateRowOpen })}
+									>
+										{templateRowOpen ? copy.templat.lipat : copy.templat.buka}
+									</button>
+								</div>
+								<div
+									id="dashboard-compact-templates"
+									className="dashboard-compact-templates"
+									data-testid="dashboard-compact-templates"
+									style={templateRowOpen ? undefined : { display: 'none' }}
+								>
+									{LANDING_TEMPLATES.map((item) => {
+										const Icon = TEMPLATE_ICONS[item.icon];
+										return (
+											<TemplateCard
+												key={item.key}
+												compact
+												name={item.label}
+												description={item.deskripsi}
+												meta={item.meta}
+												thumbnail={item.thumbnail}
+												icon={Icon ? <Icon size={13} strokeWidth={1.5} /> : null}
+												actionLabel={copy.templat.buka}
+												onSelect={() => {
+													setSelectedTemplate(item.key);
+													setSelectedType(templateDiagramType(item));
+													setTemplateQuery('');
+													setTemplateTypeFilter('');
+													setShowNewDiagram(true);
+												}}
+												data-testid={`dashboard-compact-template-${item.key}`}
+											/>
+										);
+									})}
+								</div>
+							</section>
 						</>
 					) : null}
 
@@ -457,13 +578,33 @@ export default function DashboardPage() {
 							<h2>{copy.kosong.judul}</h2>
 							<p>{copy.kosong.deskripsi}</p>
 							<div className="dashboard-empty-templates" data-testid="dashboard-empty-templates">
-								{LANDING_TEMPLATES.slice(0, 6).map((item) => (
-									<TemplateCard key={item.key} name={item.label} meta={item.meta} thumbnail={item.thumbnail} onSelect={() => { setSelectedTemplate(item.key); setSelectedType(DIAGRAM_TEMPLATES[item.key]?.nodes.some((node) => node.type === 'decision') ? 'flowchart' : settings.defaultDiagramType || 'flowchart'); setShowNewDiagram(true); }} data-testid={`dashboard-empty-template-${item.key}`} />
-								))}
+								{LANDING_TEMPLATES.slice(0, 6).map((item) => {
+									const Icon = TEMPLATE_ICONS[item.icon];
+									return (
+										<TemplateCard
+											key={item.key}
+											compact
+											name={item.label}
+											description={item.deskripsi}
+											meta={item.meta}
+											thumbnail={item.thumbnail}
+											icon={Icon ? <Icon size={14} strokeWidth={1.5} /> : null}
+											actionLabel={copy.kosong.dariTemplate}
+											onSelect={() => {
+												setSelectedTemplate(item.key);
+												setSelectedType(templateDiagramType(item));
+												setTemplateQuery('');
+												setTemplateTypeFilter('');
+												setShowNewDiagram(true);
+											}}
+											data-testid={`dashboard-empty-template-${item.key}`}
+										/>
+									);
+								})}
 							</div>
 							<div className="dashboard-empty-actions">
-								<Button variant="accent" onClick={() => { setSelectedTemplate(''); setSelectedType(settings.defaultDiagramType || 'flowchart'); setShowNewDiagram(true); }} data-testid="dashboard-empty-canvas">{copy.kosong.kanvasKosong}</Button>
-								<Button variant="secondary" onClick={() => setShowImport(true)}>{copy.kosong.imporBerkas}</Button>
+								<Button variant="accent" onClick={() => { setSelectedTemplate(''); setSelectedType(settings.defaultDiagramType || 'flowchart'); setTemplateQuery(''); setTemplateTypeFilter(''); setShowNewDiagram(true); }} data-testid="dashboard-empty-canvas">{copy.kosong.kanvasKosong}</Button>
+								<Button variant="secondary" onClick={() => setShowImport(true)} data-testid="dashboard-empty-import">{copy.kosong.imporBerkas}</Button>
 							</div>
 							<ol className="dashboard-onboarding" data-testid="dashboard-onboarding">
 								{copy.kosong.langkahItem.map((label, index) => (
@@ -550,7 +691,7 @@ export default function DashboardPage() {
 
 			<Modal open={showNewDiagram} onClose={() => setShowNewDiagram(false)} title={copy.diagramBaru} size="lg">
 				<div className="dashboard-modal-body">
-					<Input label="Judul diagram" placeholder="Misalnya: Alur checkout" value={newTitle} onChange={setNewTitle} data-testid="diagram-title-input" />
+					<Input label={copy.templat.judulDiagram} placeholder="Misalnya: Alur checkout" value={newTitle} onChange={setNewTitle} data-testid="diagram-title-input" />
 					{user && !workspaces.length ? (
 						<div className="dashboard-inline-notice" role="status">
 							<span>Anda harus memiliki workspace terlebih dahulu.</span>
@@ -558,13 +699,32 @@ export default function DashboardPage() {
 						</div>
 					) : null}
 					<div className="dashboard-modal-grid">
-						<label className="field-label" htmlFor="diagram-workspace-select">Workspace</label>
-						<select id="diagram-workspace-select" className="field" value={targetWorkspace} onChange={(event) => setTargetWorkspace(event.target.value)} data-testid="diagram-workspace-select">
+						<label className="field-label" htmlFor="diagram-workspace-select">{copy.templat.ruangKerja}</label>
+						<select
+							id="diagram-workspace-select"
+							className="field"
+							value={targetWorkspace}
+							onChange={(event) => { setTargetWorkspace(event.target.value); setTargetProject(''); }}
+							data-testid="diagram-workspace-select"
+						>
 							{workspaces.length ? workspaces.map((ws) => <option key={ws.id} value={ws.id}>{ws.name}</option>) : <option value="">Tidak ada workspace</option>}
 						</select>
 					</div>
 					<div className="dashboard-modal-grid">
-						<span className="field-label">Tipe diagram</span>
+						<label className="field-label" htmlFor="diagram-project-select">{copy.templat.proyek}</label>
+						<select
+							id="diagram-project-select"
+							className="field"
+							value={targetProject}
+							onChange={(event) => setTargetProject(event.target.value)}
+							data-testid="diagram-project-select"
+						>
+							<option value="">{copy.templat.tanpaProyek}</option>
+							{projectsForWorkspace(projects, targetWorkspace).map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
+						</select>
+					</div>
+					<div className="dashboard-modal-grid">
+						<span className="field-label">{copy.templat.tipeDiagram}</span>
 						<div className="dashboard-type-grid">
 							{DIAGRAM_TYPES.map((type) => (
 								<button type="button" key={type.id} className={selectedType === type.id ? 'is-active' : ''} data-testid={`diagram-type-${type.id}`} onClick={() => { setSelectedType(type.id); setSelectedTemplate(''); }}>{typeLabel(type.id)}</button>
@@ -572,19 +732,51 @@ export default function DashboardPage() {
 						</div>
 					</div>
 					<div className="dashboard-modal-grid">
-						<span className="field-label">Template (opsional)</span>
-						<div className="dashboard-template-grid">
-							{LANDING_TEMPLATES.map((item) => (
-								<button type="button" key={item.key} className={`dashboard-template-option${selectedTemplate === item.key ? ' is-active' : ''}`} data-testid={`dashboard-new-template-${item.key}`} onClick={() => { setSelectedTemplate(selectedTemplate === item.key ? '' : item.key); setSelectedType(DIAGRAM_TEMPLATES[item.key]?.nodes.some((node) => node.type === 'decision') ? 'flowchart' : selectedType); }}>
-									<span dangerouslySetInnerHTML={{ __html: item.thumbnail }} />
-									<span>{item.label}</span>
-								</button>
-							))}
+						<span className="field-label">{copy.templat.templateOpsional}</span>
+						<div className="dashboard-template-controls">
+							<Input label={copy.templat.cari} placeholder={copy.templat.cariPlaceholder} value={templateQuery} onChange={setTemplateQuery} data-testid="dashboard-template-search" />
+							<label className="sr-only" htmlFor="dashboard-template-type-filter">{copy.templat.semuaTipe}</label>
+							<select
+								id="dashboard-template-type-filter"
+								className="field"
+								value={templateTypeFilter}
+								onChange={(event) => setTemplateTypeFilter(event.target.value)}
+								data-testid="dashboard-template-type-filter"
+							>
+								<option value="">{copy.templat.semuaTipe}</option>
+								{TEMPLATE_TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+							</select>
+						</div>
+						<div className="dashboard-template-gallery" data-testid="dashboard-template-gallery">
+							{dialogTemplates.length ? dialogTemplates.map((item) => {
+								const Icon = TEMPLATE_ICONS[item.icon];
+								return (
+									<TemplateCard
+										key={item.key}
+										compact
+										active={selectedTemplate === item.key}
+										name={item.label}
+										description={item.deskripsi}
+										meta={item.meta}
+										thumbnail={item.thumbnail}
+										icon={Icon ? <Icon size={13} strokeWidth={1.5} /> : null}
+										actionLabel={copy.kosong.dariTemplate}
+										onSelect={() => {
+											const next = selectedTemplate === item.key ? '' : item.key;
+											setSelectedTemplate(next);
+											if (next) setSelectedType(templateDiagramType(item));
+										}}
+										data-testid={`dashboard-new-template-${item.key}`}
+									/>
+								);
+							}) : (
+								<p className="dashboard-template-empty" data-testid="dashboard-template-empty">{copy.templat.tidakAda}</p>
+							)}
 						</div>
 					</div>
 					<div className="dashboard-dialog-actions">
 						<Button variant="ghost" onClick={() => setShowNewDiagram(false)}>Batal</Button>
-						<Button variant="accent" disabled={busy} data-testid="diagram-create-submit" onClick={() => createDiagram(selectedType, selectedTemplate)}>{copy.diagramBaru}</Button>
+						<Button variant="accent" disabled={busy} data-testid="diagram-create-submit" onClick={() => createDiagram(selectedType, selectedTemplate, targetProject)}>{copy.diagramBaru}</Button>
 					</div>
 				</div>
 			</Modal>

@@ -148,3 +148,15 @@ Perbaikan harus: (a) mengembalikan geometri handle dalam koordinat lokal grup; (
 - Gerbang penuh C3 mengulang `w13-line.mjs` (130/0), `p4-interactions.mjs` (15/0), `p5-edges.mjs` (12/0), `w7-edges.mjs` (23/0), dan `w14-tiles.mjs` (79/0) melalui `run-all`; `w10-axe` tetap 0 serious/critical. Tidak ada asersi lama yang dilemahkan.
 - **Uji manual:** (1) arahkan mouse ke kartu “Diagram alur” dan pastikan hanya pratinjau yang naik 2px, gaung/garis kanvas tidak ikut bergeser; (2) tekan Tab ke kartu ERD dan bandingkan posisi garis di pratinjau sebelum/sesudah fokus; (3) ganti filter ke `Data` lalu kembali ke `Semua` dan pastikan garis ERD identik; (4) kecilkan ke 375px dan pastikan tidak ada garis yang keluar dari bingkai kartu; (5) tekan Enter pada kartu dan pastikan editor terbuka tanpa garis pratinjau koneksi.
 - **Belum teruji:** transisi pada perangkat sentuh fisik dan layar berdensitas tinggi belum diukur; efek `prefers-reduced-motion` hanya dibuktikan lewat aturan CSS, bukan pengujian dengan preferensi OS sungguhan.
+
+---
+
+## C4 — Regresi garis setelah perubahan dashboard (selesai)
+
+- C4 tidak menyentuh renderer kanvas, geometri tangkai, waypoint, edge, maupun status sementara. Perubahan terbatas pada permukaan dashboard, pemilihan template, dan kapan thumbnail diminta; tidak ada akar garis baru.
+- Pratinjau dokumen nyata tetap memakai `renderDiagramThumbnail` yang sama dengan C2: garis berhenti di tepi node, marker crow's foot dan panah diambil dari registry yang sama dengan editor, serta knock-out melindungi label. Fallback ikon hanya muncul bila SVG benar-benar gagal dibuat, bukan dengan menggambar garis pengganti.
+- E2E C4 membuktikan template ERD yang diterapkan dari dialog menghasilkan 4 node dan 3 sambungan yang benar-benar tampil di editor (sesuai meta kartu), dan sambungan keempat tidak muncul sebagai sisa pratinjau koneksi. Tidak ada garis aksen panjang dari fokus kartu: `is-active` hanya menambah `box-shadow` inset 1px pada batas kartu.
+- Gerbang penuh C4 mengulang `w13-line.mjs` (130/0), `p4-interactions.mjs` (15/0), `p5-edges.mjs` (12/0), `w7-edges.mjs` (23/0), dan `w14-tiles.mjs` (79/0) melalui `run-all`; `w10-axe` tetap 0 serious/critical dan 0 error konsol. Tidak ada asersi lama yang dilemahkan.
+- **Uji manual:** (1) buka dialog "Diagram baru" dari baris ringkas dan pastikan fokus/Tab pada kartu tidak menarik garis di kanvas; (2) terapkan ERD dan periksa tiga relasi crow's foot berhenti di tepi entitas; (3) buka dokumen hasil impor dan pastikan tidak ada garis pratinjau koneksi yang tertinggal; (4) zoom 66/100/150% pada editor hasil template dan pastikan tangkai tetap dekat node; (5) reload editor dan pastikan tidak ada sambungan sementara tersisa.
+- **Belum teruji:** ketajaman pada layar berdensitas tinggi dan perilaku waypoints kompleks pada thumbnail dokumen pengguna belum dipetakan satu per satu; pembuktian C4 mengandalkan Edge headless pada tema yang dipakai akun uji.
+

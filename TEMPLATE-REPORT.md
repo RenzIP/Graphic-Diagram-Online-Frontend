@@ -156,3 +156,32 @@ Lint 0 error (1 warning lama), build 12 route, server `3000`/`3001` dijalankan u
 ### Belum teruji
 
 Sentuhan fisik, pembaca layar, dan preferensi `prefers-reduced-motion` sungguhan belum diuji pada perangkat; bukti hanya berupa aturan CSS dan Edge headless. Klik kesembilan template satu per satu serta tangkapan wajib C5 belum dibuat. Tidak ada klaim estetika. Akun nyata tidak dipakai; alur tamu dan backend development `8081` yang dipakai.
+
+---
+
+## C4 — Titik masuk template pada dashboard (selesai)
+
+### Akar dan keputusan
+
+Empty state memakai enam tombol kartu sederhana, dialog memakai delapan tombol mentah, keduanya tidak memakai `TemplateCard` dari landing; tidak ada pencarian, filter tipe, atau proyek tujuan. Thumbnail dokumen dimuat tanpa batas ruang pandang dan tanpa fallback bila pratinjau gagal. C4 menyatukan ketiga permukaan ke satu komponen dengan prop `compact`/`active`, mempertahankan delapan ID template dan seluruh `href` `/dashboard?template=<id>`, serta mempertahankan enam kartu empty state agar asersi lama tetap berlaku. Lipat baris ringkas disimpan lokal tanpa menambah kunci pengaturan (jumlah kunci tetap 29). Filter tipe memakai `tipe` dari data landing sehingga hanya empat opsi nyata yang muncul: diagram alur, diagram entitas, diagram urutan, dan peta pikiran.
+
+### File diubah pada C4
+
+`lib/web/templateIcons.js`, `lib/web/dashboardTemplates.js`, `test/test-c4-dashboard.mjs`, `e2e/c4-dashboard.mjs` (empat file baru), `app/(app)/dashboard/page.js`, `app/dashboard.css`, `app/globals.css`, `app/page.js`, `components/ui/WebPrimitives.js`, `lib/web/copy.js`, `lib/web/dashboard.js`, `lib/web/landingData.js`, `PROGRESS.md`, `LINE-REPORT.md`, `TEMPLATE-REPORT.md`. Tidak ada ID, tautan, DSL, dependency, atau test lama yang diubah/dilemahkan.
+
+### Gerbang C4
+
+Lint 0 error (1 warning lama), build 12 route, server `3000`/`3001` dijalankan ulang dari build terbaru bersama backend development `8081`, unit 134 pass / 0 fail, `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` exit 0. `c4-dashboard` 43/0, `w10-axe` 0 serious/critical, 0 error konsol, tanpa overflow horizontal 375/768/1024/1440; `w13` 130/0, `w14` 79/0, `w2` 29/0, `w3` 32/0. Saat gerbang ditemukan kartu yang mandek pada skeleton karena efek thumbnail berjalan sebelum `loading` menjadi `false`; perbaikan menambahkan `loading` ke daftar ketergantungan, bukan mengurangi asersi. Data uji (satu dokumen dan satu proyek) dibuat dan dihapus lewat API development; fixture seeded tidak diubah.
+
+### Uji manual C4
+
+1. Buka `/dashboard` tanpa login: enam kartu memakai pratinjau dan deskripsi yang sama dengan landing, dengan tombol kanvas kosong dan impor di bawahnya.
+2. Masuk sebagai akun uji, lipat baris ringkas, muat ulang, lalu buka kembali dan muat ulang untuk memastikan pilihan tersimpan.
+3. Buka "Diagram baru": cari "peta" untuk mendapat Peta pikiran, ganti filter ke ERD, lalu ketik "tidak-ada" untuk melihat pesan kosong yang jujur.
+4. Pilih ruang kerja dan proyek yang baru dibuat, terapkan ERD, kirim, lalu periksa judul, proyek, dan tipe pada kartu dokumen serta isi editor.
+5. Periksa kartu dokumen saat dimuat: skeleton berubah menjadi SVG nyata; bila pratinjau sengaja gagal, ikon fallback dan teks "Pratinjau tidak dapat dimuat" tampil tanpa error konsol.
+
+### Belum teruji
+
+Sentuhan fisik, pembaca layar, browser selain Edge headless, dan kegagalan backend sungguhan belum diuji; fallback hanya disimulasikan lewat interresepsi jaringan. Preferensi lipat hanya diuji pada satu browser/localStorage. Klik kesembilan template satu per satu dan tangkapan wajib C5 masih tertunda. Tidak ada klaim estetika. Akun nyata tidak dipakai; alur tamu dan backend development `8081` yang dipakai.
+

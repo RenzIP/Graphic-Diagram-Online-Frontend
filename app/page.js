@@ -6,15 +6,12 @@ import {
 	Check,
 	ChevronDown,
 	Code2,
-	Database,
 	Download,
 	GitBranch,
 	History,
 	LayoutTemplate,
 	Menu,
 	MousePointer2,
-	Network,
-	PanelsTopLeft,
 	Plus,
 	Search,
 	Shapes,
@@ -25,6 +22,7 @@ import Button from '../components/ui/Button.js';
 import BrandLogo from '../components/ui/BrandLogo.js';
 import { FeatureCard, SectionHeader, TemplateCard } from '../components/ui/WebPrimitives.js';
 import { WEB_COPY } from '../lib/web/copy.js';
+import { TEMPLATE_ICONS } from '../lib/web/templateIcons.js';
 import {
 	HERO_SELECTION,
 	LANDING_DSL,
@@ -43,14 +41,6 @@ const navItems = [
 	{ id: 'template', label: copy.nav.template },
 	{ id: 'faq', label: copy.nav.faq }
 ];
-
-const templateIcons = {
-	alur: GitBranch,
-	data: Database,
-	jaringan: Network,
-	organisasi: Users,
-	desain: PanelsTopLeft
-};
 
 function MockupPanel() {
 	return (
@@ -272,7 +262,7 @@ export default function LandingPage() {
 						</div>
 						<div className="landing-template-grid" data-testid="landing-templates">
 							{visibleTemplates.map((item) => {
-								const Icon = templateIcons[item.icon];
+								const Icon = TEMPLATE_ICONS[item.icon] ?? LayoutTemplate;
 								return (
 									<TemplateCard
 										key={item.key}
