@@ -176,6 +176,117 @@ async function captureSurface(name, path, ready, token = null, afterReady = null
 	}
 }
 
+// C5: bagian template landing, dialog "Diagram baru", dan editor dengan node
+// terpilih pada tiga zoom. Semua tangkapan tetap masuk e2e/screens/ yang
+// git-ignored; bukti struktural ada pada e2e/c5-templates.mjs.
+const c5Widths = [1440, 375];
+const c5Zooms = [66, 100, 150];
+
+async function captureLandingSection() {
+	for (const theme of themes) {
+		const context = await makeContext(theme, null);
+		try {
+			const page = await context.newPage();
+			watch(page, `landing-templat.${theme.label}`);
+			await page.goto(`${origin}/`, { waitUntil: 'networkidle', timeout: 60000 });
+			const section = page.locator('#template');
+			await section.waitFor({ state: 'visible', timeout: 30000 });
+			for (const width of c5Widths) {
+				await page.setViewportSize({ width, height: 900 });
+				await waitTheme(page, theme);
+				await section.scrollIntoViewIfNeeded();
+				await page.waitForTimeout(180);
+				const file = `landing-templat-${width}-${theme.label}.png`;
+				await section.screenshot({ path: fileURLToPath(new URL(file, screenDir)) });
+				manifest.berkas.push({
+					berkas: `e2e/screens/${file}`,
+					halaman: 'landing-templat',
+					keadaan: 'galeri',
+					lebar: width,
+					tema: theme.label,
+					penuh: false
+				});
+				console.log(`Tangkapan: ${file}`);
+			}
+		} finally {
+			await context.close();
+		}
+	}
+}
+
+async function captureNewDiagramDialog() {
+	for (const theme of themes) {
+		const context = await makeContext(theme, null);
+		try {
+			const page = await context.newPage();
+			watch(page, `dialog-diagram-baru.${theme.label}`);
+			await page.goto(`${origin}/dashboard`, { waitUntil: 'networkidle', timeout: 60000 });
+			await page.getByTestId('dashboard-empty').waitFor({ state: 'visible', timeout: 30000 });
+			for (const width of c5Widths) {
+				await page.setViewportSize({ width, height: 900 });
+				await waitTheme(page, theme);
+				await page.getByTestId('dashboard-empty-template-flowchart').click();
+				const dialog = page.locator('[role="dialog"][aria-modal="true"]');
+				await dialog.waitFor({ state: 'visible', timeout: 15000 });
+				await page.waitForTimeout(180);
+				const file = `dialog-diagram-baru-${width}-${theme.label}.png`;
+				await dialog.screenshot({ path: fileURLToPath(new URL(file, screenDir)) });
+				manifest.berkas.push({
+					berkas: `e2e/screens/${file}`,
+					halaman: 'dialog-diagram-baru',
+					keadaan: 'galeri',
+					lebar: width,
+					tema: theme.label,
+					penuh: false
+				});
+				console.log(`Tangkapan: ${file}`);
+				await dialog.getByRole('button', { name: 'Tutup', exact: true }).click();
+				await dialog.waitFor({ state: 'hidden', timeout: 15000 });
+			}
+		} finally {
+			await context.close();
+		}
+	}
+}
+
+async function captureEditorSelectedZoom() {
+	for (const theme of themes) {
+		const context = await makeContext(theme, null);
+		try {
+			const page = await context.newPage();
+			watch(page, `editor-terpilih.${theme.label}`);
+			await page.goto(`${origin}/editor/demo`, { waitUntil: 'networkidle', timeout: 60000 });
+			await page.getByTestId('editor-canvas').waitFor({ state: 'visible', timeout: 30000 });
+			const outline = page.locator('[data-gradiol-node-id] path.editor-node-outline, [data-gradiol-node-id] rect.editor-node-outline').first();
+			await outline.click({ timeout: 15000 });
+			for (const width of c5Widths) {
+				await page.setViewportSize({ width, height: 900 });
+				await waitTheme(page, theme);
+				for (const zoom of c5Zooms) {
+					const field = page.getByTestId('editor-toolbar-zoom-input');
+					await field.click();
+					await field.fill(String(zoom));
+					await field.press('Enter');
+					await page.waitForTimeout(220);
+					const file = `editor-terpilih-${zoom}-${width}-${theme.label}.png`;
+					await page.screenshot({ path: fileURLToPath(new URL(file, screenDir)), fullPage: false });
+					manifest.berkas.push({
+						berkas: `e2e/screens/${file}`,
+						halaman: 'editor-terpilih',
+						keadaan: `zoom-${zoom}`,
+						lebar: width,
+						tema: theme.label,
+						penuh: false
+					});
+					console.log(`Tangkapan: ${file}`);
+				}
+			}
+		} finally {
+			await context.close();
+		}
+	}
+}
+
 async function captureSettingsScroll() {
 	for (const theme of themes) {
 		const context = await makeContext(theme, null);
@@ -284,6 +395,9 @@ try {
 
 	await captureSurface('pengaturan', '/settings', 'settings-section-tampilan', null, null, 'pengaturan');
 	await captureSettingsScroll();
+	await captureLandingSection();
+	await captureNewDiagramDialog();
+	await captureEditorSelectedZoom();
 } catch (error) {
 	problems.push(`fatal: ${error?.message || error}`);
 } finally {
@@ -312,7 +426,10 @@ try {
 	if (browser) await browser.close();
 	writeFileSync(new URL('./manifest.json', screenDir), `${JSON.stringify({ ...manifest, masalah: problems }, null, 2)}\n`);
 	console.log(`W6 tangkapan layar: ${manifest.berkas.length} berkas, ${problems.length} masalah`);
-	const expectedFiles = 30 + widths.length * themes.length * scrollStates.length;
+	// 30 tangkapan permukaan lama + 18 gulir + 4 bagian template + 4 dialog
+	// + 12 editor (2 tema x 2 lebar x 3 zoom).
+	const expectedFiles = 30 + widths.length * themes.length * scrollStates.length
+		+ themes.length * c5Widths.length * 2 + themes.length * c5Widths.length * c5Zooms.length;
 	if (problems.length > 0 || manifest.berkas.length !== expectedFiles) {
 		for (const problem of problems.slice(0, 5)) console.error(problem);
 		process.exitCode = 1;

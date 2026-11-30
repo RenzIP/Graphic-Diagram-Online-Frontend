@@ -185,3 +185,63 @@ Lint 0 error (1 warning lama), build 12 route, server `3000`/`3001` dijalankan u
 
 Sentuhan fisik, pembaca layar, browser selain Edge headless, dan kegagalan backend sungguhan belum diuji; fallback hanya disimulasikan lewat interresepsi jaringan. Preferensi lipat hanya diuji pada satu browser/localStorage. Klik kesembilan template satu per satu dan tangkapan wajib C5 masih tertunda. Tidak ada klaim estetika. Akun nyata tidak dipakai; alur tamu dan backend development `8081` yang dipakai.
 
+
+---
+
+## C5 — Test dan bukti untuk sembilan template (selesai)
+
+### Akar dan keputusan
+
+C5 tidak mengubah perilaku produk: tidak ada ID, tautan, DSL, CSS, data template, atau dependency yang disentuh. Kekurangannya adalah bukti yang terpencar—C2 menguji pratinjau, C3 menguji galeri, C4 menguji dashboard—tanpa satu uji yang mengikat batas konten, label, knock-out, chip, keyboard, dan hasil klik kesembilan template. `npm run shots` juga belum menyimpan bagian template landing, dialog \"Diagram baru\", dan editor dengan node terpilih pada zoom yang diminta. Satu kegagalan uji saat penulisan terjadi karena fokus awal berada di kartu terakhir, yang memang diikuti FAQ di urutan Tab; runner diubah untuk mulai dari kartu pertama. Ini perbaikan pada penguji, bukan pelonggaran asersi.
+
+### File pada C5
+
+Baru: `test/test-c5-templates.mjs`, `e2e/c5-templates.mjs`. Diubah: `e2e/shots.mjs`, `PROGRESS.md`, `LINE-REPORT.md`, `TEMPLATE-REPORT.md`. Hasil uji ditulis ke `e2e/c5-templates-results.json` (git-ignored); tangkapan masuk `e2e/screens/` (git-ignored).
+
+### Gerbang C5
+
+Lint 0 error (1 warning lama `postcss.config.mjs`), build 12 route, server `3000`/`3001` di-restart dari build terbaru, backend development `8081` sehat di `/api/health`, unit 138 pass / 0 fail (4 unit C5), `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` exit 0. C5 E2E 63 pass / 0 fail; `c3-landing` 30/0, `c4-dashboard` 43/0, `w10-axe` 32 pass / 0 violation dengan serious/critical=0 serta 0 error konsol/page; `w13` 130/0, `w14` 79/0, `backend-real` 12/0. Tidak ada overflow horizontal pada 375/768/1024/1440. `npm run shots` menghasilkan 68 berkas dengan 0 masalah: 30 permukaan lama, 18 gulir, 6 `dashboard-kosong`, 4 bagian template, 4 dialog, 12 editor terpilih.
+
+### Ukuran per template
+
+| Template | Pratinjau di landing | Klik → editor (node/sambungan) | Label tampil | Font label |
+| --- | --- | --- | ---: | --- |
+| Diagram alur (`flowchart`) | ada | 10/10 | 0 (sengaja disembunyikan) | — |
+| ERD (`erd`) | ada | 4/3 | 4 | 8px |
+| Diagram urutan (`sequence`) | ada | 16/6 | 0 (label aktivasi padat disembunyikan) | — |
+| Peta pikiran (`mindmap`) | ada | 13/12 | 1 | 8px |
+| Diagram organisasi (`orgchart`) | ada | 10/9 | 10 | 8px |
+| Diagram jaringan (`network`) | ada | 7/7 | 7 | 8px |
+| BPMN (`bpmn`) | ada | 6/5 | 4 | 8px |
+| Wireframe (`wireframe`) | ada | 9/7 | 5 | 8px |
+| Use case (`usecase`) | tidak ditampilkan, tautan lama tetap ada | 7/5 | tidak diukur di landing | — |
+
+Ke-31 label yang tampil memiliki latar knock-out dan tidak ada pasangan label yang saling menimpa. Semua kotak node delapan pratinjau berada dalam 10%–90% bingkai pada kedua sumbu; ekstrem terukur x=0,120–0,880 dan y=0,195–0,805. Unit memastikan padding 12% pada x dan y untuk sembilan template, skala `0 < s ≤ 4`, serta tidak ada `undefined`, `NaN`, gradien, glow, atau `filter=` pada SVG kedua palet.
+
+### Kontras yang diukur
+
+| Pasangan | Batas | Gelap | Terang |
+| --- | ---: | ---: | ---: |
+| node / latar | 3:1 | 3,18 | 3,26 |
+| aksen / latar | 3:1 | 8,84 | 3,33 |
+| sambungan / latar | 3:1 | 5,85 | 4,44 |
+| stroke / node | 3:1 | 4,02 | 11,80 |
+| teks / node | 4,5:1 | 5,22 | 16,25 |
+| tulisan aksen / aksen | 4,5:1 | 8,42 | 11,76 |
+
+### Chip dan keyboard
+
+Enam chip menghasilkan tepat: Semua = 8 kartu; Alur = `flowchart, sequence, bpmn`; Data = `erd`; Jaringan = `network`; Organisasi = `orgchart`; Desain = `wireframe, mindmap`. Tab dari kartu pertama berpindah ke `orgchart`; Enter pada kartu membuka `/dashboard?template=<id>` dengan template yang sama terpilih di dialog. Klik delapan kartu dan tautan langsung `usecase` menghasilkan dokumen lokal dengan jumlah node/sambungan sesuai tabel di atas.
+
+### Uji manual C5
+
+1. Buka `/#template`, tekan Tab dari kartu pertama, amati fokus berpindah ke kartu kedua, lalu tekan Enter dan cocokkan template yang terpilih di dialog.
+2. Klik enam chip filter dan bandingkan ID kartu dengan daftar pada bagian Chip dan keyboard di atas.
+3. Perbesar pratinjau ERD, jaringan, dan diagram organisasi; pastikan node tidak terpotong dan teks tidak tertembus garis.
+4. Jalankan `npm run shots` dan periksa keberadaan `e2e/screens/landing-templat-*`, `dialog-diagram-baru-*`, `editor-terpilih-66/100/150-*`, serta `dashboard-kosong-*`; baca `manifest.json` untuk jumlah dan masalah.
+5. Jalankan `node e2e/c5-templates.mjs`, lalu buka `e2e/c5-templates-results.json` untuk melihat rincian 63 pemeriksaan.
+
+### Belum teruji
+
+Tangkapan hanya diverifikasi keberadaan, jumlah per grup, dan manifestnya; tidak ada penilaian estetika. Pembaca layar, sentuhan fisik, browser selain Edge headless, densitas piksel tinggi, dan waypoints kompleks pada dokumen pengguna belum diuji. Akun nyata tidak dipakai; alur tamu dan backend development `8081` yang dipakai. Tidak ada push, PR, review, atau merge.
+

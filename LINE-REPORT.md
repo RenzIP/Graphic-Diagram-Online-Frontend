@@ -160,3 +160,16 @@ Perbaikan harus: (a) mengembalikan geometri handle dalam koordinat lokal grup; (
 - **Uji manual:** (1) buka dialog "Diagram baru" dari baris ringkas dan pastikan fokus/Tab pada kartu tidak menarik garis di kanvas; (2) terapkan ERD dan periksa tiga relasi crow's foot berhenti di tepi entitas; (3) buka dokumen hasil impor dan pastikan tidak ada garis pratinjau koneksi yang tertinggal; (4) zoom 66/100/150% pada editor hasil template dan pastikan tangkai tetap dekat node; (5) reload editor dan pastikan tidak ada sambungan sementara tersisa.
 - **Belum teruji:** ketajaman pada layar berdensitas tinggi dan perilaku waypoints kompleks pada thumbnail dokumen pengguna belum dipetakan satu per satu; pembuktian C4 mengandalkan Edge headless pada tema yang dipakai akun uji.
 
+
+---
+
+## C5 — Regresi garis setelah test template (selesai)
+
+- C5 tidak menyentuh renderer kanvas, geometri tangkai, waypoint, edge, marker, maupun status sementara. Tidak ada akar garis baru; perubahan hanya menambah uji dan tangkapan.
+- `test/test-c5-templates.mjs` mengulang pemeriksaan C2 untuk kesembilan template pada dua palet: skala positif dan dibatasi 4, padding 12% pada kedua sumbu, tiap node berada di dalam batas padding, jumlah node/sambungan sesuai registry, dan tidak ada `undefined`, `NaN`, gradien, glow, atau `filter=` pada SVG. Kontras memakai batas terukur 3:1 untuk node/aksen/sambungan terhadap latar dan 4,5:1 untuk teks serta tulisan aksen.
+- `e2e/c5-templates.mjs` mengukur knock-out pada 31 label yang benar-benar tampil (orgchart 10, network 7, wireframe 5, erd 4, bpmn 4, mindmap 1); flowchart dan sequence sengaja tidak menampilkan label kecil, sehingga knock-out tidak relevan. Tidak ada pasangan label yang bertirisan dan semua node berada dalam 10%–90% bingkai pratinjau.
+- Gerbang penuh C5 mengulang `w13-line.mjs` (130/0), `p4-interactions.mjs` (15/0), `p5-edges.mjs` (12/0), `w7-edges.mjs` (23/0), `w8-waypoints.mjs` (39/0), dan `w14-tiles.mjs` (79/0) melalui `run-all`; `w10-axe` tetap 0 serious/critical dan 0 error konsol. Tidak ada asersi lama yang dilemahkan.
+- Tangkapan editor dengan node terpilih dibuat pada zoom 66/100/150% untuk tema gelap dan terang pada lebar 1440 dan 375px (12 berkas), sehingga posisi garis aksen 1px dapat dibandingkan tanpa mengubah dokumen.
+- **Uji manual:** (1) buka editor hasil template, pilih node, lalu bandingkan tangkapan `editor-terpilih-*.png` pada 66/100/150%; (2) pastikan garis pratinjau kartu berhenti di tepi node dan tidak menembus label; (3) muat ulang editor dan pastikan tidak ada sambungan sementara; (4) bandingkan pratinjau gelap dan terang pada `landing-templat-*.png`; (5) jalankan `w13-line.mjs` dan `w8-waypoints.mjs` setelah gerbang C5.
+- **Belum teruji:** ketajaman pada layar berdensitas tinggi, waypoints buatan pengguna dengan banyak tikungan, dan perangkat sentuh fisik belum dipetakan satu per satu. Bukti C5 mengandalkan Edge headless dan tema yang diatur eksplisit oleh runner.
+
