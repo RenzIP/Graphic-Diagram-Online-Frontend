@@ -1951,6 +1951,61 @@
 	color: var(--text);
 }
 
+.app-tab:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 4px;
+	border-radius: 4px;
+}
+
+.app-admin-filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	align-items: center;
+	margin-bottom: 1rem;
+}
+
+.app-admin-pagination {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	align-items: center;
+	justify-content: flex-end;
+	margin-top: 1rem;
+}
+
+.app-admin-action-error {
+	max-width: 1200px;
+	margin: 0 auto 1rem;
+	padding: 0.75rem 1rem;
+	border: 1px solid var(--danger);
+	border-radius: 8px;
+	background: var(--surface-elevated);
+	color: var(--danger);
+}
+
+.app-admin-cell-wrap {
+	min-width: 0;
+	overflow-wrap: anywhere;
+	word-break: break-word;
+}
+
+.app-admin-split {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	gap: 0.125rem;
+	line-height: 1.35;
+	white-space: normal;
+}
+
+.app-admin-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	justify-content: flex-end;
+}
+
 .app-tab-icon {
 	display: none;
 }
@@ -1999,7 +2054,7 @@
 		transition: transform var(--duration-quiet) var(--ease-quiet);
 	}
 
-	.app-sidebar-toggle:checked ~ .app-sidebar {
+	.app-v2:has(.app-sidebar-toggle:checked) .app-sidebar {
 		transform: translateX(0);
 	}
 
@@ -2037,7 +2092,7 @@
 		pointer-events: none;
 	}
 
-	.app-sidebar-toggle:checked ~ .app-sidebar .app-sidebar-close {
+	.app-v2:has(.app-sidebar-toggle:checked) .app-sidebar .app-sidebar-close {
 		display: flex;
 	}
 
@@ -2045,6 +2100,37 @@
 		flex-direction: column;
 		align-items: flex-start;
 		padding: 1rem 1rem 1rem 3rem;
+	}
+
+	.app-admin-filters,
+	.app-admin-pagination {
+		justify-content: flex-start;
+	}
+
+	.data-table {
+		max-width: 100%;
+		min-width: 0;
+	}
+
+	.data-table table {
+		width: 100%;
+		table-layout: fixed;
+	}
+
+	.data-table th,
+	.data-table td {
+		padding-inline: 0.625rem;
+		overflow-wrap: anywhere;
+		word-break: break-word;
+	}
+
+	.app-admin-cell-wrap,
+	.app-admin-split {
+		max-width: 100%;
+	}
+
+	.app-admin-actions {
+		justify-content: flex-start;
 	}
 
 	.app-v2 .app-header-actions {

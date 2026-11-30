@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+const read = (relative) => readFileSync(new URL(`../${relative}`, import.meta.url), 'utf8');
+const page = read('app/(app)/admin/page.js');
+const api = read('lib/api/admin.js');
+const sidebar = read('components/layout/AppSidebar.js');
+const css = read('app/globals.css');
+
+test('admin memakai parameter server untuk ketiga daftar', () => {
+	assert.match(api, /listUsers: \(params\) => api\.get\("\/admin\/users", \{ params \}\)/);
+	assert.match(api, /listWorkspaces: \(params\) => api\.get\("\/admin\/workspaces", \{ params \}\)/);
+	assert.match(api, /listDocuments: \(params\) => api\.get\("\/admin\/documents", \{ params \}\)/);
+	for (const key of ['limit', 'offset', 'q', 'role', 'type', 'sort', 'order']) {
+		assert.ok(page.includes(key), `parameter ${key} harus dikirim dari halaman admin`);
+	}
+	assert.match(page, /setTimeout\(\(\) => setSearchQuery\(searchInput\.trim\(\)\), 300\)/);
+});
+
+test('admin memakai state galat, skeleton, dan empty state yang terlihat', () => {
+	assert.match(page, /data-testid="admin-load-error"/);
+	assert.match(page, /data-testid="admin-retry"/);
+	assert.match(page, />Coba lagi</);
+	assert.match(page, /data-testid="admin-list-skeleton"/);
+	assert.match(page, /data-testid="admin-empty-state"/);
+	assert.equal(page.includes('console.error'), false, 'galat tidak boleh hanya masuk konsol');
+});
+
+test('admin memakai tab ARIA dan navigasi keyboard', () => {
+	assert.match(page, /role="tablist"/);
+	assert.match(page, /role="tab"/);
+	assert.match(page, /aria-selected=\{activeTab === tab\.id\}/);
+	assert.match(page, /aria-controls=\{`admin-panel-\$\{tab\.id\}`\}/);
+	assert.match(page, /role="tabpanel"/);
+	for (const key of ['ArrowRight', 'ArrowLeft', 'Home', 'End']) {
+		assert.ok(page.includes(key), `tab harus merespons ${key}`);
+	}
+	assert.match(css, /\.app-tab:focus-visible/);
+});
+
+test('admin memakai dialog bersama dan pesan server bahasa Indonesia', () => {
+	assert.match(page, /from '.*components\/ui\/Modal\.js'/);
+	assert.match(page, /<Modal open=\{!!confirmRole\}/);
+	assert.match(page, /<Modal open=\{!!confirmDelete\}/);
+	assert.equal(page.includes('confirm('), false, 'confirm() bawaan tidak boleh dipakai');
+	assert.match(page, /Tidak dapat mengubah peran akun sendiri/);
+	assert.match(page, /Tidak dapat menghapus akun sendiri/);
+	assert.match(page, /Peran pengguna gagal diubah/);
+});
+
+test('admin memakai router, nama cadangan, dan test id stabil', () => {
+	assert.match(page, /href=\{`\/editor\/\$\{item\.id\}`\}/);
+	assert.equal(page.includes('window.location.href'), false);
+	assert.match(page, /item\?\.username \|\| item\?\.email \|\| 'Tanpa nama'/);
+	assert.match(page, /data-testid="admin-search"/);
+	assert.match(page, /data-testid=\{`admin-tab-\$\{tab\.id\}`\}/);
+	assert.match(page, /data-testid="admin-role-confirm"/);
+	assert.match(page, /data-testid="admin-delete-confirm"/);
+});
+
+test('toggle sidebar berada di landmark dan baris diagram dibungkus rapat', () => {
+	assert.match(sidebar, /<nav className="app-sidebar-controls" aria-label="Navigasi samping">/);
+	assert.match(css, /\.app-v2:has\(\.app-sidebar-toggle:checked\) \.app-sidebar/);
+	assert.match(css, /\.app-admin-split \{/);
+	assert.match(css, /overflow-wrap: anywhere/);
+	assert.equal(css.includes('admin-sections'), false);
+});

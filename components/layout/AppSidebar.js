@@ -73,13 +73,17 @@ export default function AppSidebar() {
 
 	return (
 		<>
-			<input id="app-sidebar-toggle" type="checkbox" className="app-sidebar-toggle" aria-label="Buka navigasi" />
-			<label className="app-sidebar-handle" htmlFor="app-sidebar-toggle">
-				<svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-					<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M4 7h16M4 12h16M4 17h16" />
-				</svg>
-			</label>
-			<label className="app-sidebar-scrim" htmlFor="app-sidebar-toggle" aria-hidden="true" />
+			{/* Kontrol toggle berada di dalam landmark navigasi sehingga axe
+			    "region" tidak menganggapnya sebagai konten di luar landmark. */}
+			<nav className="app-sidebar-controls" aria-label="Navigasi samping">
+				<input id="app-sidebar-toggle" type="checkbox" className="app-sidebar-toggle" aria-label="Buka navigasi" />
+				<label className="app-sidebar-handle" htmlFor="app-sidebar-toggle">
+					<svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+						<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M4 7h16M4 12h16M4 17h16" />
+					</svg>
+				</label>
+				<label className="app-sidebar-scrim" htmlFor="app-sidebar-toggle" aria-hidden="true" />
+			</nav>
 
 			<aside className="app-sidebar flex h-full flex-col">
 				<div className="app-sidebar-brand">
