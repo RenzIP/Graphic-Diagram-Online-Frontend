@@ -6,12 +6,15 @@ import {
 	Check,
 	ChevronDown,
 	Code2,
+	Database,
 	Download,
 	GitBranch,
 	History,
 	LayoutTemplate,
 	Menu,
 	MousePointer2,
+	Network,
+	PanelsTopLeft,
 	Plus,
 	Search,
 	Shapes,
@@ -26,6 +29,7 @@ import {
 	HERO_SELECTION,
 	LANDING_DSL,
 	LANDING_THUMBNAIL,
+	LANDING_TEMPLATE_FILTERS,
 	LANDING_TEMPLATES,
 	SHAPE_COUNT
 } from '../lib/web/landingData.js';
@@ -39,6 +43,14 @@ const navItems = [
 	{ id: 'template', label: copy.nav.template },
 	{ id: 'faq', label: copy.nav.faq }
 ];
+
+const templateIcons = {
+	alur: GitBranch,
+	data: Database,
+	jaringan: Network,
+	organisasi: Users,
+	desain: PanelsTopLeft
+};
 
 function MockupPanel() {
 	return (
@@ -150,6 +162,10 @@ function FaqList() {
 export default function LandingPage() {
 	const [menuOpen, setMenuOpen] = useState(false);
 	const [scrolled, setScrolled] = useState(false);
+	const [templateFilter, setTemplateFilter] = useState('semua');
+	const visibleTemplates = templateFilter === 'semua'
+		? LANDING_TEMPLATES
+		: LANDING_TEMPLATES.filter((item) => item.category === templateFilter);
 
 	useEffect(() => {
 		const onScroll = () => setScrolled(window.scrollY > 8);
@@ -240,18 +256,39 @@ export default function LandingPage() {
 				<section className="landing-section" id="template" aria-labelledby="template-judul">
 					<div className="landing-container">
 						<SectionHeader kicker={copy.template.kicker} title={copy.template.judul} description={copy.template.deskripsi} titleId="template-judul" />
-						<div className="landing-template-grid" data-testid="landing-templates">
-							{LANDING_TEMPLATES.map((item) => (
-								<TemplateCard
-									key={item.key}
-									name={item.label}
-									meta={item.meta}
-									thumbnail={item.thumbnail}
-									href={item.href}
-									data-testid={`template-${item.key}`}
-									namePrefix={`${copy.template.buka}: `}
-								/>
+						<div className="landing-template-filters" role="group" aria-label={copy.template.filterLabel} data-testid="landing-template-filters">
+							{LANDING_TEMPLATE_FILTERS.map((filter) => (
+								<button
+									key={filter.id}
+									type="button"
+									className={`landing-template-chip${templateFilter === filter.id ? ' is-active' : ''}`}
+									aria-pressed={templateFilter === filter.id}
+									data-testid={`template-filter-${filter.id}`}
+									onClick={() => setTemplateFilter(filter.id)}
+								>
+									{filter.label}
+								</button>
 							))}
+						</div>
+						<div className="landing-template-grid" data-testid="landing-templates">
+							{visibleTemplates.map((item) => {
+								const Icon = templateIcons[item.icon];
+								return (
+									<TemplateCard
+										key={item.key}
+										name={item.label}
+										description={item.deskripsi}
+										meta={item.meta}
+										thumbnail={item.thumbnail}
+										href={item.href}
+										icon={<Icon size={14} strokeWidth={1.5} />}
+										featured={item.featured}
+										actionLabel={copy.template.gunakan}
+										data-testid={`template-${item.key}`}
+										namePrefix={`${copy.template.buka}: `}
+									/>
+								);
+							})}
 						</div>
 					</div>
 				</section>

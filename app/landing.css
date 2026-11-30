@@ -451,11 +451,42 @@
 	grid-row: span 2;
 }
 
+.landing-template-filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-top: 1.5rem;
+}
+
+.landing-template-chip {
+	min-height: 2rem;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-sm);
+	padding: 0 0.75rem;
+	background: transparent;
+	color: var(--text-muted);
+	font-size: 0.75rem;
+	cursor: pointer;
+	transition: border-color 160ms ease, color 160ms ease, background-color 160ms ease;
+}
+
+.landing-template-chip:hover,
+.landing-template-chip:focus-visible {
+	border-color: var(--accent);
+	color: var(--text);
+}
+
+.landing-template-chip.is-active {
+	border-color: var(--accent);
+	background: var(--surface-hover);
+	color: var(--text);
+}
+
 .landing-template-grid {
 	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
+	grid-template-columns: minmax(0, 1fr);
 	gap: 0.75rem;
-	margin-top: 2.5rem;
+	margin-top: 1.25rem;
 }
 
 .landing-steps {
@@ -626,6 +657,7 @@
 	.hero-mockup { margin-right: -3vw; }
 	.landing-feature-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 	.landing-template-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+	.landing-template-grid .web-template-card.is-featured { grid-column: span 2; grid-row: span 2; }
 }
 
 @media (max-width: 899px) {

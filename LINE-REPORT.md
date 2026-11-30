@@ -138,3 +138,13 @@ Perbaikan harus: (a) mengembalikan geometri handle dalam koordinat lokal grup; (
 - Gerbang penuh C2 mengulang `w13-line.mjs` (130/0), `p4-interactions.mjs` (15/0), dan `p5-edges.mjs` (12/0) melalui `run-all`; `w10-axe` tetap 0 serious/critical dan 0 error konsol. Pengukuran delapan kartu landing pada tema gelap/terang menunjukkan 0 label bertumpang tindih dan seluruh batas node berada di dalam bingkai.
 - **Uji manual:** (1) buka kartu ERD dan pastikan garis berhenti di tepi entitas, bukan menembus teks; (2) periksa ujung crow’s foot pada tiga relasi ERD; (3) buka kartu jaringan dan pastikan panah tidak tertutup node; (4) perbesar kartu BPMN dan pastikan dua cabang akhir tetap terpisah; (5) bandingkan kartu yang sama pada tema gelap dan terang—garis harus tetap terlihat tanpa glow.
 - **Belum teruji:** ketajaman pada layar berdensitas tinggi dan printer belum diukur; perilaku garis saat dokumen pengguna memuat waypoints/orthogonal kompleks belum dipetakan satu per satu di thumbnail (fallback straight dipakai).
+
+---
+
+## C3 — Regresi garis setelah perubahan kartu landing (selesai)
+
+- C3 tidak menyentuh renderer kanvas, edge, waypoint, maupun logika seleksi; satu-satunya pergerakan visual adalah `translateY(-2px)` pada pratinjau kartu saat hover/fokus, dan itu diukur sebagai `matrix(1, 0, 0, 1, 0, -2)`, bukan pergeseran edge kanvas.
+- `e2e/c3-landing.mjs` mengukur delapan pratinjau pada 1440px: rasio bingkai 1,60 dan tidak ada pratinjau yang terpotong oleh kartu; 0 error konsol pada 1440/768/375. Chip filter hanya menyembunyikan/menampilkan kartu, bukan mengubah DOM SVG di dalamnya.
+- Gerbang penuh C3 mengulang `w13-line.mjs` (130/0), `p4-interactions.mjs` (15/0), `p5-edges.mjs` (12/0), `w7-edges.mjs` (23/0), dan `w14-tiles.mjs` (79/0) melalui `run-all`; `w10-axe` tetap 0 serious/critical. Tidak ada asersi lama yang dilemahkan.
+- **Uji manual:** (1) arahkan mouse ke kartu “Diagram alur” dan pastikan hanya pratinjau yang naik 2px, gaung/garis kanvas tidak ikut bergeser; (2) tekan Tab ke kartu ERD dan bandingkan posisi garis di pratinjau sebelum/sesudah fokus; (3) ganti filter ke `Data` lalu kembali ke `Semua` dan pastikan garis ERD identik; (4) kecilkan ke 375px dan pastikan tidak ada garis yang keluar dari bingkai kartu; (5) tekan Enter pada kartu dan pastikan editor terbuka tanpa garis pratinjau koneksi.
+- **Belum teruji:** transisi pada perangkat sentuh fisik dan layar berdensitas tinggi belum diukur; efek `prefers-reduced-motion` hanya dibuktikan lewat aturan CSS, bukan pengujian dengan preferensi OS sungguhan.

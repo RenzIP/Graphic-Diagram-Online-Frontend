@@ -128,3 +128,31 @@ Lint 0 error (1 warning lama), build 12 route, kedua server frontend di-restart 
 ### Belum teruji
 
 Klik kesembilan template satu per satu dan tangkapan wajib C5 belum dibuat. Browser/densitas layar lain belum diukur. “Pas” di sini hanya berarti batas node berada di dalam bingkai dan 0 pasangan label bertumpang tindih pada delapan kartu yang diukur; tidak ada klaim estetika. Akun nyata tidak dipakai; alur tamu dan backend development `8081` yang dipakai.
+
+---
+
+## C3 — Galeri template pada landing (selesai)
+
+### Akar dan keputusan
+
+Bagian “Mulai dari template” memakai subjudul teknis dan delapan kartu seragam tanpa filter, ikon, deskripsi, atau tombol aksi; pada ponsel grid tetap empat kolom. C3 mempertahankan delapan ID dan `href` lama, menambah enam chip filter yang benar-benar menyaring data (`semua` 8, `alur` 3, `data`/`jaringan`/`organisasi` masing-masing 1, `desain` 2), dan menjadikan “Diagram alur” kartu unggulan 2×2 hanya pada layar ≥1024px. Tablet memakai 2 kolom dan ponsel 1 kolom. Pratinjau 16:10, deskripsi satu baris, ikon tipe, meta tabular-nums, dan aksi “Gunakan template” mengikuti hover/fokus/sentuh; transisi dibatasi 160ms pada opacity/transform dan mengikuti `prefers-reduced-motion`.
+
+### File diubah pada C3
+
+`app/page.js` (state filter + chip + properti kartu), `app/landing.css` (chip dan grid responsif), `app/globals.css` (kartu, ikon, deskripsi, aksi, fokus), `components/ui/WebPrimitives.js` (TemplateCard menerima ikon/unggulan/deskripsi/aksi), `lib/web/copy.js` dan `lib/web/landingData.js` (salinan Indonesia + kategori), `e2e/run-all.mjs`, `test/test-c3-landing.mjs` (baru, 4 test), `e2e/c3-landing.mjs` (baru, 30 pemeriksaan), `PROGRESS.md`, `LINE-REPORT.md`, `TEMPLATE-REPORT.md`. Tidak ada template, ID, tautan, DSL, atau dependency yang diubah.
+
+### Gerbang C3
+
+Lint 0 error (1 warning lama), build 12 route, server `3000`/`3001` dijalankan ulang dari build terbaru bersama backend development `8081`, unit 129 pass / 0 fail, `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` exit 0. `c3-landing` 30/0, `w10-axe` 0 serious/critical, 0 error konsol, tanpa overflow horizontal 375/768/1024/1440; `w13` 130/0, `w14` 79/0, `p5` 12/0, `p6-templates` 11/0, `p7-view` 14/0. Tur pertama sebelum jeda terhenti di `b6-pages`; tur setelah penyalaan ulang menemukan fixture `backend-real` menyimpang menjadi 2 node (11/1). Fixture dikembalikan ke isi seed melalui API `8081` (versi 1352→1353) tanpa mencatat rahasia, lalu `backend-real` 12/0 dan tur penuh exit 0.
+
+### Uji manual C3
+
+1. Buka landing, klik setiap chip filter, dan cocokkan jumlah kartu dengan kategori masing-masing.
+2. Pada 1440px, bandingkan kartu “Diagram alur” dengan kartu lain—unggulan menempati 2 kolom dan 2 baris.
+3. Perkecil jendela ke 768px lalu 375px; grid harus berubah menjadi 2 lalu 1 kolom tanpa scroll horizontal.
+4. Arahkan mouse lalu tekan Tab ke sebuah kartu; border aksen, kenaikan pratinjau 2px, dan tombol “Gunakan template” harus muncul.
+5. Tekan Enter pada kartu “Diagram ERD”; alur `/dashboard?template=erd` harus tetap membuka alur yang sudah ada.
+
+### Belum teruji
+
+Sentuhan fisik, pembaca layar, dan preferensi `prefers-reduced-motion` sungguhan belum diuji pada perangkat; bukti hanya berupa aturan CSS dan Edge headless. Klik kesembilan template satu per satu serta tangkapan wajib C5 belum dibuat. Tidak ada klaim estetika. Akun nyata tidak dipakai; alur tamu dan backend development `8081` yang dipakai.
