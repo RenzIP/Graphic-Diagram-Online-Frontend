@@ -1440,3 +1440,13 @@ $env:E2E_STRICT='1'; $env:E2E_BACKEND='1'; node e2e/run-all.mjs
 - **Uji manual:** (1) buka `/#template` pada 1920/1440/1280/1024/768/375px dan amati tidak ada sel kisi kosong serta tidak ada scroll horizontal; (2) bandingkan delapan ikon judul dan pastikan tiap template berbeda; (3) perbesar pratinjau flowchart, ERD, organisasi, jaringan, sequence, mindmap, BPMN, dan wireframe—label penting tampil utuh tanpa “...”; (4) arahkan kursor ke kartu lalu pastikan kotak kartu dan blok teks tidak bergeser; (5) klik kartu mana pun, jalankan template, lalu periksa dokumen hasil tidak mengandung `thumbLabel` atau `thumbLayout`.
 - **Belum teruji:** penilaian estetika tangkapan, pembaca layar, sentuhan fisik, browser selain Edge headless, densitas piksel tinggi, middleware/browser dengan font fallback berbeda, dan gerbang penuh `run-all`. Tidak ada push, PR, review, merge, secret, dependency baru, migrasi, atau perubahan backend.
 
+---
+
+## ADM-0 — Akun admin dev (selesai)
+
+- **Commit:** backend `cmd/e2eadminseed` dan frontend dokumentasi ini (satu commit per repo untuk sub-tugas ADM-0).
+- **File diubah:** backend `cmd/e2eadminseed/main.go` (baru), `cmd/e2eadminseed/main_test.go` (baru), `.env.example`; frontend `RUNBOOK.md`, `.env.e2e.backend.example`, `PROGRESS.md`.
+- **Perubahan:** command baru membuat akun `gradiol-e2e-admin@example.invalid` dengan UUID deterministik `...e210` (tidak bentrok dengan `e201`–`e204`), peran `admin`, status `active`, dan `ON CONFLICT DO NOTHING`. Kata sandi hanya dibaca dari `E2E_ADMIN_PASSWORD` atau `.env.e2e.backend` git-ignored; tidak dicetak, tidak disimpan di dokumen/commit, dan tidak dimasukkan ke pesan galat. Seed menolak host DB selain `localhost`/`127.0.0.1`, skema selain Postgres, URL produksi/8080, dan nama database `postgres` pada port lokal `5432` sebelum koneksi dibuka. Tidak ada migrasi, `cmd/seed`, `migrate reset`, atau `migrate drop` yang dijalankan.
+- **Gerbang ADM-0:** `gofmt -w` pada dua berkas Go baru, `go vet ./cmd/e2eadminseed/...` dan `go test ./cmd/e2eadminseed/...` lulus (8 kasus pengaman URL, ID, dan resolusi kata sandi). Gerbang penuh ADM-3 menyusul setelah ADM-1/ADM-2.
+- **Belum teruji:** seed belum dijalankan terhadap DB lokal sampai ADM-3; produksi/staging dan alur OAuth penyedia tetap belum teruji. Perubahan backend baru ini ada di `main` lokal dan **belum** diterapkan ke produksi.
+

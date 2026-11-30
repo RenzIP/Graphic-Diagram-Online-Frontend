@@ -61,6 +61,8 @@ go build ./...
 
 Backend development `8081` memakai DB/Redis lokal, JWT development, `GRADIOL_SKIP_AUTOMIGRATE=1`, `BACKEND_URL=http://localhost:8081`, `FRONTEND_URL=http://localhost:3000,http://localhost:3001`. Backend `8080` mewarisi `SUPABASE_DATABASE_URL` produksi dan **tidak pernah dipakai untuk uji tulis**. Seed uji: `$env:E2E_SEED_PASSWORD='<kata sandi uji lokal>'` lalu `go run ./cmd/e2eseed`; idempoten dan tidak menyentuh akun asli. Jangan menjalankan `go run ./cmd/seed`, `migrate reset`, atau `migrate drop` pada data yang ingin dipertahankan.
 
+Akun admin development untuk `/admin` dibuat terpisah: siapkan `$env:E2E_ADMIN_PASSWORD='<kata sandi uji lokal>'` (atau kunci `E2E_ADMIN_PASSWORD` di `.env.e2e.backend` yang git-ignored; salin dari `.env.e2e.backend.example`), lalu dari folder backend jalankan `go run ./cmd/e2eadminseed` dengan lingkungan DB lokal yang sama seperti backend `8081` (host `localhost`/`127.0.0.1`). Akun `gradiol-e2e-admin@example.invalid` memakai UUID tetap `00000000-0000-0000-0000-00000000e210`, berperan `admin`, dan dibuat idempoten. Perintah **menolak** host DB selain `localhost`/`127.0.0.1` serta URL produksi/8080, tidak menjalankan migrasi, tidak menyentuh `cmd/seed`, dan tidak pernah mencetak kata sandi maupun hash. Kata sandi tidak ditulis ke dokumen, commit, atau hasil perintah.
+
 ## 4. Docker verifikasi terpisah (selesai)
 
 Compose utama `Graphic-Diagram-Online-Backend/docker-compose.yml` memakai `env_file: .env` dan volume `postgres_data`. Untuk verifikasi dari nol, jangan memakai volume/port/container lama. Pakai proyek `gradiol-verify`, env file dan override di `D:\gradiol-temp\gradiol-verify`, serta port `15432`, `16379`, `18081`.
