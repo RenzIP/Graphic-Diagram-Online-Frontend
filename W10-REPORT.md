@@ -51,3 +51,7 @@ Axe masih mencatat **10 item `incomplete`** (2+2 pada landing, 1 pada settings d
 ## 5. Berikutnya
 
 Tidak ada tugas baru yang dimulai di W10. Pekerjaan yang masih menunggu prasyarat perangkat/akun tetap tercatat di `PROGRESS.md`. Tidak ada push, PR, review, atau merge.
+
+## 6. Catatan ADM-3
+
+Laporan ini tetap mencatat hasil W10. Pada ADM-3, `e2e/w10-axe.mjs` diperluas menjadi **sepuluh** kombinasi dengan menambahkan `/admin` 1440 terang dan 375 gelap; hasil gerbang menjadi **41 pass / 0 fail**, 0 pelanggaran serious/critical, console error 0, dan overflow 0. Token admin development dipakai hanya di memori; kata sandi tidak ditulis ke artefak atau keluaran. Rincian ada di `PROGRESS.md` dan `RUNBOOK.md`.

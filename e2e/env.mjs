@@ -40,7 +40,11 @@ export function loadE2EEnv(envFile = new URL('../.env.e2e', import.meta.url)) {
 		apiUrl: get('E2E_API_URL', ''),
 		wsUrl: get('E2E_WS_URL', ''),
 		browserPath: get('E2E_BROWSER_PATH', DEFAULT_EDGE),
-		documentId: get('E2E_DOCUMENT_ID', 'demo')
+		documentId: get('E2E_DOCUMENT_ID', 'demo'),
+		// ADM-0: akun admin development. Kata sandi hanya dibaca dari lingkungan
+		// proses atau .env.e2e.backend yang git-ignored, tidak pernah dicetak.
+		adminEmail: get('E2E_ADMIN_EMAIL', 'gradiol-e2e-admin@example.invalid'),
+		adminPassword: get('E2E_ADMIN_PASSWORD')
 	};
 }
 

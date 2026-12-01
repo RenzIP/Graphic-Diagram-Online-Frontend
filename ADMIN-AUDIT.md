@@ -1,8 +1,10 @@
 # Audit Halaman Admin (`/admin`)
 
-Tanggal: 2026-11-30  
-Sifat: **audit baca-saja**. Tidak ada kode aplikasi, data, skema, migrasi, atau konfigurasi produksi yang diubah.  
-Lingkungan uji: frontend `http://localhost:3001`, backend development `http://localhost:8081`, Postgres/Redis lokal proyek `gradiol-verify` (port `15432`/`16379`), `GRADIOL_SKIP_AUTOMIGRATE=1`. Port `8080`, Supabase, dan produksi **tidak disentuh**. Skrip dan artefak sementara berada di `D:\gradiol-temp` dan tidak di-commit.
+Tanggal: 2026-11-30
+
+Sifat: **audit awal baca-saja**; temuan berikutnya ditindaklanjuti lewat ADM-0–ADM-3 (lihat Bagian 6). Tidak ada skema, migrasi, atau konfigurasi produksi yang diubah.
+
+Lingkungan uji: frontend `http://localhost:3000` dan `http://localhost:3001`, backend development `http://localhost:8081`, Postgres/Redis lokal proyek `gradiol-verify` (port `15432`/`16379`), `GRADIOL_SKIP_AUTOMIGRATE=1`. Port `8080`, Supabase, dan produksi **tidak disentuh**. Skrip dan artefak sementara berada di `D:\gradiol-temp` dan tidak di-commit.
 
 Tidak ada kata sandi, hash, token, JWT secret, atau isi `.env` yang dicetak atau ditulis. Nama variabel lingkungan dan alamat email akun dev lokal boleh disebut.
 
@@ -153,7 +155,7 @@ Rute didefinisikan di `router/router.go:53-68`; pembungkus API ada di `lib/api/a
 
 ---
 
-## 4. Usulan perbaikan (belum diterapkan)
+## 4. Usulan perbaikan (tindak lanjut ada di Bagian 6)
 
 1. Tambahkan pengaman server-side: tolak demosi/ penghapusan diri sendiri dan tolak demosi/hapus jika itu membuat jumlah admin menjadi 0. Lakukan pengecekan di dalam transaksi yang sama dengan update/delete.
 2. Validasi ulang peran dari DB pada permintaan admin, atau perkenalkan versi token/revokasi serta kurangi masa berlaku token setelah perubahan peran. Pastikan logout/login diwajibkan setelah peran berubah.
@@ -175,4 +177,28 @@ Rute didefinisikan di `router/router.go:53-68`; pembungkus API ada di `lib/api/a
 - Visual: `D:\gradiol-temp\admin-shots\` berisi 32 tangkapan tab/lebar/tema, 1 tangkapan error, dan `evidence.json` (pengukuran DOM, hover, dialog native, fokus modal, redirect, error).
 - axe: `D:\gradiol-temp\admin-audit-axe.mjs`; hasil 4 konfigurasi (2 tema × 2 tab), masing-masing 1 pelanggaran `region` (moderate), tanpa pelanggaran kritis/serius.
 
-Semua temuan di atas belum diperbaiki; audit berhenti di sini sesuai permintaan.
+Temuan di atas adalah keadaan saat audit baca-saja. Status perbaikan dan buktinya ada di Bagian 6.
+
+---
+
+## 6. Tindak lanjut ADM-0–ADM-3 (selesai)
+
+Semua perbaikan dikerjakan berurutan, satu commit per sub-tugas, tanpa push/PR/merge. Backend: `10b4826` (ADM-0), `2144013` (ADM-1). Frontend: `a675df1` (dokumentasi ADM-0), `a1b873b` (ADM-2), dan commit ADM-3 pada cabang kerja saat ini. Tidak ada migrasi/skema baru, dependency baru, atau pelemahan auth/RBAC.
+
+| Temuan audit | Status | Bukti |
+|---|---|---|
+| 1. Self-demotion / admin terakhir | **Diperbaiki** | `handler/admin_guard.go` + `handler/admin_store.go` mengunci baris admin dan menolak 422/409 dalam satu transaksi; `handler/admin_guard_test.go` mencakup balapan dua goroutine. E2E: `admin.diri.tombol.nonaktif`, `admin.diri.ditolak`, `admin.adminterakhir.ditolak`. |
+| 2. Peran mengikuti klaim JWT lama | **Diperbaiki** | `middleware/admin_db.go` (`RequireDBAdmin`) membaca `role`/`status` dari DB setiap permintaan tanpa cache. E2E: `admin.db.berkuasa` (token lama → 403 sebelum kedaluwarsa) dan `admin.db.pesan`. |
+| 3. Tidak ada UI galat GET | **Diperbaiki** | Banner galat + tombol `Coba lagi` pada `app/(app)/admin/page.js`. E2E: `admin.galat.tampil`, `admin.galat.cobalagi`. |
+| 4. Pencarian/filter/paginasi klien | **Diperbaiki** | `handler/admin_query.go` dan `lib/api/admin.js` memakai `limit`, `offset`, `q`, `role`, `type`, `sort`, `order` dengan validasi; bentuk larik tanpa parameter tetap dipertahankan. E2E: `admin.cari.server`, `admin.paginasi.server`. |
+| 5. Label campur + `confirm()` native | **Diperbaiki** | Modal bersama untuk ubah peran dan hapus, teks Indonesia, toast tiap aksi. E2E: `admin.peran.dialog.nama`, `admin.hapus.dialog.nama`. |
+| 6. Semantik tab + axe `region` | **Diperbaiki** | `role="tablist"/"tab"`, `aria-selected`, roving panah/Home/End, fokus terlihat; pelanggaran `region` pada `#app-sidebar-toggle` dihilangkan. E2E: `admin.tab.panah`, `admin.tab.fokus`; `w10-axe` memindai `/admin` pada 1440 terang dan 375 gelap dengan 0 serious/critical. |
+| 7. `window.location.href`, nama kosong, baris 99px | **Diperbaiki** | Tombol `Lihat` memakai `Button href`/`next/link`, nama memakai email atau `Tanpa nama`, kolom workspace/project dibungkus agar baris 375px konsisten tanpa overflow. E2E `w10.overflow.admin-*`, enam tangkapan `/admin` (375/768/1440 × gelap/terang) di `npm run shots` (74 berkas, 0 masalah). |
+| 8. Tidak ada jaring pengaman otomatis | **Diperbaiki** | `test/test-admin-page.mjs` (6/0), `e2e/admin-real.mjs` (29/0), `/admin` masuk `e2e/run-all.mjs`, `e2e/w10-axe.mjs` (41/0, serious/critical 0), dan `e2e/shots.mjs` dengan `data-testid` stabil. |
+| 9. Persistensi dan efek samping hapus | **Diperbaiki** | E2E menghapus diagram, workspace, dan pengguna uji lewat dialog, lalu memverifikasi 404/401 setelah refresh; `finally` membersihkan sisa data. Go test memeriksa rantai `created_by`, versi, keanggotaan, dan proyek. |
+| 10. RBAC workspace vs admin global | **Diperbaiki** | `middleware/admin_db_test.go` membuktikan owner/editor/viewer non-admin tetap ditolak di endpoint admin. E2E: `admin.nonadmin.redirect`. |
+| 11. Akun admin nyata + login penuh | **Diperbaiki** | ADM-0 menyiapkan `gradiol-e2e-admin@example.invalid` (UUID `...e210`); E2E login lewat formulir nyata, bukan token sintetis: `admin.login.api`, `admin.login.browser`. |
+
+**Ditunda sengaja:** usulan butir 8 di Bagian 4 (audit log aksi admin dengan actor, target, dan hasil) membutuhkan tabel/migrasi baru, sehingga **tidak dikerjakan** sesuai instruksi. Statusnya: ditunda menunggu keputusan migrasi.
+
+**Belum teruji:** produksi/staging, alur login OAuth penyedia penuh, pembaca layar fisik, dan perangkat sentuh. Perubahan backend baru hanya ada di `main` lokal dan **belum** diterapkan ke produksi. Detail gerbang akhir ada di `PROGRESS.md`, `RUNBOOK.md`, dan `BACKEND-CHANGES.md`.

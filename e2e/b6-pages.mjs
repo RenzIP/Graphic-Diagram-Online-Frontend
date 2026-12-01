@@ -131,20 +131,40 @@ try {
 	check('b6.legacy-renders-original', initialNodeIds.length === legacyContent.nodes.length,
 		`nodes=${initialNodeIds.join(',') || 'none'}`);
 
-	// Add a page in A; B must receive the replace_document and show the tab.
+	// Tambah halaman di A; B harus menerima replace_document dan menampilkan tab.
 	await first.page.locator('[data-testid="page-add"]').click();
 	const pageAdded = await waitFor(async () => (await tabIds(first.page)).length === 2);
 	check('b6.add-page-local', pageAdded, (await tabIds(first.page)).map((item) => item.name).join(','));
+	// Simpan lebih awal supaya resync setelah reconnect tidak menghapus halaman
+	// lokal yang belum berada di API. Ini menambah bukti, bukan melonggarkan uji.
+	const simpan = () => first.page.locator('.editor-toolbar-right button').filter({ hasText: 'Simpan' }).first();
+	await simpan().click();
+	const pageTersimpan = await waitFor(async () => {
+		const doc = await getDocument();
+		return Array.isArray(doc.view?.pages) && doc.view.pages.length === 2;
+	});
+	check('b6.add-page-persisted', pageTersimpan,
+		`pages=${(await getDocument()).view?.pages?.length ?? 0}`);
 	const peerHasTab = await waitFor(async () => (await tabIds(second.page)).length === 2);
 	check('b6.add-page-relayed', peerHasTab, 'second tab received the new page');
 	const relay = frames.find((frame) => frame.label === 'B' && frame.parsed.type === 'replace_document' && Array.isArray(frame.parsed.state?.pages));
 	check('b6.page-wire-shape', !!relay, relay ? `pages=${relay.parsed.state.pages.length}` : 'no page-aware replace_document seen');
 
-	// Add a node on page two; page one must not show it in either tab.
+	// Tambah node pada halaman dua; halaman satu tidak boleh menampilkannya.
 	await first.page.locator('.editor-shape-button').first().click();
-	await waitFor(async () => (await nodeIds(first.page)).length === initialNodeIds.length + 1);
+	const nodeDitambahkan = await waitFor(async () => (await nodeIds(first.page)).length === 1);
+	check('b6.page-two-node-added', nodeDitambahkan,
+		`nodes=${(await nodeIds(first.page)).length}`);
+	await simpan().click();
+	const nodeTersimpan = await waitFor(async () => {
+		const doc = await getDocument();
+		return doc.content.nodes.length === initialNodeIds.length + 1
+			&& doc.content.nodes.some((node) => typeof node.properties?.pageId === 'string');
+	});
+	check('b6.page-two-node-persisted', nodeTersimpan,
+		`nodes=${(await getDocument()).content.nodes.length}`);
 	const pageTwoNodeIds = await nodeIds(first.page);
-	// The new page starts empty, so only the node just added is visible here.
+	// Halaman baru awalnya kosong, jadi hanya node yang baru ditambahkan yang tampil.
 	check('b6.page-two-has-new-node', pageTwoNodeIds.length === 1,
 		`page2 nodes=${pageTwoNodeIds.length}`);
 	await first.page.locator('[data-testid="editor-page-tab"]').first().click();

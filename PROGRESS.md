@@ -1448,5 +1448,37 @@ $env:E2E_STRICT='1'; $env:E2E_BACKEND='1'; node e2e/run-all.mjs
 - **File diubah:** backend `cmd/e2eadminseed/main.go` (baru), `cmd/e2eadminseed/main_test.go` (baru), `.env.example`; frontend `RUNBOOK.md`, `.env.e2e.backend.example`, `PROGRESS.md`.
 - **Perubahan:** command baru membuat akun `gradiol-e2e-admin@example.invalid` dengan UUID deterministik `...e210` (tidak bentrok dengan `e201`–`e204`), peran `admin`, status `active`, dan `ON CONFLICT DO NOTHING`. Kata sandi hanya dibaca dari `E2E_ADMIN_PASSWORD` atau `.env.e2e.backend` git-ignored; tidak dicetak, tidak disimpan di dokumen/commit, dan tidak dimasukkan ke pesan galat. Seed menolak host DB selain `localhost`/`127.0.0.1`, skema selain Postgres, URL produksi/8080, dan nama database `postgres` pada port lokal `5432` sebelum koneksi dibuka. Tidak ada migrasi, `cmd/seed`, `migrate reset`, atau `migrate drop` yang dijalankan.
 - **Gerbang ADM-0:** `gofmt -w` pada dua berkas Go baru, `go vet ./cmd/e2eadminseed/...` dan `go test ./cmd/e2eadminseed/...` lulus (8 kasus pengaman URL, ID, dan resolusi kata sandi). Gerbang penuh ADM-3 menyusul setelah ADM-1/ADM-2.
-- **Belum teruji:** seed belum dijalankan terhadap DB lokal sampai ADM-3; produksi/staging dan alur OAuth penyedia tetap belum teruji. Perubahan backend baru ini ada di `main` lokal dan **belum** diterapkan ke produksi.
+- **Belum teruji pada saat commit:** seed belum dijalankan terhadap DB lokal sampai ADM-3; produksi/staging dan alur OAuth penyedia tetap belum teruji. Perubahan backend baru ini ada di `main` lokal dan **belum** diterapkan ke produksi.
+
+---
+
+## ADM-1 — Keamanan dan logika backend (selesai)
+
+- **Commit:** backend `2144013` `feat(admin): harden admin endpoints and server-side lists`.
+- **File backend:** `handler/admin.go`, `admin_errors.go`, `admin_guard.go`, `admin_query.go`, `admin_store.go`, `middleware/admin_db.go`, `router/router.go`, `service/auth_service.go`; test baru `handler/admin_guard_test.go`, `middleware/admin_db_test.go`, `dto/auth_test.go`; `BACKEND-CHANGES.md` Bab 17.
+- **Hasil:** pengaman diri/admin terakhir dalam satu transaksi dengan `FOR UPDATE`; `RequireDBAdmin` membaca peran/status dari DB tiap permintaan tanpa mengubah token; paginasi/q/filter/sort server dengan kompatibilitas larik tanpa parameter; DTO tidak menerima `role`; pesan galat Indonesia dan efek samping hapus berurutan. Guard self/last-admin dan balapan dua goroutine, 401/403/409/422, Workspace owner/editor/viewer non-admin tercakup test Go.
+- **Batasan:** TANPA migrasi/skema; audit log aksi admin (butir 8 usulan) sengaja ditunda karena butuh tabel baru. Perubahan hanya ada di `main` lokal dan belum dipakai produksi.
+
+---
+
+## ADM-2 — Frontend admin (selesai)
+
+- **Commit:** frontend `a1b873b` `feat(admin): improve admin lists, states, and accessibility`.
+- **File:** `app/(app)/admin/page.js`, `app/globals.css`, `components/layout/AppSidebar.js`, `lib/api/admin.js`; test baru `test/test-admin-page.mjs` (6/0).
+- **Hasil:** seluruh label dan pesan Indonesia, `Modal` konfirmasi peran/hapus yang menyebut nama target, toast tiap aksi, error state + `Coba lagi`, skeleton/empty state, query server dengan debounce 300ms, tab ARIA roving keyboard, tombol diri nonaktif dengan tooltip, fallback nama, `Button href`/`next/link`, `data-testid` stabil, baris diagram 375px tidak overflow, dan perbaikan axe `region` sidebar.
+- **Gerbang pada commit:** lint 0 error (1 warning lama `postcss.config.mjs`), build sukses, `npm run test:unit` 151 pass / 0 fail. Gerbang penuh menyusul di ADM-3.
+
+---
+
+## ADM-3 — Uji nyata dan gerbang akhir (selesai)
+
+- **Commit:** frontend commit ini (e2e + dokumentasi); backend hanya `BACKEND-CHANGES.md` Bab 18 pada commit terpisah di `main` lokal. Tidak ada push, PR, review, atau merge.
+- **File frontend:** `e2e/admin-real.mjs` (baru, 29 pemeriksaan), `e2e/env.mjs`, `e2e/run-all.mjs`, `e2e/shots.mjs`, `e2e/w10-axe.mjs`, `e2e/b6-pages.mjs` (penguatan uji), `ADMIN-AUDIT.md`, `PROGRESS.md`, `RUNBOOK.md`, `W10-REPORT.md`. Kredensial admin dev hanya dibaca dari lingkungan proses atau `.env.e2e.backend` git-ignored; tidak ada rahasia di berkas, artefak, commit, atau balasan.
+- **Admin nyata:** `e2e/admin-real.mjs` **29 pass / 0 fail** pada browser Edge sungguhan: login formulir, tamu/non-admin dialihkan, sepuluh pengguna uji + workspace/diagram dibuat, peran diubah dan persisten setelah refresh, self demosi/hapus ditolak 422 dengan pesan Indonesia, admin terakhir dilindungi, hapus lewat dialog terverifikasi 404/401, pencarian/paginasi server, GET gagal + `Coba lagi`, tab ARIA keyboard, dan token lama langsung 403 setelah peran di DB dicabut. `pembersihan.datauji` = `sisa=0`; diagram/workspace dihapus lewat UI, `finally` tetap membersihkan sisa bila uji gagal.
+- **Aksesibilitas dan visual:** `e2e/w10-axe.mjs` **41 pass / 0 fail**, 0 pelanggaran serious/critical pada sepuluh kombinasi termasuk `/admin` 1440 terang dan 375 gelap; console error 0 dan overflow 0. `npm run shots` menghasilkan **74 berkas, 0 masalah**, termasuk enam tangkapan `/admin` (375/768/1440 × gelap/terang) dan manifest pembersihan dokumen uji.
+- **Gerbang frontend:** `npm run lint` 0 error (1 warning lama `postcss.config.mjs`), `npm run build` sukses (Next.js 16.2.9, 12 halaman), `npm run test:unit` **151 pass / 0 fail**, `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` **exit 0** dengan `admin-real` 29/0, `w10-axe` 41/0, `b6-pages` 21/0, `oauth-smoke` 14/0, dan seluruh tur lama 0 fail (hanya skip terdokumentasi). Server `3000`/`3001` di-restart dari build final; 0 error console.
+- **Gerbang backend:** `gofmt -l` pada 13 berkas Go yang disentuh ADM-0/ADM-1 = 0 berkas; `go vet ./...`, `go test ./...`, dan `go build ./...` lulus. `gofmt -l .` melaporkan 45 berkas akibat CRLF repo-wide; setelah normalisasi sementara tersisa tujuh berkas lama yang tidak disentuh ADM dan sengaja tidak diubah. Backend `8081` di-restart dari biner `vcs.revision=21440132d392…` dengan DB/Redis lokal, `GRADIOL_SKIP_AUTOMIGRATE=1`, dan health 200. Port `8080`, Supabase, dan produksi tidak dipakai.
+- **Perbaikan lingkungan yang jujur:** percobaan pertama `run-all` gagal di `oauth-smoke` karena proses `8081` tidak memuat `GOOGLE_CLIENT_ID`/`GITHUB_CLIENT_ID`; backend di-restart dari biner sama dengan placeholder uji lokal hanya di lingkungan proses, lalu smoke 14/0. Percobaan kedua gagal di `b6-pages` karena reconnect WebSocket menyalin ulang API sebelum metadata halaman tersimpan; uji diperkuat dengan menyimpan halaman dan node lebih awal serta memperbaiki penungguan yang keliru, lalu `b6-pages` 21/0. Tidak ada test yang dilemahkan dan tidak ada kode aplikasi yang diubah pada ADM-3.
+- **Fixture dan batas:** DB verifikasi baru tidak memiliki versi dengan `view.positions`, sehingga satu baris `document_versions` uji lokal ditambahkan langsung di DB `15432` tanpa skema/migrasi dan tanpa masuk commit; jika DB dibuat ulang, fixture itu perlu dibuat lagi. `go test` membuktikan guard konkurensi 409; guard "admin terakhir" tidak diuji terpisah di UI karena guard diri sendiri 422 lebih dulu.
+- **Belum teruji:** produksi/staging, alur login OAuth penyedia penuh (smoke hanya membuktikan redirect, `client_id` tidak kosong, dan callback `8081`), pembaca layar fisik, perangkat sentuh/kapan ketik fisik, dan item `incomplete` axe. Audit log aksi admin tetap ditunda menunggu keputusan migrasi. Perubahan backend baru hanya ada di `main` lokal dan **belum** diterapkan ke produksi.
 

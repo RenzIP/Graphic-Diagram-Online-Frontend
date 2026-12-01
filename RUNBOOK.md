@@ -37,9 +37,13 @@ node e2e/run-all.mjs
 
 `E2E_BACKEND=1` menjalankan tur nyata terhadap backend development `8081` + Postgres/Redis lokal. Tanpa itu, skrip terkait skip bersih. Artefak tetap ditulis ke `e2e/*-results.json`, tetapi berkasnya git-ignored dan tidak terlacak agar `git status` tidak noisy setelah setiap gerbang.
 
-`e2e/w10-axe.mjs` ikut berjalan lewat pola `w\d+-` pada runner yang sama. Skrip ini memakai devDependency `@axe-core/playwright` + `axe-core` dan memindai delapan kombinasi halaman/tema/lebar; pelanggaran `serious`/`critical`, error konsol, dan overflow horizontal menggagalkan tur. Item `incomplete` axe sengaja tidak dianggap lulus otomatis; rinciannya ada di `W10-REPORT.md`.
+`e2e/w10-axe.mjs` ikut berjalan lewat pola `w\d+-` pada runner yang sama. Skrip ini memakai devDependency `@axe-core/playwright` + `axe-core` dan memindai sepuluh kombinasi halaman/tema/lebar dengan `E2E_BACKEND=1` (delapan rute lama ditambah `/admin` pada 1440 terang dan 375 gelap); pelanggaran `serious`/`critical`, error konsol, dan overflow horizontal menggagalkan tur. Item `incomplete` axe sengaja tidak dianggap lulus otomatis; rinciannya ada di `W10-REPORT.md`.
 
-Tangkapan layar untuk penilaian visual (landing, dashboard tamu/kosong/berisi, dan pengaturan pada 375/768/1440px, dark/light):
+`e2e/admin-real.mjs` juga ikut berjalan pada gerbang `E2E_BACKEND=1`. Skrip ini memakai `E2E_ADMIN_EMAIL`/`E2E_ADMIN_PASSWORD` dari lingkungan proses atau `.env.e2e.backend`, login lewat formulir browser nyata, membuat sepuluh pengguna uji beserta workspace/diagram, menguji guard server, pencarian/paginasi, dialog, persistensi setelah refresh, simulasi GET gagal, dan pencabutan akses setelah peran di DB berubah. Semua data uji dihapus di blok `finally`, termasuk bila uji gagal di tengah; hasil pembersihan dan rincian pemeriksaan ada di `e2e/admin-real-results.json` (git-ignored). Kata sandi tidak pernah dicetak atau ditulis ke artefak.
+
+`e2e/b2-restore.mjs` memerlukan satu versi historis yang menyimpan `view.positions` pada dokumen uji `...e204`. `cmd/e2eseed` sengaja tidak menulis baris `document_versions`, jadi pada DB verifikasi yang dibuat baru saya menambahkan satu baris uji lokal (ID `...e205`, versi `9999`, `positions.user`) langsung di DB `15432` tanpa skema/migrasi. Ini hanya fixture lingkungan, bukan perubahan kode atau commit; jika DB dibuat ulang, baris itu harus dibuat lagi sebelum gerbang penuh.
+
+Tangkapan layar untuk penilaian visual (landing, dashboard tamu/kosong/berisi, pengaturan, dan `/admin` pada 375/768/1440px, dark/light):
 
 ```
 npm run shots
@@ -92,7 +96,7 @@ Override memaksa `SUPABASE_DATABASE_URL`/`DATABASE_URL` ke layanan `db`, `REDIS_
 - `npm run lint`: **0 error, 1 warning lama** (`postcss.config.mjs`).
 - `npm run build`: sukses, Next.js 16.2.9, 12 halaman statis.
 - `npm run test:unit`: seluruh test lulus, **0 gagal**, termasuk `test-p11-controls.mjs` **98/0** dan `test-w6-shots.mjs` **5/5**.
-- `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs`: **exit 0**, seluruh tur K1–K6, P2–P11, backend B1–B6, dan OAuth 0 fail.
+- `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs`: **exit 0**, seluruh tur K1–K6, P2–P11, backend B1–B6, `admin-real` **29/0**, `w10-axe` **41/0**, `b6-pages` **21/0**, dan `oauth-smoke` **14/0**; 0 fail, hanya skip terdokumentasi. Dua percobaan sebelum hasil final gagal di `oauth-smoke` (placeholder OAuth belum ada di proses `8081`) dan `b6-pages` (reconnect menyalin API sebelum halaman tersimpan); keduanya diperbaiki di lingkungan/uji tanpa melemahkan test lama.
 - P11 akhir: `p11-regression` **50/0/0**; `p11h-conflict-reload` **15/0**; `p11h-multi-page-restore` **23/0**; `p11h-ws-queue-limit` **18/0**; `p11i-shortcuts` **23/0/0**; `p11j-menu-dialogs` **24/0/0**; `p11k-layers-retry` **27/0/0**; `p11l-control-matrix` **54/0/1 skip**; `p11m-focus-audit` **28/0/3 skip**. Console/page error nol di dua tab.
 - `go test ./...` dan `go build ./...`: lulus; `GET http://localhost:8081/api/health` → **200**.
 - `CONTROLS.md`: 97 baris tabel, semuanya **berfungsi** dengan bukti browser nyata.
@@ -101,8 +105,8 @@ Skip yang jujur: `p11l` hanya status `"Tersimpan"` API pada dokumen lokal `demo`
 
 ## 6. Status jujur
 
-Belum teruji: alur lengkap OAuth pada akun penyedia (**menunggu pengguna** mendaftarkan callback), login provider penuh, pembaca layar NVDA/JAWS/VoiceOver, perangkat sentuh/kapan ketik fisik, dan skor axe/WCAG. `docker compose up` dari nol termasuk `migrate setup` sudah **teruji** dengan backup yang dikonfirmasi. B7 (tombol Bagikan), komentar tersimpan, unggah gambar ke server, dan template per-user sengaja tidak dikerjakan.
+Belum teruji: alur lengkap OAuth pada akun penyedia (**menunggu pengguna** mendaftarkan callback), login provider penuh, pembaca layar NVDA/JAWS/VoiceOver, perangkat sentuh/kapan ketik fisik, dan skor axe/WCAG. `e2e/oauth-smoke.mjs` hanya membuktikan URL redirect ke host penyedia, `client_id` tidak kosong, dan callback mengarah ke `8081`; untuk gerbang lokal ini `8081` di-restart dengan nilai placeholder uji lokal pada lingkungan proses (tidak disimpan di `.env`, berkas, commit, atau balasan). `docker compose up` dari nol termasuk `migrate setup` sudah **teruji** dengan backup yang dikonfirmasi. B7 (tombol Bagikan), komentar tersimpan, unggah gambar ke server, dan template per-user sengaja tidak dikerjakan.
 
 ## 7. Commit
 
-Frontend: P9 `0836af4`/`e172d5b`, P10 `90ef0a0`/`2f3544c`, P11 `f2ed97e`/`21c2341`, penutup P11 `5132d5c`/`b632cca`. Backend tidak berubah sejak `c450665`. P11 dilakukan pada `editor-upgrade`; branch kerja saat ini `web-polish` (frontend, asal `editor-upgrade`) dan `main` (backend); `bridge/` tidak disentuh. Tidak ada push, PR, review, atau merge.
+Frontend: P9 `0836af4`/`e172d5b`, P10 `90ef0a0`/`2f3544c`, P11 `f2ed97e`/`21c2341`, penutup P11 `5132d5c`/`b632cca`; audit admin `0b93aca`, ADM-0 `a675df1`, ADM-2 `a1b873b`, ADM-3 commit ini. Backend: ADM-0 `10b4826`, ADM-1 `2144013`, ADM-3 hanya `BACKEND-CHANGES.md` pada commit ini. P11 dilakukan pada `editor-upgrade`; branch kerja saat ini `web-polish` (frontend, asal `editor-upgrade`) dan `main` (backend); `bridge/` tidak disentuh. Tidak ada push, PR, review, atau merge.

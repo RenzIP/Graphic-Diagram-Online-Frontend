@@ -3,7 +3,7 @@
 // git-ignored JSON artifact; serious/critical violations fail the gate.
 import { writeFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
-import { launchBrowser } from './env.mjs';
+import { launchBrowser, loadE2EEnv } from './env.mjs';
 
 const resultFile = new URL('w10-axe-results.json', import.meta.url);
 const checks = [];
@@ -27,12 +27,41 @@ const routes = [
 	{ path: '/editor/demo', width: 375, theme: 'dark', label: 'editor-mobile-dark' }
 ];
 
+// ADM-3: /admin ikut dipindai. Token admin development hanya dipakai di
+// memori; kata sandi tidak pernah ditulis ke artefak atau keluaran.
+let adminToken = null;
+if (process.env.E2E_BACKEND === '1') {
+	const backend = loadE2EEnv(new URL('../.env.e2e.backend', import.meta.url));
+	if (backend.apiUrl && backend.adminEmail && backend.adminPassword) {
+		try {
+			const response = await fetch(`${backend.apiUrl}/auth/login`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ identifier: backend.adminEmail, password: backend.adminPassword })
+			});
+			const payload = await response.json().catch(() => null);
+			adminToken = response.ok ? (payload?.token || payload?.data?.token || null) : null;
+		} catch {
+			adminToken = null;
+		}
+	}
+	check('w10.admin.token', !!adminToken, adminToken ? 'token admin development tersedia' : 'gagal login admin development');
+	if (adminToken) {
+		routes.push({ path: '/admin', width: 1440, theme: 'light', label: 'admin-desktop-light', token: adminToken });
+		routes.push({ path: '/admin', width: 375, theme: 'dark', label: 'admin-mobile-dark', token: adminToken });
+	}
+}
+
 try {
 	for (const route of routes) {
 		const context = await browser.newContext({ viewport: { width: route.width, height: 900 } });
-		await context.addInitScript((theme) => {
+		if (route.token) {
+			await context.addCookies([{ name: 'auth_token', value: route.token, url: origin, sameSite: 'Lax' }]);
+		}
+		await context.addInitScript(({ theme, token }) => {
 			localStorage.setItem('user_settings', JSON.stringify({ theme }));
-		}, route.theme);
+			if (token) localStorage.setItem('auth_token', token);
+		}, { theme: route.theme, token: route.token });
 		const page = await context.newPage();
 		const consoleErrors = [];
 		const pageErrors = [];
@@ -45,6 +74,9 @@ try {
 			await page.goto(`${origin}${route.path}`, { waitUntil: 'networkidle', timeout: 60000 });
 			if (route.path === '/editor/demo') {
 				await page.locator('[role="application"][aria-label="Diagram Canvas"]').waitFor({ state: 'visible', timeout: 20000 });
+			}
+			if (route.path === '/admin') {
+				await page.getByTestId('admin-overview').waitFor({ state: 'visible', timeout: 20000 });
 			}
 			// Framer Motion fades auth chrome and mobile editor chrome in; scan
 			// only after those transitions settle so axe sees final colours.

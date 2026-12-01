@@ -25,6 +25,7 @@ for (const test of browserTests) run(process.execPath, [test]);
 // 8081/3001. See RUNBOOK.md and e2e/backend-real.mjs.
 if (process.env.E2E_BACKEND === '1') {
 	run(process.execPath, ['e2e/auth-cors.mjs']);
+	run(process.execPath, ['e2e/admin-real.mjs']);
 	run(process.execPath, ['e2e/backend-real.mjs']);
 	run(process.execPath, ['e2e/b1-contract.mjs']);
 	run(process.execPath, ['e2e/b2-restore.mjs']);

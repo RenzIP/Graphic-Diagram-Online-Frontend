@@ -116,6 +116,11 @@ async function filledAccountToken() {
 	return filledToken;
 }
 
+async function adminAccountToken() {
+	if (!config.adminEmail || !config.adminPassword) throw new Error('kredensial admin E2E dev tidak tersedia');
+	return login(config.adminEmail, config.adminPassword);
+}
+
 async function makeContext(theme, token = null) {
 	const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
 	if (token) {
@@ -394,6 +399,7 @@ try {
 	}, 'berisi');
 
 	await captureSurface('pengaturan', '/settings', 'settings-section-tampilan', null, null, 'pengaturan');
+	await captureSurface('admin', '/admin', 'admin-overview', await adminAccountToken(), null, 'ringkasan');
 	await captureSettingsScroll();
 	await captureLandingSection();
 	await captureNewDiagramDialog();
@@ -426,9 +432,10 @@ try {
 	if (browser) await browser.close();
 	writeFileSync(new URL('./manifest.json', screenDir), `${JSON.stringify({ ...manifest, masalah: problems }, null, 2)}\n`);
 	console.log(`W6 tangkapan layar: ${manifest.berkas.length} berkas, ${problems.length} masalah`);
-	// 30 tangkapan permukaan lama + 18 gulir + 4 bagian template + 4 dialog
-	// + 12 editor (2 tema x 2 lebar x 3 zoom).
-	const expectedFiles = 30 + widths.length * themes.length * scrollStates.length
+	// 30 tangkapan permukaan lama + 6 tangkapan /admin + 18 gulir
+	// + 4 bagian template + 4 dialog + 12 editor (2 tema x 2 lebar x 3 zoom).
+	const expectedFiles = 30 + widths.length * themes.length
+		+ widths.length * themes.length * scrollStates.length
 		+ themes.length * c5Widths.length * 2 + themes.length * c5Widths.length * c5Zooms.length;
 	if (problems.length > 0 || manifest.berkas.length !== expectedFiles) {
 		for (const problem of problems.slice(0, 5)) console.error(problem);
