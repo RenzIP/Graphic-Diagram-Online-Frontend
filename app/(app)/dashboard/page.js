@@ -26,6 +26,7 @@ import Input from '../../../components/ui/Input.js';
 import Modal from '../../../components/ui/Modal.js';
 import { ConfirmDialog, Select, Skeleton, TemplateCard } from '../../../components/ui/WebPrimitives.js';
 import CountUp from '../../../components/ui/CountUp.js';
+import Greeting from '../../../components/ui/Greeting.js';
 import Sparkline from '../../../components/ui/Sparkline.js';
 import { DIAGRAM_TYPES } from '../../../lib/utils/constants.js';
 import { DIAGRAM_TEMPLATES, getDocumentTemplate } from '../../../lib/utils/templates.js';
@@ -478,7 +479,7 @@ export default function DashboardPage() {
 			<main className="page-main">
 				<header className="page-header dashboard-header">
 					<div>
-						<h1 className="app-page-title">{copy.judul}</h1>
+						<h1 className="app-page-title"><Greeting user={user} testId="dashboard-greeting" /></h1>
 						<p className="app-page-description">{copy.deskripsi}</p>
 					</div>
 					<div className="app-header-actions">
@@ -585,8 +586,8 @@ export default function DashboardPage() {
 
 					{showEmpty ? (
 						<div className="dashboard-empty" data-testid="dashboard-empty">
-							<h2>{copy.kosong.judul}</h2>
-							<p>{copy.kosong.deskripsi}</p>
+							<h2><Greeting user={user} testId="dashboard-empty-greeting" /></h2>
+							<p>{copy.kosong.judul}. {copy.kosong.deskripsi}</p>
 							<div className="dashboard-empty-templates" data-testid="dashboard-empty-templates">
 								{LANDING_TEMPLATES.slice(0, 6).map((item) => {
 									const Icon = TEMPLATE_ICONS[item.icon];

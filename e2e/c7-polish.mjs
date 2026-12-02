@@ -5,6 +5,7 @@
 // dihapus sesudahnya bila skrip membuatnya.
 import { writeFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
+import { greetingName, greetingPart } from '../lib/web/microPolish.js';
 import { launchBrowser, loadE2EEnv } from './env.mjs';
 
 const resultFile = new URL('c7-polish-results.json', import.meta.url);
@@ -416,6 +417,80 @@ try {
 			check('c7c.sparkline.console', consoleErrors().length === 0, consoleErrors().join(' | '));
 		} finally {
 			await sparkContext.close();
+		}
+
+		// ---- 4. Sapaan personal menurut jam lokal browser --------------------
+		// Jam dibaca dari halaman dan dibandingkan dengan fungsi murni yang sama
+		// supaya asersi tidak bergantung pada jam mesin uji (batas jam boleh
+		// bergeser satu langkah karena waktu berjalan saat uji).
+		let profile = null;
+		try {
+			profile = await api('/auth/me', { token });
+		} catch (error) {
+			check('c7d.profil', false, String(error?.message || error));
+		}
+		const profileUser = profile?.data?.user ?? profile?.user ?? profile?.data ?? profile ?? null;
+		const expectedName = greetingName(profileUser);
+		for (const theme of themes) {
+			const context = await dashboardContext(theme, token);
+			try {
+				const page = await context.newPage();
+				const consoleErrors = watch(page, `sapaan.${theme.label}`);
+				await page.goto(`${origin}/dashboard`, { waitUntil: 'networkidle', timeout: 60000 });
+				await page.getByTestId('dashboard-grid').or(page.getByTestId('dashboard-empty')).first().waitFor({ state: 'visible', timeout: 30000 });
+				const header = page.getByTestId('dashboard-greeting');
+				await header.waitFor({ state: 'visible', timeout: 20000 });
+				await page.waitForFunction(() => document.querySelector('[data-testid="dashboard-greeting"]')?.getAttribute('data-greeting-state') === 'siap', null, { timeout: 15000 });
+				const measured = await page.evaluate(() => {
+					const node = document.querySelector('[data-testid="dashboard-greeting"]');
+					const title = node?.closest('h1');
+					return {
+						hour: new Date().getHours(),
+						text: node?.textContent?.trim() ?? '',
+						inHeading: Boolean(title),
+						headingTag: title?.tagName ?? null,
+						emptyState: document.querySelector('[data-testid="dashboard-empty-greeting"]')?.textContent?.trim() ?? null,
+						overflow: document.documentElement.scrollWidth - window.innerWidth
+					};
+				});
+				const allowed = new Set([greetingPart(measured.hour), greetingPart((measured.hour + 23) % 24), greetingPart((measured.hour + 1) % 24)]);
+				const part = measured.text.split(',')[0];
+				check(`c7d.sapaan.jam.${theme.label}`, allowed.has(part), `jam=${measured.hour} teks="${measured.text}"`);
+				check(`c7d.sapaan.nama.${theme.label}`, Boolean(expectedName) && measured.text === `${part}, ${expectedName}`, `diharapkan nama="${expectedName}" teks="${measured.text}"`);
+				check(`c7d.sapaan.judul.${theme.label}`, measured.inHeading && measured.headingTag === 'H1', `h1=${measured.inHeading} tag=${measured.headingTag}`);
+				check(`c7d.sapaan.kosong.${theme.label}`, measured.emptyState === null || /^(Selamat|Halo)/.test(measured.emptyState), String(measured.emptyState));
+				check(`c7d.sapaan.overflow.${theme.label}`, measured.overflow <= 1, `overflow=${measured.overflow}px`);
+				const axe = await new AxeBuilder({ page }).include('.dashboard-header').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+				const blocking = axe.violations.filter((violation) => ['serious', 'critical'].includes(violation.impact));
+				check(`c7d.sapaan.axe.${theme.label}`, blocking.length === 0, `serious/critical=${blocking.length}`);
+				check(`c7d.sapaan.console.${theme.label}`, consoleErrors().length === 0, consoleErrors().join(' | '));
+			} finally {
+				await context.close();
+			}
+		}
+
+		// Tamu: sapaan tetap muncul tanpa nama (tidak ada koma atau nama karangan).
+		const guestContext = await contextFor(browser, themes[0]);
+		try {
+			const page = await guestContext.newPage();
+			const consoleErrors = watch(page, 'sapaan.tamu');
+			await page.goto(`${origin}/dashboard`, { waitUntil: 'networkidle', timeout: 60000 });
+			await page.getByTestId('dashboard-empty').waitFor({ state: 'visible', timeout: 30000 });
+			await page.waitForFunction(() => document.querySelector('[data-testid="dashboard-empty-greeting"]')?.getAttribute('data-greeting-state') === 'siap', null, { timeout: 15000 });
+			const guest = await page.evaluate(() => ({
+				hour: new Date().getHours(),
+				header: document.querySelector('[data-testid="dashboard-greeting"]')?.textContent?.trim() ?? '',
+				empty: document.querySelector('[data-testid="dashboard-empty-greeting"]')?.textContent?.trim() ?? '',
+				emptyHeading: document.querySelector('[data-testid="dashboard-empty-greeting"]')?.closest('h2')?.tagName ?? null,
+				headingCount: document.querySelectorAll('h1').length
+			}));
+			const guestAllowed = new Set([greetingPart(guest.hour), greetingPart((guest.hour + 23) % 24), greetingPart((guest.hour + 1) % 24)]);
+			check('c7d.tamu.tanpa-nama', !guest.header.includes(',') && !guest.empty.includes(',') && guestAllowed.has(guest.header.split(',')[0]), `header="${guest.header}" empty="${guest.empty}"`);
+			check('c7d.tamu.dua-tempat', guest.empty === guest.header && guest.emptyHeading === 'H2', `empty="${guest.empty}" tag=${guest.emptyHeading}`);
+			check('c7d.tamu.satu-h1', guest.headingCount === 1, `h1=${guest.headingCount}`);
+			check('c7d.tamu.console', consoleErrors().length === 0, consoleErrors().join(' | '));
+		} finally {
+			await guestContext.close();
 		}
 	}
 } finally {
