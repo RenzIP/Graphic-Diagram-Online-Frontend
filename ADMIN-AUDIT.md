@@ -194,7 +194,7 @@ Semua perbaikan dikerjakan berurutan, satu commit per sub-tugas, tanpa push/PR/m
 | 5. Label campur + `confirm()` native | **Diperbaiki** | Modal bersama untuk ubah peran dan hapus, teks Indonesia, toast tiap aksi. E2E: `admin.peran.dialog.nama`, `admin.hapus.dialog.nama`. |
 | 6. Semantik tab + axe `region` | **Diperbaiki** | `role="tablist"/"tab"`, `aria-selected`, roving panah/Home/End, fokus terlihat; pelanggaran `region` pada `#app-sidebar-toggle` dihilangkan. E2E: `admin.tab.panah`, `admin.tab.fokus`; `w10-axe` memindai `/admin` pada 1440 terang dan 375 gelap dengan 0 serious/critical. |
 | 7. `window.location.href`, nama kosong, baris 99px | **Diperbaiki** | Tombol `Lihat` memakai `Button href`/`next/link`, nama memakai email atau `Tanpa nama`, kolom workspace/project dibungkus agar baris 375px konsisten tanpa overflow. E2E `w10.overflow.admin-*`, enam tangkapan `/admin` (375/768/1440 × gelap/terang) di `npm run shots` (74 berkas, 0 masalah). |
-| 8. Tidak ada jaring pengaman otomatis | **Diperbaiki** | `test/test-admin-page.mjs` (6/0), `e2e/admin-real.mjs` (29/0), `/admin` masuk `e2e/run-all.mjs`, `e2e/w10-axe.mjs` (41/0, serious/critical 0), dan `e2e/shots.mjs` dengan `data-testid` stabil. |
+| 8. Tidak ada jaring pengaman otomatis | **Diperbaiki** | `test/test-admin-page.mjs` (7/0), `e2e/admin-real.mjs` (29/0), `/admin` masuk `e2e/run-all.mjs`, `e2e/w10-axe.mjs` (41/0, serious/critical 0), dan `e2e/shots.mjs` dengan `data-testid` stabil. |
 | 9. Persistensi dan efek samping hapus | **Diperbaiki** | E2E menghapus diagram, workspace, dan pengguna uji lewat dialog, lalu memverifikasi 404/401 setelah refresh; `finally` membersihkan sisa data. Go test memeriksa rantai `created_by`, versi, keanggotaan, dan proyek. |
 | 10. RBAC workspace vs admin global | **Diperbaiki** | `middleware/admin_db_test.go` membuktikan owner/editor/viewer non-admin tetap ditolak di endpoint admin. E2E: `admin.nonadmin.redirect`. |
 | 11. Akun admin nyata + login penuh | **Diperbaiki** | ADM-0 menyiapkan `gradiol-e2e-admin@example.invalid` (UUID `...e210`); E2E login lewat formulir nyata, bukan token sintetis: `admin.login.api`, `admin.login.browser`. |
@@ -202,3 +202,34 @@ Semua perbaikan dikerjakan berurutan, satu commit per sub-tugas, tanpa push/PR/m
 **Ditunda sengaja:** usulan butir 8 di Bagian 4 (audit log aksi admin dengan actor, target, dan hasil) membutuhkan tabel/migrasi baru, sehingga **tidak dikerjakan** sesuai instruksi. Statusnya: ditunda menunggu keputusan migrasi.
 
 **Belum teruji:** produksi/staging, alur login OAuth penyedia penuh, pembaca layar fisik, dan perangkat sentuh. Perubahan backend baru hanya ada di `main` lokal dan **belum** diterapkan ke produksi. Detail gerbang akhir ada di `PROGRESS.md`, `RUNBOOK.md`, dan `BACKEND-CHANGES.md`.
+
+---
+
+## 7. Penyempurnaan alur admin (ADM-4, 2026-12-02)
+
+Pemeriksaan ulang setelah ADM-3 menunjukkan inti admin sudah benar, tetapi ringkasan masih terlalu pasif dan beberapa alur daftar belum punya jalan keluar. Penyempurnaan berikut **hanya menyentuh frontend**; tidak ada perubahan backend, skema, migrasi, dependency, atau RBAC.
+
+| Area | Sebelum | Sesudah |
+|---|---|---|
+| Ringkasan | 4 angka statis | Kartu pengguna/ruang kerja/diagram dapat diklik menuju tab terkait; panel **Pendaftar terbaru** dan **Diagram terbaru** (5 data) memberi konteks cepat. |
+| Kesegaran data | Hanya `Coba lagi` saat galat | Tombol **Muat ulang** selalu tersedia dan label **Diperbarui HH.MM** menunjukkan waktu muat terakhir. |
+| Daftar pengguna | Peran + tanggal daftar | Tambahan kolom **Status** dan **Terakhir masuk** tanpa mengubah urutan `status-pill` peran yang dipakai E2E. |
+| Daftar diagram | Hanya diperbarui | Tambahan kolom **Dibuat** di samping **Diperbarui**. |
+| Daftar ruang kerja | Nama saja | Slug ditampilkan sebagai metadata sekunder di bawah nama. |
+| Filter kosong | Empty state tanpa aksi | Tombol **Hapus pencarian & filter** muncul saat pencarian/filter aktif. |
+| Hapus baris terakhir | Halaman bisa kosong | Halaman otomatis mundur satu tingkat bila baris terakhir di halaman itu dihapus. |
+| Dialog hapus | Dampak generik | Dampak spesifik per jenis data (akun/ruang kerja/diagram) dijelaskan sebelum konfirmasi. |
+| Galat aksi | Banner tanpa kontrol | Banner dapat ditutup; galat 403 pada muat data menawarkan **Kembali ke dashboard** alih-alih retry sia-sia. |
+| Pindah tab | Query lama sempat terbawa 300 ms | `searchQuery` ikut direset langsung saat tab berganti. |
+
+Bukti gerbang:
+
+- `npm run lint` → 0 error (1 warning lama `postcss.config.mjs`).
+- `npm run test:unit` → 152/152 lulus; `test/test-admin-page.mjs` → 7/7.
+- `npm run build` → sukses, 12 rute.
+- `e2e/admin-real.mjs` → 29/29 lulus (login, ubah peran, hapus diagram/workspace/pengguna, simulasi 500, retry).
+- `E2E_BACKEND=1 node e2e/w10-axe.mjs` → 41/41 lulus.
+- Tangkapan browser nyata: `C:\Users\Isep\AppData\Local\Temp\opencode\web-shots\admin-*-new.png` (Ringkasan, Pengguna, Ruang kerja, Diagram) pada 1440×950, tanpa error konsol.
+
+**Masih butuh backend (belum dikerjakan):** filter status pengguna, aksi ubah status, hitungan anggota/proyek/diagram per ruang kerja, dan audit log aksi admin. Semua itu memerlukan endpoint/agregasi baru atau tabel audit, sehingga sengaja ditunda agar ADM-4 tetap frontend-only.
+

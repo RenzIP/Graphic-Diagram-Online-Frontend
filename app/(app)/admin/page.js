@@ -57,6 +57,20 @@ const TYPE_OPTIONS = [
 
 const TYPE_LABELS = Object.fromEntries(TYPE_OPTIONS.filter((option) => option.value).map((option) => [option.value, option.label]));
 const SEARCH_LABELS = { users: 'pengguna', workspaces: 'ruang kerja', diagrams: 'diagram' };
+const RECENT_LIMIT = 5;
+
+const STATUS_LABELS = {
+	active: 'Aktif',
+	suspended: 'Ditangguhkan',
+	inactive: 'Nonaktif',
+	pending: 'Menunggu'
+};
+
+const DELETE_IMPACT = {
+	user: 'Akun, keanggotaan ruang kerja, dan penautan pembuat konten akan dibersihkan. Ruang kerja milik pengguna ikut dihapus bila tidak memiliki anggota lain.',
+	workspace: 'Seluruh proyek, diagram, riwayat versi, dan keanggotaan di dalam ruang kerja ini ikut terhapus.',
+	document: 'Diagram beserta seluruh riwayat versinya akan terhapus.'
+};
 
 function formatDate(dateStr) {
 	if (!dateStr) return '-';
@@ -69,6 +83,21 @@ function formatDate(dateStr) {
 		hour: '2-digit',
 		minute: '2-digit'
 	});
+}
+
+function formatClock(date) {
+	if (!date) return null;
+	return date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+}
+
+function formatLastLogin(dateStr) {
+	if (!dateStr) return 'Belum pernah';
+	return formatDate(dateStr);
+}
+
+function statusLabel(status) {
+	if (!status) return '-';
+	return STATUS_LABELS[String(status).toLowerCase()] || status;
 }
 
 function errorMessage(error, fallback) {
@@ -100,6 +129,7 @@ export default function AdminPage() {
 	const [loading, setLoading] = useState(true);
 	const [reloadToken, setReloadToken] = useState(0);
 	const [loadError, setLoadError] = useState(null);
+	const [loadErrorStatus, setLoadErrorStatus] = useState(null);
 	const [actionError, setActionError] = useState(null);
 
 	const [searchInput, setSearchInput] = useState('');
@@ -120,6 +150,8 @@ export default function AdminPage() {
 	const [confirmDelete, setConfirmDelete] = useState(null);
 	const [confirmRole, setConfirmRole] = useState(null);
 	const [isProcessing, setIsProcessing] = useState(false);
+	const [recent, setRecent] = useState({ users: [], documents: [], loading: false, error: null });
+	const [lastUpdated, setLastUpdated] = useState(null);
 
 	useEffect(() => {
 		if (!authLoading && !user) {
@@ -137,12 +169,15 @@ export default function AdminPage() {
 	function selectTab(id) {
 		setActiveTab(id);
 		setSearchInput('');
+		setSearchQuery('');
 		setRoleFilter('');
 		setTypeFilter('');
 		setSort(DEFAULT_SORT[id]);
 		setOrder('desc');
 		setPage(0);
+		setTotal(0);
 		setLoadError(null);
+		setLoadErrorStatus(null);
 		setActionError(null);
 	}
 
@@ -177,6 +212,7 @@ export default function AdminPage() {
 		let cancelled = false;
 		setLoading(true);
 		setLoadError(null);
+		setLoadErrorStatus(null);
 
 		const params = buildParams();
 		let request;
@@ -188,6 +224,7 @@ export default function AdminPage() {
 		request
 			.then((response) => {
 				if (cancelled) return;
+				setLastUpdated(new Date());
 				if (activeTab === 'overview') {
 					setOverview(response?.data ?? response ?? {});
 					return;
@@ -200,7 +237,10 @@ export default function AdminPage() {
 				if (activeTab === 'diagrams') setDocumentsList(rows);
 			})
 			.catch((error) => {
-				if (!cancelled) setLoadError(errorMessage(error, 'Data tidak dapat dimuat.'));
+				if (!cancelled) {
+					setLoadError(errorMessage(error, 'Data tidak dapat dimuat.'));
+					setLoadErrorStatus(error?.status ?? null);
+				}
 			})
 			.finally(() => {
 				if (!cancelled) setLoading(false);
@@ -209,8 +249,41 @@ export default function AdminPage() {
 		return () => { cancelled = true; };
 	}, [activeTab, buildParams, reloadToken, user]);
 
+	useEffect(() => {
+		if (!user || user.role !== 'admin' || activeTab !== 'overview') return undefined;
+		let cancelled = false;
+		setRecent((current) => ({ ...current, loading: true, error: null }));
+
+		const recentParams = { limit: String(RECENT_LIMIT), offset: '0', sort: 'created_at', order: 'desc' };
+		Promise.all([
+			adminApi.listUsers(recentParams),
+			adminApi.listDocuments(recentParams)
+		])
+			.then(([usersResponse, documentsResponse]) => {
+				if (cancelled) return;
+				const users = Array.isArray(usersResponse) ? usersResponse : (usersResponse?.data ?? []);
+				const documents = Array.isArray(documentsResponse) ? documentsResponse : (documentsResponse?.data ?? []);
+				setRecent({ users, documents, loading: false, error: null });
+			})
+			.catch((error) => {
+				if (cancelled) return;
+				setRecent({ users: [], documents: [], loading: false, error: errorMessage(error, 'Aktivitas terbaru tidak dapat dimuat.') });
+			});
+
+		return () => { cancelled = true; };
+	}, [activeTab, reloadToken, user]);
+
+	function clearFilters() {
+		setSearchInput('');
+		setSearchQuery('');
+		setRoleFilter('');
+		setTypeFilter('');
+		setPage(0);
+	}
+
 	function retryLoad() {
 		setLoadError(null);
+		setLoadErrorStatus(null);
 		setReloadToken((value) => value + 1);
 	}
 
@@ -259,7 +332,10 @@ export default function AdminPage() {
 			if (type === 'document') setDocumentsList((items) => items.filter((item) => item.id !== id));
 			notify(`${name} berhasil dihapus.`, 'success');
 			setConfirmDelete(null);
-			setReloadToken((value) => value + 1);
+			// Jika baris terakhir di halaman ini dihapus, mundur satu halaman
+			// agar pengguna tidak melihat tabel kosong padahal data lain ada.
+			if (list.length - 1 <= 0 && page > 0) setPage((value) => Math.max(0, value - 1));
+			else setReloadToken((value) => value + 1);
 		} catch (error) {
 			const message = errorMessage(error, 'Data gagal dihapus.');
 			setActionError(message);
@@ -272,6 +348,7 @@ export default function AdminPage() {
 	const list = activeTab === 'users' ? usersList : activeTab === 'workspaces' ? workspacesList : documentsList;
 	const totalPages = Math.max(1, Math.ceil(total / limit));
 	const isListTab = activeTab !== 'overview';
+	const hasActiveFilters = Boolean(searchQuery || roleFilter || typeFilter);
 	const selfId = user?.id;
 
 	if (!user || user.role !== 'admin') {
@@ -304,6 +381,19 @@ export default function AdminPage() {
 								/>
 							</div>
 						)}
+						{lastUpdated ? (
+							<span className="app-meta" data-testid="admin-last-updated">Diperbarui {formatClock(lastUpdated)}</span>
+						) : null}
+						<Button
+							variant="ghost"
+							size="sm"
+							onClick={retryLoad}
+							disabled={loading}
+							aria-label="Muat ulang data admin"
+							data-testid="admin-refresh"
+						>
+							{loading ? 'Memuat...' : 'Muat ulang'}
+						</Button>
 					</div>
 				</header>
 
@@ -341,7 +431,8 @@ export default function AdminPage() {
 				>
 					{actionError && (
 						<div className="app-admin-action-error" role="alert" data-testid="admin-action-error">
-							{actionError}
+							<span>{actionError}</span>
+							<Button variant="ghost" size="sm" onClick={() => setActionError(null)} aria-label="Tutup pesan galat">Tutup</Button>
 						</div>
 					)}
 
@@ -350,50 +441,129 @@ export default function AdminPage() {
 							<h3 className="web-empty-title">Gagal memuat data</h3>
 							<p className="web-card-description">{loadError}</p>
 							<div className="web-empty-actions">
-								<Button variant="accent" onClick={retryLoad} data-testid="admin-retry">Coba lagi</Button>
+								{loadErrorStatus === 403 ? (
+									<Button variant="accent" href="/dashboard" data-testid="admin-back-dashboard">Kembali ke dashboard</Button>
+								) : (
+									<Button variant="accent" onClick={retryLoad} data-testid="admin-retry">Coba lagi</Button>
+								)}
 							</div>
 						</div>
 					)}
 
 					{!loadError && activeTab === 'overview' && (
-						<section className="stat-strip" data-testid="admin-overview">
-							{loading ? (
-								Array.from({ length: 4 }).map((_, index) => (
-									<div className="metric-card" key={index} data-testid="admin-overview-skeleton">
-										<Skeleton width="60%" height={12} />
-										<Skeleton width="40%" height={28} />
-										<Skeleton width="80%" height={10} />
-									</div>
-								))
-							) : (
-								<>
-									<div className="metric-card">
-										<div className="metric-label">Total pengguna</div>
-										<div className="metric-value" data-testid="admin-metric-users">{overview.users ?? 0}</div>
-										<div className="metric-detail">Terdaftar di platform</div>
-									</div>
-									<div className="metric-card">
-										<div className="metric-label">Total ruang kerja</div>
-										<div className="metric-value" data-testid="admin-metric-workspaces">{overview.workspaces ?? 0}</div>
-										<div className="metric-detail">Ruang kerja kolaboratif</div>
-									</div>
-									<div className="metric-card">
-										<div className="metric-label">Total proyek</div>
-										<div className="metric-value" data-testid="admin-metric-projects">{overview.projects ?? 0}</div>
-										<div className="metric-detail">Direktori dalam ruang kerja</div>
-									</div>
-									<div className="metric-card">
-										<div className="metric-label">Total diagram</div>
-										<div className="metric-value" data-testid="admin-metric-documents">{overview.documents ?? 0}</div>
-										<div className="metric-detail">Dokumen dan kanvas dibuat</div>
-									</div>
-								</>
-							)}
-						</section>
+						<>
+							<section className="stat-strip" data-testid="admin-overview" aria-busy={loading}>
+								{loading ? (
+									Array.from({ length: 4 }).map((_, index) => (
+										<div className="metric-card" key={index} data-testid="admin-overview-skeleton">
+											<Skeleton width="60%" height={12} />
+											<Skeleton width="40%" height={28} />
+											<Skeleton width="80%" height={10} />
+										</div>
+									))
+								) : (
+									<>
+										<button type="button" className="metric-card is-action" onClick={() => selectTab('users')} data-testid="admin-metric-users-card">
+											<span className="metric-label">Total pengguna</span>
+											<span className="metric-value" data-testid="admin-metric-users">{overview.users ?? 0}</span>
+											<span className="metric-detail">Buka daftar pengguna</span>
+										</button>
+										<button type="button" className="metric-card is-action" onClick={() => selectTab('workspaces')} data-testid="admin-metric-workspaces-card">
+											<span className="metric-label">Total ruang kerja</span>
+											<span className="metric-value" data-testid="admin-metric-workspaces">{overview.workspaces ?? 0}</span>
+											<span className="metric-detail">Buka daftar ruang kerja</span>
+										</button>
+										<div className="metric-card">
+											<div className="metric-label">Total proyek</div>
+											<div className="metric-value" data-testid="admin-metric-projects">{overview.projects ?? 0}</div>
+											<div className="metric-detail">Direktori dalam ruang kerja</div>
+										</div>
+										<button type="button" className="metric-card is-action" onClick={() => selectTab('diagrams')} data-testid="admin-metric-documents-card">
+											<span className="metric-label">Total diagram</span>
+											<span className="metric-value" data-testid="admin-metric-documents">{overview.documents ?? 0}</span>
+											<span className="metric-detail">Buka daftar diagram</span>
+										</button>
+									</>
+								)}
+							</section>
+
+							<section className="app-admin-recent" data-testid="admin-recent" aria-busy={recent.loading}>
+								<article className="app-admin-recent-card">
+									<header className="app-admin-recent-head">
+										<div>
+											<h2 className="app-panel-title">Pendaftar terbaru</h2>
+											<p className="app-meta">{RECENT_LIMIT} akun yang paling baru bergabung.</p>
+										</div>
+										<Button variant="ghost" size="sm" onClick={() => selectTab('users')} data-testid="admin-recent-users-all">Lihat semua</Button>
+									</header>
+									{recent.loading ? (
+										<div className="app-admin-recent-list">
+											{Array.from({ length: 3 }).map((_, index) => (
+												<div className="app-admin-recent-item" key={index} data-testid="admin-recent-skeleton">
+													<Skeleton width="45%" height={12} />
+													<Skeleton width="25%" height={10} />
+												</div>
+											))}
+										</div>
+									) : recent.users.length === 0 ? (
+										<p className="app-meta">Belum ada pengguna terdaftar.</p>
+									) : (
+										<ul className="app-admin-recent-list">
+											{recent.users.map((item) => (
+												<li className="app-admin-recent-item" key={item.id}>
+													<span className="app-admin-recent-main">
+														<span className="app-panel-title">{displayName(item)}</span>
+														<span className="app-meta">{item.email || 'Tanpa email'}</span>
+													</span>
+													<span className="app-meta">{formatDate(item.created_at)}</span>
+												</li>
+											))}
+										</ul>
+									)}
+								</article>
+
+								<article className="app-admin-recent-card">
+									<header className="app-admin-recent-head">
+										<div>
+											<h2 className="app-panel-title">Diagram terbaru</h2>
+											<p className="app-meta">{RECENT_LIMIT} diagram yang terakhir dibuat.</p>
+										</div>
+										<Button variant="ghost" size="sm" onClick={() => selectTab('diagrams')} data-testid="admin-recent-diagrams-all">Lihat semua</Button>
+									</header>
+									{recent.loading ? (
+										<div className="app-admin-recent-list">
+											{Array.from({ length: 3 }).map((_, index) => (
+												<div className="app-admin-recent-item" key={index} data-testid="admin-recent-skeleton">
+													<Skeleton width="50%" height={12} />
+													<Skeleton width="30%" height={10} />
+												</div>
+											))}
+										</div>
+									) : recent.documents.length === 0 ? (
+										<p className="app-meta">Belum ada diagram dibuat.</p>
+									) : (
+										<ul className="app-admin-recent-list">
+											{recent.documents.map((item) => (
+												<li className="app-admin-recent-item" key={item.id}>
+													<span className="app-admin-recent-main">
+														<span className="app-panel-title">{item.title || 'Tanpa judul'}</span>
+														<span className="app-meta">
+															{item.workspace_name || 'Tanpa ruang kerja'} · {TYPE_LABELS[item.diagram_type] || item.diagram_type || '-'}
+														</span>
+													</span>
+													<span className="app-meta">{formatDate(item.created_at)}</span>
+												</li>
+											))}
+										</ul>
+									)}
+								</article>
+								{recent.error ? <p className="app-meta" role="status">{recent.error}</p> : null}
+							</section>
+						</>
 					)}
 
 					{!loadError && isListTab && (
-						<section className="data-table">
+						<section className="data-table" aria-busy={loading}>
 							<div className="app-admin-filters">
 								{activeTab === 'users' && (
 									<Select
@@ -438,6 +608,9 @@ export default function AdminPage() {
 
 							<div className="overflow-x-auto">
 								<table>
+									<caption className="sr-only">
+										{activeTab === 'users' ? 'Daftar pengguna' : activeTab === 'workspaces' ? 'Daftar ruang kerja' : 'Daftar diagram'}
+									</caption>
 									<thead>
 										{activeTab === 'users' && (
 											<tr>
@@ -446,6 +619,8 @@ export default function AdminPage() {
 												<th>Nama lengkap</th>
 												<th>Email</th>
 												<th>Peran</th>
+												<th>Status</th>
+												<th>Terakhir masuk</th>
 												<th>Tanggal daftar</th>
 												<th className="text-right">Aksi</th>
 											</tr>
@@ -468,6 +643,7 @@ export default function AdminPage() {
 												<th>Jenis</th>
 												<th>Ruang kerja / Proyek</th>
 												<th>Pembuat</th>
+												<th>Dibuat</th>
 												<th>Diperbarui</th>
 												<th className="text-right">Aksi</th>
 											</tr>
@@ -477,7 +653,7 @@ export default function AdminPage() {
 										{loading ? (
 											Array.from({ length: 5 }).map((_, index) => (
 												<tr key={index} data-testid="admin-list-skeleton">
-													<td colSpan={7}>
+													<td colSpan={activeTab === 'users' ? 9 : activeTab === 'diagrams' ? 8 : 7}>
 														<div className="grid gap-3 px-6 py-4">
 															<Skeleton width="30%" height={12} />
 															<Skeleton width="90%" height={12} />
@@ -487,10 +663,17 @@ export default function AdminPage() {
 											))
 										) : list.length === 0 ? (
 											<tr>
-												<td colSpan={7}>
+												<td colSpan={activeTab === 'users' ? 9 : activeTab === 'diagrams' ? 8 : 7}>
 													<EmptyState
-														title="Tidak ada data"
-														description="Belum ada data untuk bagian ini atau tidak cocok dengan pencarian dan filter."
+														title={hasActiveFilters ? 'Tidak ada hasil' : 'Tidak ada data'}
+														description={hasActiveFilters
+															? 'Tidak ada data yang cocok dengan pencarian atau filter yang aktif.'
+															: 'Belum ada data untuk bagian ini.'}
+														actions={hasActiveFilters ? (
+															<Button variant="secondary" size="sm" onClick={clearFilters} data-testid="admin-clear-filters">
+																Hapus pencarian &amp; filter
+															</Button>
+														) : undefined}
 														data-testid="admin-empty-state"
 													/>
 												</td>
@@ -506,6 +689,8 @@ export default function AdminPage() {
 															<td className="app-meta app-admin-cell-wrap">{item.full_name || '-'}</td>
 															<td className="app-meta app-admin-cell-wrap">{item.email || '-'}</td>
 															<td><span className="status-pill">{item.role === 'admin' ? 'Admin' : 'Pengguna'}</span></td>
+															<td><span className="status-pill">{statusLabel(item.status)}</span></td>
+															<td className="app-meta">{formatLastLogin(item.last_login)}</td>
 															<td className="app-meta">{formatDate(item.created_at)}</td>
 															<td>
 																<div className="app-admin-actions">
@@ -540,7 +725,10 @@ export default function AdminPage() {
 
 													{activeTab === 'workspaces' && (
 														<>
-															<td className="app-admin-cell-wrap"><div className="app-panel-title">{item.name || '-'}</div></td>
+															<td className="app-admin-cell-wrap">
+																<div className="app-panel-title">{item.name || '-'}</div>
+																{item.slug ? <div className="app-meta opacity-60">{item.slug}</div> : null}
+															</td>
 															<td className="app-meta app-admin-cell-wrap">{item.description || '-'}</td>
 															<td className="app-meta app-admin-cell-wrap">{ownerName(item)}</td>
 															<td className="app-meta app-admin-cell-wrap">{item.owner_email || '-'}</td>
@@ -572,6 +760,7 @@ export default function AdminPage() {
 																</span>
 															</td>
 															<td className="app-meta app-admin-cell-wrap">{item.creator_name || 'Tanpa nama'}</td>
+															<td className="app-meta">{formatDate(item.created_at)}</td>
 															<td className="app-meta">{formatDate(item.updated_at)}</td>
 															<td>
 																<div className="app-admin-actions">
@@ -633,6 +822,9 @@ export default function AdminPage() {
 						Ubah peran <span className="app-panel-title">{confirmRole?.name}</span> menjadi{' '}
 						<span className="app-panel-title">{confirmRole?.targetRole === 'admin' ? 'Admin' : 'Pengguna'}</span>?
 					</p>
+					<p className="app-meta mb-6">
+						Admin dapat mengelola seluruh pengguna, ruang kerja, dan diagram. Pastikan perubahan ini disengaja.
+					</p>
 					<div className="flex justify-end gap-3">
 						<Button variant="ghost" onClick={() => setConfirmRole(null)} disabled={isProcessing} data-testid="admin-role-cancel">Batal</Button>
 						<Button variant="accent" onClick={executeRoleChange} disabled={isProcessing} data-testid="admin-role-confirm">
@@ -648,6 +840,7 @@ export default function AdminPage() {
 						Apakah Anda yakin ingin menghapus {confirmDelete?.type === 'user' ? 'pengguna' : confirmDelete?.type === 'workspace' ? 'ruang kerja' : 'diagram'}{' '}
 						<span className="app-panel-title">{confirmDelete?.name}</span>? Tindakan ini permanen dan menghapus data terkait.
 					</p>
+					<p className="app-meta mb-6" data-testid="admin-delete-impact">{DELETE_IMPACT[confirmDelete?.type]}</p>
 					<div className="flex justify-end gap-3">
 						<Button variant="ghost" onClick={() => setConfirmDelete(null)} disabled={isProcessing} data-testid="admin-delete-cancel">Batal</Button>
 						<Button variant="danger" onClick={executeDeletion} disabled={isProcessing} data-testid="admin-delete-confirm">

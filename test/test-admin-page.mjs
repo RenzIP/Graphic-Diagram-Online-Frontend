@@ -66,3 +66,19 @@ test('toggle sidebar berada di landmark dan baris diagram dibungkus rapat', () =
 	assert.match(css, /overflow-wrap: anywhere/);
 	assert.equal(css.includes('admin-sections'), false);
 });
+
+test('admin menampilkan aktivitas terbaru, status pengguna, dan pemulihan filter', () => {
+	assert.match(page, /data-testid="admin-recent"/);
+	assert.match(page, /data-testid="admin-recent-users-all"/);
+	assert.match(page, /data-testid="admin-recent-diagrams-all"/);
+	assert.match(page, /data-testid="admin-refresh"/);
+	assert.match(page, /data-testid="admin-last-updated"/);
+	assert.match(page, /data-testid="admin-clear-filters"/);
+	assert.match(page, /data-testid="admin-delete-impact"/);
+	assert.match(page, /formatLastLogin\(item\.last_login\)/);
+	assert.match(page, /statusLabel\(item\.status\)/);
+	assert.match(page, /const RECENT_LIMIT = 5;/);
+	assert.match(page, /setSearchQuery\(''\)/);
+	assert.match(css, /\.app-admin-recent \{/);
+	assert.match(css, /\.app-v2 \.metric-card\.is-action/);
+});
