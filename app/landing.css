@@ -81,7 +81,31 @@
 }
 
 .landing-hero {
+	position: relative;
+	isolation: isolate;
 	padding: clamp(3.5rem, 8vw, 6.5rem) 0 clamp(4.5rem, 10vw, 8rem);
+}
+
+/* C7a: noise SVG 2,5% memakai `currentColor` dari token --text. Lapisan ini
+   dekoratif, tidak menangkap klik, dan berada di bawah konten (z-index 1),
+   sehingga kontras teks tidak berubah. Uji hitungrasio ada di axe. */
+.landing-hero-texture {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+	width: 100%;
+	height: 100%;
+	color: var(--text);
+	fill: currentColor;
+	opacity: 0.025;
+	pointer-events: none;
+	-webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95), rgba(0, 0, 0, 0.35) 70%, transparent 96%);
+	mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95), rgba(0, 0, 0, 0.35) 70%, transparent 96%);
+}
+
+.landing-hero > .landing-container {
+	position: relative;
+	z-index: 1;
 }
 
 .landing-hero-grid {

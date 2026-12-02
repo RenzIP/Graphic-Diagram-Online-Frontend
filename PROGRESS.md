@@ -1482,3 +1482,14 @@ $env:E2E_STRICT='1'; $env:E2E_BACKEND='1'; node e2e/run-all.mjs
 - **Fixture dan batas:** DB verifikasi baru tidak memiliki versi dengan `view.positions`, sehingga satu baris `document_versions` uji lokal ditambahkan langsung di DB `15432` tanpa skema/migrasi dan tanpa masuk commit; jika DB dibuat ulang, fixture itu perlu dibuat lagi. `go test` membuktikan guard konkurensi 409; guard "admin terakhir" tidak diuji terpisah di UI karena guard diri sendiri 422 lebih dulu.
 - **Belum teruji:** produksi/staging, alur login OAuth penyedia penuh (smoke hanya membuktikan redirect, `client_id` tidak kosong, dan callback `8081`), pembaca layar fisik, perangkat sentuh/kapan ketik fisik, dan item `incomplete` axe. Audit log aksi admin tetap ditunda menunggu keputusan migrasi. Perubahan backend baru hanya ada di `main` lokal dan **belum** diterapkan ke produksi.
 
+
+---
+
+## C7a — Tekstur noise hero landing (selesai)
+
+- **Commit:** commit ini (satu commit setelah `0884a79`).
+- **Perubahan:** komponen `HeroTexture` di `app/page.js` menaruh satu SVG `feTurbulence` (ubin 160px) di dalam `.landing-hero`, `aria-hidden`/`focusable="false"`, `pointer-events: none`, `opacity: 0.025`, warna dari token `--text` (`currentColor`), dan `mask-image` agar memudar ke bawah. Konten hero diberi `z-index: 1` sehingga lapisan noise selalu di belakang teks dan mockup. Tidak ada dependency, migrasi, atau perubahan logika.
+- **File:** `app/page.js`, `app/landing.css`, `test/test-c7a-hero-texture.mjs` (baru, 2 test), `e2e/c7-polish.mjs` (baru, bukti browser), `PROGRESS.md`.
+- **Gerbang:** lint 0 error; `next build` 12 route sukses; unit `test-c7a` 2 pass / 0 fail; `node e2e/c7-polish.mjs` 22 pass / 0 fail (opacity 0.025, `pointer-events: none`, z-index 0 < 1, mask aktif, axe khusus hero 0 serious/critical di gelap+terang, 0 error konsol, tanpa overflow 375/1440); `node e2e/w10-axe.mjs` 32 pass / 0 fail. Server `3000`/`3001` dijalankan ulang dari build ini.
+- **Uji manual:** (1) buka `/` dan perhatikan permukaan hero pada layar besar — butir halus hanya terlihat sebagai tekstur, bukan pola atau bintik keras; (2) ganti tema terang/gelap dan pastikan tekstur mengikuti warna teks masing-masing; (3) pilih teks judul/subjudul dan pastikan lapisan noise tidak menangkap klik/drag; (4) gulir ke bawah sampai bagian DSL dan pastikan tekstur memudar, tidak memotong tajam.
+- **Belum teruji:** penilaian estetika (butir terlalu halus/terang pada monitor tertentu) hanya bisa dinilai manusia; GPU/perangkat sentuh fisik belum diuji.

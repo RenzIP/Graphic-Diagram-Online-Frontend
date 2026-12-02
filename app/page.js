@@ -42,6 +42,27 @@ const navItems = [
 	{ id: 'faq', label: copy.nav.faq }
 ];
 
+// C7a: tekstur noise SVG sangat halus di latar hero. Satu ubin 160px
+// diulang agar biaya filter tetap kecil; warna diambil dari token --text
+// lewat `currentColor`, jadi gelap/terang memakai warna teks masing-masing
+// dan opacity rendah (2,5%) tidak mengubah kontras teks di atasnya.
+function HeroTexture() {
+	return (
+		<svg className="landing-hero-texture" data-testid="landing-hero-texture" aria-hidden="true" focusable="false" preserveAspectRatio="none">
+			<defs>
+				<filter id="landing-hero-noise" x="0" y="0" width="100%" height="100%">
+					<feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch" />
+					<feColorMatrix type="saturate" values="0" />
+				</filter>
+				<pattern id="landing-hero-noise-pattern" width="160" height="160" patternUnits="userSpaceOnUse">
+					<rect width="160" height="160" filter="url(#landing-hero-noise)" />
+				</pattern>
+			</defs>
+			<rect width="100%" height="100%" fill="url(#landing-hero-noise-pattern)" />
+		</svg>
+	);
+}
+
 function MockupPanel() {
 	return (
 		<div className="hero-mockup" data-testid="hero-mockup" aria-label={copy.preview.judul}>
@@ -199,7 +220,8 @@ export default function LandingPage() {
 			</header>
 
 			<main>
-				<section className="landing-hero" aria-labelledby="landing-judul">
+				<section className="landing-hero" aria-labelledby="landing-judul" data-testid="landing-hero">
+					<HeroTexture />
 					<div className="landing-container landing-hero-grid">
 						<div className="landing-hero-copy">
 							<p className="section-kicker">{copy.hero.eyebrow}</p>
