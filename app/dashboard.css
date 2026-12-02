@@ -345,6 +345,41 @@
 	border-color: var(--border-strong);
 }
 
+/* C7b: kemiringan halus 0,6° pada kartu template dan kartu diagram. Hanya
+   pada perangkat berhover dan layar >=768px supaya kotak miring tidak
+   menambah lebar gulir di ponsel. Arah bergantian agar terasa organik. */
+@media (hover: hover) and (min-width: 768px) {
+	.dashboard-card,
+	.dashboard-compact-templates .web-template-card,
+	.dashboard-empty-templates .web-template-card,
+	.dashboard-template-gallery .web-template-card {
+		transition:
+			border-color var(--duration-quiet) var(--ease-quiet),
+			transform 180ms var(--ease-quiet);
+	}
+
+	.dashboard-card:hover,
+	.dashboard-card:focus-within,
+	.dashboard-card:focus-visible,
+	.dashboard-compact-templates .web-template-card:hover,
+	.dashboard-compact-templates .web-template-card:focus-visible,
+	.dashboard-empty-templates .web-template-card:hover,
+	.dashboard-empty-templates .web-template-card:focus-visible,
+	.dashboard-template-gallery .web-template-card:hover,
+	.dashboard-template-gallery .web-template-card:focus-visible {
+		transform: rotate(-0.6deg);
+	}
+
+	.dashboard-card-grid > .dashboard-card:nth-child(even):hover,
+	.dashboard-card-grid > .dashboard-card:nth-child(even):focus-within,
+	.dashboard-compact-templates > .web-template-card:nth-child(even):hover,
+	.dashboard-compact-templates > .web-template-card:nth-child(even):focus-visible,
+	.dashboard-empty-templates > .web-template-card:nth-child(even):hover,
+	.dashboard-template-gallery > .web-template-card:nth-child(even):hover {
+		transform: rotate(0.6deg);
+	}
+}
+
 .dashboard-card-preview {
 	display: block;
 	min-width: 0;
@@ -710,4 +745,27 @@
 	.dashboard-card,
 	.dashboard-pinned,
 	.dashboard-menu summary { transition: none; }
+
+	.dashboard-card:hover,
+	.dashboard-card:focus-within,
+	.dashboard-card:focus-visible,
+	.dashboard-compact-templates .web-template-card:hover,
+	.dashboard-compact-templates .web-template-card:focus-visible,
+	.dashboard-empty-templates .web-template-card:hover,
+	.dashboard-empty-templates .web-template-card:focus-visible,
+	.dashboard-template-gallery .web-template-card:hover,
+	.dashboard-template-gallery .web-template-card:focus-visible { transform: none; }
+}
+
+/* Preferensi "Kurangi animasi" menimpa preferensi sistem: tanpa kemiringan. */
+html[data-reduced-motion='true'] .dashboard-card:hover,
+html[data-reduced-motion='true'] .dashboard-card:focus-within,
+html[data-reduced-motion='true'] .dashboard-card:focus-visible,
+html[data-reduced-motion='true'] .dashboard-compact-templates .web-template-card:hover,
+html[data-reduced-motion='true'] .dashboard-compact-templates .web-template-card:focus-visible,
+html[data-reduced-motion='true'] .dashboard-empty-templates .web-template-card:hover,
+html[data-reduced-motion='true'] .dashboard-empty-templates .web-template-card:focus-visible,
+html[data-reduced-motion='true'] .dashboard-template-gallery .web-template-card:hover,
+html[data-reduced-motion='true'] .dashboard-template-gallery .web-template-card:focus-visible {
+	transform: none;
 }

@@ -25,6 +25,7 @@ import Button from '../../../components/ui/Button.js';
 import Input from '../../../components/ui/Input.js';
 import Modal from '../../../components/ui/Modal.js';
 import { ConfirmDialog, Select, Skeleton, TemplateCard } from '../../../components/ui/WebPrimitives.js';
+import CountUp from '../../../components/ui/CountUp.js';
 import { DIAGRAM_TYPES } from '../../../lib/utils/constants.js';
 import { DIAGRAM_TEMPLATES, getDocumentTemplate } from '../../../lib/utils/templates.js';
 import { parseDSL } from '../../../lib/dsl/parser.js';
@@ -517,9 +518,12 @@ export default function DashboardPage() {
 								</div>
 							</div>
 
-							<div className="dashboard-metrics" aria-label="Ringkasan">
+							<div className="dashboard-metrics" aria-label="Ringkasan" data-testid="dashboard-metrics">
 								{metrics.map((metric) => (
-									<div key={metric.key}><span>{metric.label}</span><strong>{metric.value}</strong></div>
+									<div key={metric.key} data-testid={`dashboard-metric-${metric.key}`} data-metric-value={String(metric.value)}>
+										<span>{metric.label}</span>
+										<strong><CountUp value={metric.value} /></strong>
+									</div>
 								))}
 							</div>
 							<section className="dashboard-template-row" data-testid="dashboard-template-row">

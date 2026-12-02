@@ -48,6 +48,74 @@ async function waitTheme(page, theme) {
 const { browser, config } = await launchBrowser();
 const origin = new URL(config.baseUrl).origin;
 
+// Bagian dashboard memakai akun uji backend DEVELOPMENT (bukan akun nyata).
+// Dokumen sementara dibuat hanya bila akun tidak punya dokumen, lalu dihapus.
+const backend = loadE2EEnv(process.env.E2E_BACKEND_ENV_FILE || new URL('../.env.e2e.backend', import.meta.url));
+let temporaryDocumentId = null;
+let temporaryWorkspaceId = null;
+
+async function api(path, { method = 'GET', body, token } = {}) {
+	const headers = { 'Content-Type': 'application/json' };
+	if (token) headers.Authorization = `Bearer ${token}`;
+	const response = await fetch(`${backend.apiUrl}${path}`, {
+		method,
+		headers,
+		body: body === undefined ? undefined : JSON.stringify(body)
+	});
+	const raw = await response.text();
+	const payload = raw ? JSON.parse(raw) : null;
+	if (!response.ok) throw new Error(`${method} ${path}: HTTP ${response.status}`);
+	return payload;
+}
+
+async function dashboardToken() {
+	if (!backend.apiUrl || !backend.email || !backend.password) return null;
+	const payload = await api('/auth/login', { method: 'POST', body: { identifier: backend.email, password: backend.password } });
+	return payload?.token || payload?.data?.token || null;
+}
+
+async function ensureDocument(token) {
+	const documents = await api('/documents/recent?limit=50', { token });
+	const list = Array.isArray(documents) ? documents : (documents?.data ?? []);
+	if (list.length) return;
+	const spaces = await api('/workspaces?per_page=50', { token });
+	const workspaceList = Array.isArray(spaces) ? spaces : (spaces?.data ?? []);
+	let workspaceId = workspaceList[0]?.id ?? null;
+	if (!workspaceId) {
+		const created = await api('/workspaces', { method: 'POST', token, body: { name: `C7 Sementara ${Date.now()}`, description: 'Workspace uji micro-polish, dihapus setelahnya.' } });
+		temporaryWorkspaceId = created?.id ?? created?.data?.id ?? null;
+		workspaceId = temporaryWorkspaceId;
+	}
+	const document = await api('/documents', { method: 'POST', token, body: { workspace_id: workspaceId, title: `C7 Sementara ${Date.now()}`, diagram_type: 'flowchart' } });
+	temporaryDocumentId = document?.id ?? document?.data?.id ?? null;
+}
+
+async function dashboardContext(theme, token, options = {}) {
+	const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
+	if (token) await context.addCookies([{ name: 'auth_token', value: token, url: origin, sameSite: 'Lax' }]);
+	await context.addInitScript(({ themeValue, authToken }) => {
+		if (authToken) localStorage.setItem('auth_token', authToken);
+		const stored = JSON.parse(localStorage.getItem('user_settings') || '{}');
+		localStorage.setItem('user_settings', JSON.stringify({ ...stored, schemaVersion: 1, theme: themeValue }));
+		// Catat setiap nilai angka statistik agar bukti animasi terukur, bukan
+		// sekadar "terlihat naik".
+		window.__metricSamples = [];
+		document.addEventListener('DOMContentLoaded', () => {
+			const record = () => {
+				const nodes = document.querySelectorAll('[data-countup-value]');
+				if (!nodes.length) return;
+				window.__metricSamples.push({
+					values: [...nodes].map((node) => Number(node.getAttribute('data-countup-value'))),
+					animating: document.querySelectorAll('[data-countup-animating="true"]').length > 0
+				});
+			};
+			const timer = setInterval(record, 16);
+			setTimeout(() => clearInterval(timer), 6000);
+		});
+	}, { themeValue: theme.value, authToken: token });
+	return context;
+}
+
 try {
 	// ---- 1. Tekstur noise hero -------------------------------------------
 	for (const theme of themes) {
@@ -116,9 +184,162 @@ try {
 			await context.close();
 		}
 	}
+	// ---- 2. Micro-interaction: kemiringan kartu dan angka menghitung --------
+	let token = null;
+	try {
+		token = await dashboardToken();
+	} catch (error) {
+		check('c7b.token', false, String(error?.message || error));
+	}
+	if (!token) {
+		check('c7b.bagian-dashboard', false, 'butuh E2E_API_URL dan kredensial akun uji backend development');
+	} else {
+		try {
+			await ensureDocument(token);
+		} catch (error) {
+			check('c7b.dokumen', false, String(error?.message || error));
+		}
+		for (const theme of themes) {
+			const context = await dashboardContext(theme, token);
+			try {
+				const page = await context.newPage();
+				const consoleErrors = watch(page, `dashboard.${theme.label}`);
+				await page.goto(`${origin}/dashboard`, { waitUntil: 'networkidle', timeout: 60000 });
+				await waitTheme(page, theme);
+				await page.getByTestId('dashboard-grid').or(page.getByTestId('dashboard-empty')).first().waitFor({ state: 'visible', timeout: 30000 });
+				await page.waitForTimeout(1200);
+
+				const animation = await page.evaluate(() => {
+					const nodes = [...document.querySelectorAll('[data-countup-value]')];
+					const targets = nodes.map((node) => Number(node.getAttribute('data-countup-target')));
+					const samples = window.__metricSamples || [];
+					const finalValues = nodes.map((node) => Number(node.getAttribute('data-countup-value')));
+					const minByColumn = targets.map((target, index) => Math.min(...samples.map((row) => row.values[index] ?? target), target));
+					return {
+						targets,
+						finalValues,
+						minByColumn,
+						animated: samples.some((row) => row.animating),
+						sessions: window.sessionStorage.getItem('gradiol_metric_counted')
+					};
+				});
+				check(`c7b.countup.gerak.${theme.label}`, animation.animated,
+					`target=${JSON.stringify(animation.targets)} animating tercatat=${animation.animated}`);
+				check(`c7b.countup.akhir.${theme.label}`, animation.finalValues.every((value, index) => value === animation.targets[index]),
+					`final=${JSON.stringify(animation.finalValues)} target=${JSON.stringify(animation.targets)}`);
+				check(`c7b.countup.sesi.${theme.label}`, animation.sessions === '1', `sessionStorage=${animation.sessions}`);
+
+				// Sekali per sesi: muat ulang tidak memulai lagi dari 0.
+				await page.evaluate(() => { window.__metricSamples = []; });
+				await page.reload({ waitUntil: 'networkidle', timeout: 60000 });
+				await page.getByTestId('dashboard-metrics').waitFor({ state: 'visible', timeout: 30000 });
+				await page.waitForTimeout(900);
+				const reloadValues = await page.evaluate(() => {
+					const nodes = [...document.querySelectorAll('[data-countup-value]')];
+					return {
+						values: nodes.map((node) => Number(node.getAttribute('data-countup-value'))),
+						targets: nodes.map((node) => Number(node.getAttribute('data-countup-target'))),
+						samples: window.__metricSamples || []
+					};
+				});
+				const animatedAgain = reloadValues.samples.some((row) => row.animating);
+				check(`c7b.countup.tanpa-ulang.${theme.label}`, !animatedAgain && reloadValues.values.every((value, index) => value === reloadValues.targets[index]),
+					`nilai=${JSON.stringify(reloadValues.values)} animasi-ulang=${animatedAgain}`);
+
+				// Gulir naik-turun tidak memicu animasi kedua kali.
+				await page.evaluate(() => {
+					window.__metricSamples = [];
+					const main = document.querySelector('.page-main');
+					if (main) main.scrollTop = main.scrollHeight;
+				});
+				await page.waitForTimeout(160);
+				await page.evaluate(() => {
+					const main = document.querySelector('.page-main');
+					if (main) main.scrollTop = 0;
+				});
+				await page.waitForTimeout(600);
+				const afterScroll = await page.evaluate(() => window.__metricSamples || []);
+				const stillFinal = await page.evaluate(() => [...document.querySelectorAll('[data-countup-value]')].every((node) => Number(node.getAttribute('data-countup-value')) === Number(node.getAttribute('data-countup-target'))));
+				check(`c7b.countup.tanpa-gulir.${theme.label}`, stillFinal && afterScroll.every((row) => !row.animating), `samples=${afterScroll.length}`);
+
+				// Kemiringan kartu: sudut 0,6° dan transisi 180ms.
+				const card = page.locator('.dashboard-card').first();
+				const templateCard = page.locator('.dashboard-compact-templates .web-template-card').first();
+				const tilt = async (locator) => {
+					await locator.hover();
+					await page.waitForTimeout(260);
+					return locator.evaluate((node) => {
+						const style = getComputedStyle(node);
+						const match = style.transform.match(/^matrix\(([-\d.e]+), ([-\d.e]+),/);
+						const degrees = match ? (Math.atan2(Number(match[2]), Number(match[1])) * 180) / Math.PI : 0;
+						return { transform: style.transform, degrees, transition: style.transitionDuration };
+					});
+				};
+				if (await card.count()) {
+					const hovered = await tilt(card);
+					check(`c7b.tilt.kartu.${theme.label}`, Math.abs(hovered.degrees) >= 0.4 && Math.abs(hovered.degrees) <= 1.1,
+						`degrees=${hovered.degrees.toFixed(3)} transform=${hovered.transform}`);
+					check(`c7b.tilt.transisi.${theme.label}`, /0\.16s|0\.18s/.test(hovered.transition), hovered.transition);
+				}
+				if (await templateCard.count()) {
+					const hoveredTemplate = await tilt(templateCard);
+					check(`c7b.tilt.template.${theme.label}`, Math.abs(hoveredTemplate.degrees) >= 0.4 && Math.abs(hoveredTemplate.degrees) <= 1.1,
+						`degrees=${hoveredTemplate.degrees.toFixed(3)}`);
+				}
+
+				// Ponsel: media (hover: hover) dan >=768px tidak berlaku.
+				await page.setViewportSize({ width: 375, height: 800 });
+				if (await card.count()) {
+					await card.hover();
+					await page.waitForTimeout(200);
+					const mobile = await card.evaluate((node) => getComputedStyle(node).transform);
+					check(`c7b.tilt.mobile.${theme.label}`, mobile === 'none', mobile);
+				}
+				const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+				check(`c7b.overflow.375.${theme.label}`, overflow <= 1, `overflow=${overflow}px`);
+				check(`c7b.console.${theme.label}`, consoleErrors().length === 0, consoleErrors().join(' | '));
+			} finally {
+				await context.close();
+			}
+		}
+
+		// Reduced motion: tanpa kemiringan dan angka langsung final.
+		const reduced = await dashboardContext(themes[0], token, { reducedMotion: 'reduce' });
+		try {
+			const page = await reduced.newPage();
+			await page.goto(`${origin}/dashboard`, { waitUntil: 'networkidle', timeout: 60000 });
+			await page.getByTestId('dashboard-grid').or(page.getByTestId('dashboard-empty')).first().waitFor({ state: 'visible', timeout: 30000 });
+			await page.waitForTimeout(800);
+			const card = page.locator('.dashboard-card').first();
+			if (await card.count()) {
+				await card.hover();
+				await page.waitForTimeout(240);
+				const transform = await card.evaluate((node) => getComputedStyle(node).transform);
+				check('c7b.reduce.tilt', transform === 'none', transform);
+			}
+			const values = await page.evaluate(() => ({
+				animating: document.querySelectorAll('[data-countup-animating="true"]').length,
+				items: [...document.querySelectorAll('[data-countup-value]')].map((node) => ({
+					value: Number(node.getAttribute('data-countup-value')),
+					target: Number(node.getAttribute('data-countup-target'))
+				}))
+			}));
+			check('c7b.reduce.countup', values.animating === 0 && values.items.every((item) => item.value === item.target), JSON.stringify(values));
+		} finally {
+			await reduced.close();
+		}
+	}
 } finally {
+	// Bersihkan dokumen/workspace sementara yang dibuat skrip ini saja.
+	if (temporaryDocumentId) {
+		try { await api(`/documents/${temporaryDocumentId}`, { method: 'DELETE', token: await dashboardToken() }); } catch { /* dilaporkan lewat hasil */ }
+	}
+	if (temporaryWorkspaceId) {
+		try { await api(`/workspaces/${temporaryWorkspaceId}`, { method: 'DELETE', token: await dashboardToken() }); } catch { /* dilaporkan lewat hasil */ }
+	}
 	await browser.close();
 }
+
 
 const summary = {
 	dibuat: new Date().toISOString(),
