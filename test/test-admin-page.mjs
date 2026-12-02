@@ -82,3 +82,17 @@ test('admin menampilkan aktivitas terbaru, status pengguna, dan pemulihan filter
 	assert.match(css, /\.app-admin-recent \{/);
 	assert.match(css, /\.app-v2 \.metric-card\.is-action/);
 });
+
+test('sidebar admin memakai navigasi admin dan tidak menampilkan menu aplikasi umum', () => {
+	assert.match(sidebar, /const ADMIN_TABS = \['overview', 'users', 'workspaces', 'diagrams'\]/);
+	assert.match(sidebar, /const isAdmin = pathname\.startsWith\('\/admin'\)/);
+	assert.match(sidebar, /adminTab === 'overview'/);
+	assert.match(sidebar, /\/admin\?tab=users/);
+	assert.match(sidebar, /\/admin\?tab=workspaces/);
+	assert.match(sidebar, /\/admin\?tab=diagrams/);
+	assert.match(sidebar, /Kembali ke aplikasi/);
+	assert.match(sidebar, /Anggota Tim/);
+	assert.match(page, /window\.history\.replaceState/);
+	assert.match(page, /new URLSearchParams\(window\.location\.search\)/);
+	assert.match(page, /gradiol:admin-tab/);
+});

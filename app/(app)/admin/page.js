@@ -162,6 +162,13 @@ export default function AdminPage() {
 	}, [authLoading, user, router]);
 
 	useEffect(() => {
+		if (typeof window === 'undefined') return;
+		const requested = new URLSearchParams(window.location.search).get('tab');
+		if (!requested || requested === 'overview') return;
+		if (TABS.some((tab) => tab.id === requested)) setActiveTab(requested);
+	}, []);
+
+	useEffect(() => {
 		const timer = setTimeout(() => setSearchQuery(searchInput.trim()), 300);
 		return () => clearTimeout(timer);
 	}, [searchInput]);
@@ -179,6 +186,13 @@ export default function AdminPage() {
 		setLoadError(null);
 		setLoadErrorStatus(null);
 		setActionError(null);
+		if (typeof window !== 'undefined') {
+			const url = new URL(window.location.pathname + window.location.search, window.location.origin);
+			if (id === 'overview') url.searchParams.delete('tab');
+			else url.searchParams.set('tab', id);
+			window.history.replaceState(window.history.state, '', url);
+			window.dispatchEvent(new Event('gradiol:admin-tab'));
+		}
 	}
 
 	function onTabKeyDown(event, index) {

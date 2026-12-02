@@ -194,7 +194,7 @@ Semua perbaikan dikerjakan berurutan, satu commit per sub-tugas, tanpa push/PR/m
 | 5. Label campur + `confirm()` native | **Diperbaiki** | Modal bersama untuk ubah peran dan hapus, teks Indonesia, toast tiap aksi. E2E: `admin.peran.dialog.nama`, `admin.hapus.dialog.nama`. |
 | 6. Semantik tab + axe `region` | **Diperbaiki** | `role="tablist"/"tab"`, `aria-selected`, roving panah/Home/End, fokus terlihat; pelanggaran `region` pada `#app-sidebar-toggle` dihilangkan. E2E: `admin.tab.panah`, `admin.tab.fokus`; `w10-axe` memindai `/admin` pada 1440 terang dan 375 gelap dengan 0 serious/critical. |
 | 7. `window.location.href`, nama kosong, baris 99px | **Diperbaiki** | Tombol `Lihat` memakai `Button href`/`next/link`, nama memakai email atau `Tanpa nama`, kolom workspace/project dibungkus agar baris 375px konsisten tanpa overflow. E2E `w10.overflow.admin-*`, enam tangkapan `/admin` (375/768/1440 × gelap/terang) di `npm run shots` (74 berkas, 0 masalah). |
-| 8. Tidak ada jaring pengaman otomatis | **Diperbaiki** | `test/test-admin-page.mjs` (7/0), `e2e/admin-real.mjs` (29/0), `/admin` masuk `e2e/run-all.mjs`, `e2e/w10-axe.mjs` (41/0, serious/critical 0), dan `e2e/shots.mjs` dengan `data-testid` stabil. |
+| 8. Tidak ada jaring pengaman otomatis | **Diperbaiki** | `test/test-admin-page.mjs` (8/0), `e2e/admin-real.mjs` (29/0), `/admin` masuk `e2e/run-all.mjs`, `e2e/w10-axe.mjs` (41/0, serious/critical 0), dan `e2e/shots.mjs` dengan `data-testid` stabil. |
 | 9. Persistensi dan efek samping hapus | **Diperbaiki** | E2E menghapus diagram, workspace, dan pengguna uji lewat dialog, lalu memverifikasi 404/401 setelah refresh; `finally` membersihkan sisa data. Go test memeriksa rantai `created_by`, versi, keanggotaan, dan proyek. |
 | 10. RBAC workspace vs admin global | **Diperbaiki** | `middleware/admin_db_test.go` membuktikan owner/editor/viewer non-admin tetap ditolak di endpoint admin. E2E: `admin.nonadmin.redirect`. |
 | 11. Akun admin nyata + login penuh | **Diperbaiki** | ADM-0 menyiapkan `gradiol-e2e-admin@example.invalid` (UUID `...e210`); E2E login lewat formulir nyata, bukan token sintetis: `admin.login.api`, `admin.login.browser`. |
@@ -225,11 +225,40 @@ Pemeriksaan ulang setelah ADM-3 menunjukkan inti admin sudah benar, tetapi ringk
 Bukti gerbang:
 
 - `npm run lint` → 0 error (1 warning lama `postcss.config.mjs`).
-- `npm run test:unit` → 152/152 lulus; `test/test-admin-page.mjs` → 7/7.
+- `npm run test:unit` → 153/153 lulus; `test/test-admin-page.mjs` → 8/8.
 - `npm run build` → sukses, 12 rute.
 - `e2e/admin-real.mjs` → 29/29 lulus (login, ubah peran, hapus diagram/workspace/pengguna, simulasi 500, retry).
 - `E2E_BACKEND=1 node e2e/w10-axe.mjs` → 41/41 lulus.
 - Tangkapan browser nyata: `C:\Users\Isep\AppData\Local\Temp\opencode\web-shots\admin-*-new.png` (Ringkasan, Pengguna, Ruang kerja, Diagram) pada 1440×950, tanpa error konsol.
 
 **Masih butuh backend (belum dikerjakan):** filter status pengguna, aksi ubah status, hitungan anggota/proyek/diagram per ruang kerja, dan audit log aksi admin. Semua itu memerlukan endpoint/agregasi baru atau tabel audit, sehingga sengaja ditunda agar ADM-4 tetap frontend-only.
+
+---
+
+## 8. Navigasi khusus konteks admin (ADM-5, 2026-12-02)
+
+Sebelumnya sidebar di `/admin` memakai navigasi global yang sama dengan halaman pengguna: **Dashboard**, **Anggota Tim**, daftar **Workspace pribadi**, plus tautan **Admin**. Menu itu tidak salah secara teknis, tetapi mencampur tugas pengelolaan sistem dengan pekerjaan diagram pengguna dan memakan ruang tanpa memberi alat admin apa pun.
+
+Sekarang sidebar berubah mengikuti konteks halaman:
+
+| Kondisi | Isi sidebar |
+|---|---|
+| Di `/admin` | **Admin** → Ringkasan, Pengguna, Ruang kerja, Diagram; **Aplikasi** → Kembali ke aplikasi, Pengaturan. |
+| Di halaman aplikasi | Tetap seperti semula: Dashboard, Anggota Tim, Pengaturan, Admin (bila berperan admin), dan daftar workspace. |
+
+Detail perilaku:
+
+- Tab aktif di sidebar mengikuti `?tab=` pada URL, sehingga **Ringkasan/Pengguna/Ruang kerja/Diagram** menyala sesuai panel yang sedang dibuka.
+- Klik tab di dalam halaman ikut memperbarui URL (`history.replaceState`) dan memancarkan `gradiol:admin-tab`, jadi sidebar dan panel tidak pernah berbeda keadaan.
+- Daftar workspace pribadi tidak dimuat di `/admin`; permintaan `GET /workspaces` hanya terjadi di halaman aplikasi.
+- Tidak ada endpoint, skema, migrasi, dependency, atau aturan RBAC baru. Penjaga akses tetap di server dan pengalihan non-admin tetap berjalan.
+
+Bukti gerbang:
+
+- `npm run lint` → 0 error (1 warning lama `postcss.config.mjs`).
+- `test/test-admin-page.mjs` → 8/8; `npm run test:unit` → 153/153.
+- `npm run build` → sukses, 12 rute.
+- `e2e/admin-real.mjs` → 29/29 lulus.
+- `E2E_BACKEND=1 node e2e/w10-axe.mjs` → 41/41 lulus.
+- Verifikasi browser nyata: sidebar admin tidak lagi memuat **Dashboard**, **Anggota Tim**, atau daftar workspace pribadi; keenam tautan admin/aplikasi ada; tautan aktif berpindah benar saat tab diklik; halaman `/dashboard` kembali memakai navigasi aplikasi. Tangkapan: `C:\Users\Isep\AppData\Local\Temp\opencode\web-shots\admin-sidebar-new.png`.
 
