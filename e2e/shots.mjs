@@ -337,6 +337,43 @@ async function captureSettingsScroll() {
 	}
 }
 
+// C7: potongan ringkasan (angka + sparkline) dan kepala halaman (sapaan)
+// diambil terpisah supaya kondisi before/after micro-polish bisa dinilai tanpa
+// menebak dari tangkapan satu layar penuh.
+const c7Widths = [1440, 375];
+
+async function captureFragment(name, path, ready, locator, token = null) {
+	for (const theme of themes) {
+		const context = await makeContext(theme, token);
+		try {
+			const page = await context.newPage();
+			watch(page, `${name}.${theme.label}`);
+			await page.goto(`${origin}${path}`, { waitUntil: 'networkidle', timeout: 60000 });
+			await page.getByTestId(ready).waitFor({ state: 'visible', timeout: 30000 });
+			for (const width of c7Widths) {
+				await page.setViewportSize({ width, height: 900 });
+				await waitTheme(page, theme);
+				await page.waitForTimeout(220);
+				const target = page.locator(locator).first();
+				if (await target.count()) {
+					const file = `${name}-${width}-${theme.label}.png`;
+					await target.screenshot({ path: fileURLToPath(new URL(file, screenDir)) });
+					manifest.berkas.push({ berkas: `e2e/screens/${file}`, halaman: name, keadaan: name, lebar: width, tema: theme.label, penuh: false });
+					console.log(`Tangkapan: ${file}`);
+				}
+			}
+		} finally {
+			await context.close();
+		}
+	}
+}
+
+// Catatan C7: garis sparkline hanya tampil bila dokumen nyata tersebar di
+// minimal dua hari berbeda. Akun uji tangkapan layar membuat dokumennya pada
+// hari yang sama, sehingga tangkapan ringkasan memang menampilkan kondisi
+// "tidak ada tren" (tanpa data palsu). Kondisi garis tergambar dibuktikan
+// terukur di e2e/c7-polish.mjs yang mencatat hasilnya di
+// e2e/c7-polish-results.json, bukan di skrip tangkapan layar ini.
 async function ensureFilledState(token) {
 	// ID dicatat segera setelah respons API diterima, sehingga pembersihan di
 	// finally tetap berjalan walaupun PUT konten atau browser gagal setelahnya.
@@ -400,6 +437,11 @@ try {
 
 	await captureSurface('pengaturan', '/settings', 'settings-section-tampilan', null, null, 'pengaturan');
 	await captureSurface('admin', '/admin', 'admin-overview', await adminAccountToken(), null, 'ringkasan');
+	// C7: ringkasan memakai akun berisi (sparkline hanya muncul bila ada tren).
+	await captureFragment('dashboard-ringkasan', '/dashboard', 'dashboard-grid', '[data-testid="dashboard-metrics"]', tokenBerisi);
+	// Kepala halaman: sapaan personal (berisi) dan sapaan tanpa nama (tamu).
+	await captureFragment('dashboard-sapaan-akun', '/dashboard', 'dashboard-grid', '.dashboard-header', tokenBerisi);
+	await captureFragment('dashboard-sapaan-tamu', '/dashboard', 'dashboard-guest-banner', '.dashboard-header', null);
 	await captureSettingsScroll();
 	await captureLandingSection();
 	await captureNewDiagramDialog();
@@ -434,9 +476,11 @@ try {
 	console.log(`W6 tangkapan layar: ${manifest.berkas.length} berkas, ${problems.length} masalah`);
 	// 30 tangkapan permukaan lama + 6 tangkapan /admin + 18 gulir
 	// + 4 bagian template + 4 dialog + 12 editor (2 tema x 2 lebar x 3 zoom).
+	// 3 fragmen C7 (ringkasan, sapaan akun, sapaan tamu) x 2 tema x 2 lebar.
 	const expectedFiles = 30 + widths.length * themes.length
 		+ widths.length * themes.length * scrollStates.length
-		+ themes.length * c5Widths.length * 2 + themes.length * c5Widths.length * c5Zooms.length;
+		+ themes.length * c5Widths.length * 2 + themes.length * c5Widths.length * c5Zooms.length
+		+ themes.length * c7Widths.length * 3;
 	if (problems.length > 0 || manifest.berkas.length !== expectedFiles) {
 		for (const problem of problems.slice(0, 5)) console.error(problem);
 		process.exitCode = 1;

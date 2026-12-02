@@ -328,6 +328,95 @@ try {
 		} finally {
 			await reduced.close();
 		}
+
+		// ---- 3. Sparkline di kartu statistik --------------------------------
+		// Bagian ini memakai respons jaringan tiruan (route interception) supaya
+		// tren 7 hari bisa diuji tanpa menulis data palsu ke akun mana pun.
+		const fixtureNow = Date.now();
+		const fixtureDay = (offset, hour = 10) => new Date(fixtureNow - offset * 86_400_000 + hour * 3_600_000).toISOString();
+		const fixtureDocuments = [
+			{ id: '11111111-1111-4111-8111-111111111111', title: 'C7 Fixture A', diagram_type: 'flowchart', workspace_id: 'fixture', workspace_name: 'Fixture', created_at: fixtureDay(2, 0), updated_at: fixtureDay(0) },
+			{ id: '22222222-2222-4222-8222-222222222222', title: 'C7 Fixture B', diagram_type: 'erd', workspace_id: 'fixture', workspace_name: 'Fixture', created_at: fixtureDay(2, 4), updated_at: fixtureDay(0) },
+			{ id: '33333333-3333-4333-8333-333333333333', title: 'C7 Fixture C', diagram_type: 'usecase', workspace_id: 'fixture', workspace_name: 'Fixture', created_at: fixtureDay(0, 0), updated_at: fixtureDay(0) }
+		];
+		const sparkContext = await dashboardContext(themes[0], token);
+		try {
+			const page = await sparkContext.newPage();
+			const consoleErrors = watch(page, 'sparkline');
+			await page.route('**/documents/recent*', (route) => route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({ data: fixtureDocuments })
+			}));
+			await page.route(/\/documents\/[0-9a-fA-F-]{36}(\?.*)?$/, (route) => route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({ data: { content: { nodes: [], edges: [] }, view: {} } })
+			}));
+			await page.goto(`${origin}/dashboard`, { waitUntil: 'networkidle', timeout: 60000 });
+			await page.getByTestId('dashboard-metrics').waitFor({ state: 'visible', timeout: 30000 });
+			await page.waitForTimeout(500);
+			const spark = await page.evaluate(() => {
+				const read = (key) => {
+					const node = document.querySelector(`[data-testid="dashboard-sparkline-${key}"]`);
+					if (!node) return null;
+					const path = node.querySelector('path');
+					const box = node.getBoundingClientRect();
+					// Geometri: garis harus di bawah angka dan di dalam kartu, supaya
+					// tidak menimpa angka atau meluber melewati tepi kartu.
+					const card = node.closest('[data-testid^="dashboard-metric-"]')?.getBoundingClientRect();
+					const number = node.parentElement?.querySelector('strong')?.getBoundingClientRect();
+					return {
+						aria: node.getAttribute('aria-label'),
+						d: path?.getAttribute('d') ?? null,
+						width: box.width,
+						height: box.height,
+						color: getComputedStyle(node).color,
+						belowNumber: Boolean(number) && box.top >= number.bottom - 0.5,
+						insideCard: Boolean(card) && box.left >= card.left - 0.5 && box.right <= card.right + 0.5 && box.bottom <= card.bottom + 0.5
+					};
+				};
+				return {
+					diagram: read('diagram'),
+					mingguIni: read('mingguIni'),
+					workspace: read('workspace'),
+					tipeTerbanyak: read('tipeTerbanyak')
+				};
+			});
+			check('c7c.sparkline.diagram', Boolean(spark.diagram?.d), JSON.stringify(spark.diagram));
+			check('c7c.sparkline.minggu', Boolean(spark.mingguIni?.d), JSON.stringify(spark.mingguIni));
+			check('c7c.sparkline.metrik-lain', spark.workspace === null && spark.tipeTerbanyak === null, JSON.stringify({ workspace: spark.workspace, tipe: spark.tipeTerbanyak }));
+			check('c7c.sparkline.label', /^Tren 7 hari: 3 diagram$/.test(spark.diagram?.aria ?? ''), String(spark.diagram?.aria));
+			check('c7c.sparkline.ukuran', spark.diagram?.width === 72 && spark.diagram?.height === 18, `${spark.diagram?.width}x${spark.diagram?.height}`);
+			check('c7c.sparkline.posisi', spark.diagram?.belowNumber === true && spark.mingguIni?.belowNumber === true, JSON.stringify({ diagram: spark.diagram?.belowNumber, minggu: spark.mingguIni?.belowNumber }));
+			check('c7c.sparkline.sisa-kartu', spark.diagram?.insideCard === true && spark.mingguIni?.insideCard === true, JSON.stringify({ diagram: spark.diagram?.insideCard, minggu: spark.mingguIni?.insideCard }));
+			check('c7c.sparkline.overflow', await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth) <= 1, 'tanpa overflow horizontal');
+			const axe = await new AxeBuilder({ page })
+				.include('[data-testid="dashboard-metrics"]')
+				.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+				.analyze();
+			const blocking = axe.violations.filter((violation) => ['serious', 'critical'].includes(violation.impact));
+			check('c7c.sparkline.axe', blocking.length === 0, `serious/critical=${blocking.length}`);
+
+			// Tanpa data cukup: satu dokumen saja tidak boleh menggambar tren.
+			await page.unroute('**/documents/recent*');
+			await page.route('**/documents/recent*', (route) => route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({ data: [fixtureDocuments[2]] })
+			}));
+			await page.reload({ waitUntil: 'networkidle', timeout: 60000 });
+			await page.getByTestId('dashboard-metrics').waitFor({ state: 'visible', timeout: 30000 });
+			await page.waitForTimeout(400);
+			const hidden = await page.evaluate(() => ({
+				total: document.querySelectorAll('.dashboard-sparkline').length,
+				svgs: [...document.querySelectorAll('.dashboard-sparkline')].map((node) => node.getAttribute('data-testid'))
+			}));
+			check('c7c.sparkline.tanpa-data', hidden.total === 0, JSON.stringify(hidden));
+			check('c7c.sparkline.console', consoleErrors().length === 0, consoleErrors().join(' | '));
+		} finally {
+			await sparkContext.close();
+		}
 	}
 } finally {
 	// Bersihkan dokumen/workspace sementara yang dibuat skrip ini saja.

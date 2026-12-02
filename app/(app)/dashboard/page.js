@@ -26,6 +26,7 @@ import Input from '../../../components/ui/Input.js';
 import Modal from '../../../components/ui/Modal.js';
 import { ConfirmDialog, Select, Skeleton, TemplateCard } from '../../../components/ui/WebPrimitives.js';
 import CountUp from '../../../components/ui/CountUp.js';
+import Sparkline from '../../../components/ui/Sparkline.js';
 import { DIAGRAM_TYPES } from '../../../lib/utils/constants.js';
 import { DIAGRAM_TEMPLATES, getDocumentTemplate } from '../../../lib/utils/templates.js';
 import { parseDSL } from '../../../lib/dsl/parser.js';
@@ -52,6 +53,7 @@ import {
 	sortDocuments,
 	typeLabel
 } from '../../../lib/web/dashboard.js';
+import { metricSparklines } from '../../../lib/web/microPolish.js';
 import { cachedThumbnail, clearThumbnailCache, requestThumbnail } from '../../../lib/web/thumbnailQueue.js';
 import { WEB_COPY } from '../../../lib/web/copy.js';
 
@@ -194,6 +196,9 @@ export default function DashboardPage() {
 	const sorted = useMemo(() => sortDocuments(filtered, sortBy, sortDirection), [filtered, sortBy, sortDirection]);
 	const { pinned, rest } = useMemo(() => partitionFavorites(sorted, settings.dashboardFavorites), [sorted, settings.dashboardFavorites]);
 	const metrics = useMemo(() => deriveMetrics(documents, workspaces), [documents, workspaces]);
+	// Tren 7 hari dari created_at dokumen nyata; metrik tanpa data cukup tidak
+	// mendapat sparkline (tidak ada data palsu).
+	const sparklines = useMemo(() => metricSparklines(documents), [documents]);
 	const steps = useMemo(() => onboardingSteps(documents), [documents]);
 	const favorites = settings.dashboardFavorites ?? [];
 
@@ -523,6 +528,7 @@ export default function DashboardPage() {
 									<div key={metric.key} data-testid={`dashboard-metric-${metric.key}`} data-metric-value={String(metric.value)}>
 										<span>{metric.label}</span>
 										<strong><CountUp value={metric.value} /></strong>
+										<Sparkline series={sparklines[metric.key]} testId={`dashboard-sparkline-${metric.key}`} />
 									</div>
 								))}
 							</div>

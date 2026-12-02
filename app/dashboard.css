@@ -169,6 +169,16 @@
 	font-variant-numeric: tabular-nums;
 }
 
+/* C7c: sparkline 7 hari, satu aksen champagne, ukuran tetap agar strip tidak
+   melompat saat data dokumen selesai dimuat. */
+.dashboard-sparkline {
+	display: block;
+	width: 72px;
+	height: 18px;
+	color: var(--accent);
+	overflow: visible;
+}
+
 .dashboard-empty {
 	display: grid;
 	gap: 1rem;
