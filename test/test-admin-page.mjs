@@ -118,3 +118,19 @@ test('admin bisa mengekspor CSV, menelusuri data terkait, dan menyimpan filter d
 	assert.match(css, /\.app-admin-detail-grid \{/);
 	assert.match(css, /\.app-admin-related-actions \{/);
 });
+
+test('admin mendukung aksi massal dengan konfirmasi dan pengaman akun sendiri', () => {
+	assert.match(page, /data-testid="admin-select-all"/);
+	assert.match(page, /data-testid=\{`admin-select-\$\{item\.id\}`\}/);
+	assert.match(page, /data-testid="admin-bulk-bar"/);
+	assert.match(page, /data-testid="admin-bulk-delete"/);
+	assert.match(page, /data-testid="admin-bulk-clear"/);
+	assert.match(page, /data-testid="admin-bulk-dialog"/);
+	assert.match(page, /data-testid="admin-bulk-confirm"/);
+	assert.match(page, /async function executeBulkDelete/);
+	assert.match(page, /disabled=\{activeTab === 'users' && item\.id === selfId\}/);
+	assert.match(page, /setSelected\(new Set\(items\.filter\(\(item\) => !deletedIds\.has\(item\.id\)\)\.map\(\(item\) => item\.id\)\)\)/);
+	assert.match(page, /colSpan=\{activeTab === 'users' \? 10 : activeTab === 'diagrams' \? 9 : 8\}/);
+	assert.match(css, /\.app-admin-bulk \{/);
+	assert.match(css, /\.app-admin-select-cell \{/);
+});

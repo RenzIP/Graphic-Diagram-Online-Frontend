@@ -194,7 +194,7 @@ Semua perbaikan dikerjakan berurutan, satu commit per sub-tugas, tanpa push/PR/m
 | 5. Label campur + `confirm()` native | **Diperbaiki** | Modal bersama untuk ubah peran dan hapus, teks Indonesia, toast tiap aksi. E2E: `admin.peran.dialog.nama`, `admin.hapus.dialog.nama`. |
 | 6. Semantik tab + axe `region` | **Diperbaiki** | `role="tablist"/"tab"`, `aria-selected`, roving panah/Home/End, fokus terlihat; pelanggaran `region` pada `#app-sidebar-toggle` dihilangkan. E2E: `admin.tab.panah`, `admin.tab.fokus`; `w10-axe` memindai `/admin` pada 1440 terang dan 375 gelap dengan 0 serious/critical. |
 | 7. `window.location.href`, nama kosong, baris 99px | **Diperbaiki** | Tombol `Lihat` memakai `Button href`/`next/link`, nama memakai email atau `Tanpa nama`, kolom workspace/project dibungkus agar baris 375px konsisten tanpa overflow. E2E `w10.overflow.admin-*`, enam tangkapan `/admin` (375/768/1440 × gelap/terang) di `npm run shots` (74 berkas, 0 masalah). |
-| 8. Tidak ada jaring pengaman otomatis | **Diperbaiki** | `test/test-admin-page.mjs` (9/0), `e2e/admin-real.mjs` (29/0), `/admin` masuk `e2e/run-all.mjs`, `e2e/w10-axe.mjs` (41/0, serious/critical 0), dan `e2e/shots.mjs` dengan `data-testid` stabil. |
+| 8. Tidak ada jaring pengaman otomatis | **Diperbaiki** | `test/test-admin-page.mjs` (10/0), `e2e/admin-real.mjs` (29/0), `/admin` masuk `e2e/run-all.mjs`, `e2e/w10-axe.mjs` (41/0, serious/critical 0), dan `e2e/shots.mjs` dengan `data-testid` stabil. |
 | 9. Persistensi dan efek samping hapus | **Diperbaiki** | E2E menghapus diagram, workspace, dan pengguna uji lewat dialog, lalu memverifikasi 404/401 setelah refresh; `finally` membersihkan sisa data. Go test memeriksa rantai `created_by`, versi, keanggotaan, dan proyek. |
 | 10. RBAC workspace vs admin global | **Diperbaiki** | `middleware/admin_db_test.go` membuktikan owner/editor/viewer non-admin tetap ditolak di endpoint admin. E2E: `admin.nonadmin.redirect`. |
 | 11. Akun admin nyata + login penuh | **Diperbaiki** | ADM-0 menyiapkan `gradiol-e2e-admin@example.invalid` (UUID `...e210`); E2E login lewat formulir nyata, bukan token sintetis: `admin.login.api`, `admin.login.browser`. |
@@ -225,7 +225,7 @@ Pemeriksaan ulang setelah ADM-3 menunjukkan inti admin sudah benar, tetapi ringk
 Bukti gerbang:
 
 - `npm run lint` → 0 error (1 warning lama `postcss.config.mjs`).
-- `npm run test:unit` → 154/154 lulus; `test/test-admin-page.mjs` → 9/9.
+- `npm run test:unit` → 155/155 lulus; `test/test-admin-page.mjs` → 10/10.
 - `npm run build` → sukses, 12 rute.
 - `e2e/admin-real.mjs` → 29/29 lulus (login, ubah peran, hapus diagram/workspace/pengguna, simulasi 500, retry).
 - `E2E_BACKEND=1 node e2e/w10-axe.mjs` → 41/41 lulus.
@@ -256,7 +256,7 @@ Detail perilaku:
 Bukti gerbang:
 
 - `npm run lint` → 0 error (1 warning lama `postcss.config.mjs`).
-- `test/test-admin-page.mjs` → 9/9; `npm run test:unit` → 154/154.
+- `test/test-admin-page.mjs` → 10/10; `npm run test:unit` → 155/155.
 - `npm run build` → sukses, 12 rute.
 - `e2e/admin-real.mjs` → 29/29 lulus.
 - `E2E_BACKEND=1 node e2e/w10-axe.mjs` → 41/41 lulus.
@@ -286,10 +286,43 @@ Detail perilaku:
 Bukti gerbang:
 
 - `npm run lint` → 0 error (1 warning lama `postcss.config.mjs`).
-- `test/test-admin-page.mjs` → 9/9; `npm run test:unit` → 154/154.
+- `test/test-admin-page.mjs` → 10/10; `npm run test:unit` → 155/155.
 - `npm run build` → sukses, 12 rute.
 - `e2e/admin-real.mjs` → 29/29 lulus.
 - `E2E_BACKEND=1 node e2e/w10-axe.mjs` → 41/41 lulus.
 - Verifikasi browser nyata (19/19 lulus): dialog terkait terbuka, filter ruang kerja terisi dari email pemilik, URL pulih setelah reload, pintasan `/` dan Esc bekerja, filter peran/urutan/limit bertahan setelah reload, serta CSV terunduh dengan nama, header, BOM, dan hanya berisi baris Admin sesuai filter. Tangkapan: `C:\Users\Isep\AppData\Local\Temp\opencode\web-shots\admin-related-new.png` dan `admin-export-new.png`.
+- **0 error konsol** pada seluruh alur di atas.
+
+---
+
+## 10. Aksi massal untuk membersihkan data (ADM-7, 2026-12-02)
+
+Membersihkan data satu per satu lewat tombol **Hapus** adalah pekerjaan yang lambat dan rawan salah klik. Panel admin standar biasanya menyediakan pilihan baris dan aksi massal; fitur itu sekarang ada di ketiga daftar.
+
+| Bagian | Perilaku |
+|---|---|
+| Kolom pilih | Checkbox di setiap baris dan checkbox **pilih semua** di kepala tabel. |
+| Cakupan pilih semua | Hanya baris di **halaman yang sedang terlihat**, bukan seluruh hasil filter, agar jumlah yang dihapus selalu jelas. |
+| Bar aksi | Muncul saat ada baris terpilih: jumlah terpilih, **Hapus terpilih**, dan **Batal pilih**. |
+| Konfirmasi | Dialog menyebut jumlah dan hingga lima nama data, plus dampak penghapusan sesuai jenis data. |
+| Akun sendiri | Checkbox pengguna yang sedang login **dinonaktifkan**; pengaman server untuk admin terakhir tetap berlaku. |
+| Kegagalan sebagian | Penghapusan dijalankan berurutan; data yang berhasil dihapus dibuang dari tabel, data yang gagal tetap terpilih agar bisa dicoba lagi, dan pesan galat menyebut penyebabnya. |
+| Paginasi | Jika seluruh baris di halaman terakhir habis, halaman otomatis mundur satu tingkat. |
+
+Catatan teknis:
+
+- Tidak ada endpoint bulk baru. Setiap baris tetap dihapus lewat endpoint admin yang sudah ada (`DELETE /admin/users/{id}`, `/admin/workspaces/{id}`, `/admin/documents/{id}`), sehingga cascade, audit peran, dan pengaman server tidak berubah.
+- Penghapusan dilakukan berurutan, bukan puluhan request paralel, agar backend development tidak dibanjiri.
+- Pilihan otomatis dibersihkan saat tab, halaman, pencarian, filter, atau urutan berubah; pilihan juga dibersihkan untuk baris yang baru saja dihapus lewat tombol satuan.
+- Tidak ada skema, migrasi, dependency, atau aturan RBAC baru.
+
+Bukti gerbang:
+
+- `npm run lint` → 0 error (1 warning lama `postcss.config.mjs`).
+- `test/test-admin-page.mjs` → 10/10; `npm run test:unit` → 155/155.
+- `npm run build` → sukses, 12 rute.
+- `e2e/admin-real.mjs` → 29/29 lulus.
+- `E2E_BACKEND=1 node e2e/w10-axe.mjs` → 41/41 lulus.
+- Verifikasi browser nyata (12/12 lulus): checkbox akun sendiri nonaktif, pilih satu baris, pilih semua, bar menampilkan jumlah yang benar, dialog menyebut dua diagram dan dampaknya, kedua diagram terhapus dari tabel, daftar server kosong, dan kedua endpoint detail mengembalikan **404**. Tangkapan: `C:\Users\Isep\AppData\Local\Temp\opencode\web-shots\admin-bulk-bar-new.png` dan `admin-bulk-dialog-new.png`.
 - **0 error konsol** pada seluruh alur di atas.
 

@@ -72,6 +72,12 @@ const DELETE_IMPACT = {
 	document: 'Diagram beserta seluruh riwayat versinya akan terhapus.'
 };
 
+const BULK_LABELS = {
+	user: 'pengguna',
+	workspace: 'ruang kerja',
+	document: 'diagram'
+};
+
 function formatDate(dateStr) {
 	if (!dateStr) return '-';
 	const date = new Date(dateStr);
@@ -256,7 +262,9 @@ export default function AdminPage() {
 
 	const [confirmDelete, setConfirmDelete] = useState(null);
 	const [confirmRole, setConfirmRole] = useState(null);
+	const [confirmBulk, setConfirmBulk] = useState(null);
 	const [relatedUser, setRelatedUser] = useState(null);
+	const [selected, setSelected] = useState(() => new Set());
 	const [isProcessing, setIsProcessing] = useState(false);
 	const [isExporting, setIsExporting] = useState(false);
 	const [recent, setRecent] = useState({ users: [], documents: [], loading: false, error: null });
@@ -361,6 +369,11 @@ export default function AdminPage() {
 		window.addEventListener('keydown', onKeyDown);
 		return () => window.removeEventListener('keydown', onKeyDown);
 	}, [searchInput]);
+
+	// Pilihan baris hanya berlaku untuk tampilan yang sedang terlihat.
+	useEffect(() => {
+		setSelected(new Set());
+	}, [activeTab, page, limit, searchQuery, roleFilter, typeFilter, sort, order]);
 
 	function selectTab(id) {
 		setActiveTab(id);
@@ -599,6 +612,12 @@ export default function AdminPage() {
 			if (type === 'document') setDocumentsList((items) => items.filter((item) => item.id !== id));
 			notify(`${name} berhasil dihapus.`, 'success');
 			setConfirmDelete(null);
+			setSelected((current) => {
+				if (!current.has(id)) return current;
+				const next = new Set(current);
+				next.delete(id);
+				return next;
+			});
 			// Jika baris terakhir di halaman ini dihapus, mundur satu halaman
 			// agar pengguna tidak melihat tabel kosong padahal data lain ada.
 			if (list.length - 1 <= 0 && page > 0) setPage((value) => Math.max(0, value - 1));
@@ -612,11 +631,91 @@ export default function AdminPage() {
 		}
 	}
 
+	function toggleRowSelection(id) {
+		setSelected((current) => {
+			const next = new Set(current);
+			if (next.has(id)) next.delete(id);
+			else next.add(id);
+			return next;
+		});
+	}
+
+	function toggleSelectAll() {
+		setSelected((current) => {
+			const next = new Set(current);
+			if (allSelected) selectableRows.forEach((item) => next.delete(item.id));
+			else selectableRows.forEach((item) => next.add(item.id));
+			return next;
+		});
+	}
+
+	function askBulkDelete() {
+		if (selectedItems.length === 0) return;
+		setActionError(null);
+		setConfirmBulk({
+			type: bulkType,
+			items: selectedItems.map((item) => ({
+				id: item.id,
+				name: bulkType === 'user' ? displayName(item) : bulkType === 'workspace' ? (item.name || 'Tanpa nama') : (item.title || 'Tanpa nama')
+			}))
+		});
+	}
+
+	async function executeBulkDelete() {
+		if (!confirmBulk || isProcessing) return;
+		const { type, items } = confirmBulk;
+		const deletedIds = new Set();
+		const failures = [];
+		setIsProcessing(true);
+		setActionError(null);
+
+		for (const item of items) {
+			try {
+				if (type === 'user') await adminApi.deleteUser(item.id);
+				else if (type === 'workspace') await adminApi.deleteWorkspace(item.id);
+				else await adminApi.deleteDocument(item.id);
+				deletedIds.add(item.id);
+			} catch (error) {
+				failures.push(`${item.name}: ${errorMessage(error, 'gagal dihapus')}`);
+			}
+		}
+
+		if (deletedIds.size > 0) {
+			if (type === 'user') setUsersList((rows) => rows.filter((row) => !deletedIds.has(row.id)));
+			if (type === 'workspace') setWorkspacesList((rows) => rows.filter((row) => !deletedIds.has(row.id)));
+			if (type === 'document') setDocumentsList((rows) => rows.filter((row) => !deletedIds.has(row.id)));
+			setTotal((value) => Math.max(0, value - deletedIds.size));
+			notify(`${deletedIds.size} ${BULK_LABELS[type]} berhasil dihapus.`, 'success');
+		}
+
+		setConfirmBulk(null);
+		// Sisakan hanya baris yang gagal agar admin bisa mencoba lagi.
+		setSelected(new Set(items.filter((item) => !deletedIds.has(item.id)).map((item) => item.id)));
+
+		if (failures.length > 0) {
+			const preview = failures.slice(0, 3).join(' · ');
+			setActionError(`${failures.length} ${BULK_LABELS[type]} gagal dihapus. ${preview}${failures.length > 3 ? ' …' : ''}`);
+			notify(`${failures.length} ${BULK_LABELS[type]} gagal dihapus.`, 'error');
+		}
+
+		if (deletedIds.size > 0) {
+			if (list.length - deletedIds.size <= 0 && page > 0) setPage((value) => Math.max(0, value - 1));
+			else setReloadToken((value) => value + 1);
+		}
+		setIsProcessing(false);
+	}
+
 	const list = activeTab === 'users' ? usersList : activeTab === 'workspaces' ? workspacesList : documentsList;
 	const totalPages = Math.max(1, Math.ceil(total / limit));
 	const isListTab = activeTab !== 'overview';
 	const hasActiveFilters = Boolean(searchQuery || roleFilter || typeFilter);
 	const selfId = user?.id;
+	const bulkType = activeTab === 'users' ? 'user' : activeTab === 'workspaces' ? 'workspace' : 'document';
+	const bulkLabel = BULK_LABELS[bulkType];
+	const selectableRows = activeTab === 'users' ? list.filter((item) => item.id !== selfId) : list;
+	const selectedItems = list.filter((item) => selected.has(item.id));
+	const allSelected = selectableRows.length > 0 && selectableRows.every((item) => selected.has(item.id));
+	const someSelected = selectableRows.some((item) => selected.has(item.id));
 
 	if (!user || user.role !== 'admin') {
 		return <div className="app-loading-screen" data-testid="admin-guard-loading">Memuat...</div>;
@@ -887,6 +986,20 @@ export default function AdminPage() {
 								/>
 							</div>
 
+							{selectedItems.length > 0 && (
+								<div className="app-admin-bulk" role="region" aria-label="Aksi massal" aria-live="polite" data-testid="admin-bulk-bar">
+									<span className="app-meta"><strong>{selectedItems.length}</strong> {bulkLabel} dipilih</span>
+									<div className="app-admin-actions">
+										<Button variant="danger" size="sm" onClick={askBulkDelete} disabled={isProcessing} data-testid="admin-bulk-delete">
+											Hapus terpilih
+										</Button>
+										<Button variant="ghost" size="sm" onClick={() => setSelected(new Set())} disabled={isProcessing} data-testid="admin-bulk-clear">
+											Batal pilih
+										</Button>
+									</div>
+								</div>
+							)}
+
 							<div className="overflow-x-auto">
 								<table>
 									<caption className="sr-only">
@@ -895,6 +1008,17 @@ export default function AdminPage() {
 									<thead>
 										{activeTab === 'users' && (
 											<tr>
+												<th className="app-admin-select-cell">
+													<input
+														type="checkbox"
+														checked={allSelected}
+														ref={(element) => { if (element) element.indeterminate = someSelected && !allSelected; }}
+														onChange={toggleSelectAll}
+														disabled={selectableRows.length === 0}
+														aria-label="Pilih semua baris di halaman ini"
+														data-testid="admin-select-all"
+													/>
+												</th>
 												<th>No</th>
 												<th>Nama pengguna</th>
 												<th>Nama lengkap</th>
@@ -908,6 +1032,17 @@ export default function AdminPage() {
 										)}
 										{activeTab === 'workspaces' && (
 											<tr>
+												<th className="app-admin-select-cell">
+													<input
+														type="checkbox"
+														checked={allSelected}
+														ref={(element) => { if (element) element.indeterminate = someSelected && !allSelected; }}
+														onChange={toggleSelectAll}
+														disabled={selectableRows.length === 0}
+														aria-label="Pilih semua baris di halaman ini"
+														data-testid="admin-select-all"
+													/>
+												</th>
 												<th>No</th>
 												<th>Nama ruang kerja</th>
 												<th>Deskripsi</th>
@@ -919,6 +1054,17 @@ export default function AdminPage() {
 										)}
 										{activeTab === 'diagrams' && (
 											<tr>
+												<th className="app-admin-select-cell">
+													<input
+														type="checkbox"
+														checked={allSelected}
+														ref={(element) => { if (element) element.indeterminate = someSelected && !allSelected; }}
+														onChange={toggleSelectAll}
+														disabled={selectableRows.length === 0}
+														aria-label="Pilih semua baris di halaman ini"
+														data-testid="admin-select-all"
+													/>
+												</th>
 												<th>No</th>
 												<th>Judul diagram</th>
 												<th>Jenis</th>
@@ -934,7 +1080,7 @@ export default function AdminPage() {
 										{loading ? (
 											Array.from({ length: 5 }).map((_, index) => (
 												<tr key={index} data-testid="admin-list-skeleton">
-													<td colSpan={activeTab === 'users' ? 9 : activeTab === 'diagrams' ? 8 : 7}>
+													<td colSpan={activeTab === 'users' ? 10 : activeTab === 'diagrams' ? 9 : 8}>
 														<div className="grid gap-3 px-6 py-4">
 															<Skeleton width="30%" height={12} />
 															<Skeleton width="90%" height={12} />
@@ -962,6 +1108,18 @@ export default function AdminPage() {
 										) : (
 											list.map((item, index) => (
 												<tr key={item.id} data-testid={`admin-row-${activeTab}-${item.id}`}>
+													<td className="app-admin-select-cell">
+														<input
+															type="checkbox"
+															checked={selected.has(item.id)}
+															onChange={() => toggleRowSelection(item.id)}
+															disabled={activeTab === 'users' && item.id === selfId}
+															aria-label={activeTab === 'users' && item.id === selfId
+																? 'Akun sendiri tidak dapat dipilih untuk dihapus'
+																: `Pilih ${activeTab === 'users' ? displayName(item) : activeTab === 'workspaces' ? (item.name || 'ruang kerja') : (item.title || 'diagram')}`}
+															data-testid={`admin-select-${item.id}`}
+														/>
+													</td>
 													<td className="app-meta">{page * limit + index + 1}</td>
 
 													{activeTab === 'users' && (
@@ -1107,6 +1265,30 @@ export default function AdminPage() {
 					)}
 				</div>
 			</main>
+
+			<Modal open={!!confirmBulk} onClose={() => setConfirmBulk(null)} title="Konfirmasi hapus data terpilih" data-testid="admin-bulk-dialog">
+				<div className="p-6">
+					<p className="app-page-description mb-4">
+						Hapus <span className="app-panel-title">{confirmBulk?.items.length ?? 0}</span>{' '}
+						{BULK_LABELS[confirmBulk?.type] || 'data'} terpilih? Tindakan ini permanen.
+					</p>
+					{confirmBulk?.items?.length ? (
+						<ul className="app-admin-bulk-list">
+							{confirmBulk.items.slice(0, 5).map((item) => (
+								<li key={item.id}>{item.name}</li>
+							))}
+							{confirmBulk.items.length > 5 ? <li>… dan {confirmBulk.items.length - 5} lainnya</li> : null}
+						</ul>
+					) : null}
+					<p className="app-meta mb-6" data-testid="admin-bulk-impact">{DELETE_IMPACT[confirmBulk?.type]}</p>
+					<div className="flex justify-end gap-3">
+						<Button variant="ghost" onClick={() => setConfirmBulk(null)} disabled={isProcessing} data-testid="admin-bulk-cancel">Batal</Button>
+						<Button variant="danger" onClick={executeBulkDelete} disabled={isProcessing} data-testid="admin-bulk-confirm">
+							{isProcessing ? 'Menghapus...' : `Ya, hapus ${confirmBulk?.items.length ?? 0} data`}
+						</Button>
+					</div>
+				</div>
+			</Modal>
 
 			<Modal open={!!relatedUser} onClose={() => setRelatedUser(null)} title="Data terkait pengguna" data-testid="admin-related-dialog">
 				<div className="p-6">
