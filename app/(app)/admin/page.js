@@ -118,12 +118,119 @@ function notify(message, type) {
 	if (typeof window !== 'undefined') window.__gradiol_toast?.(message, type);
 }
 
+const CSV_PAGE_SIZE = 100;
+const CSV_MAX_ROWS = 10000;
+const PAGE_LIMITS = [10, 20, 50, 100];
+
+function listRequest(tab, params) {
+	if (tab === 'users') return adminApi.listUsers(params);
+	if (tab === 'workspaces') return adminApi.listWorkspaces(params);
+	return adminApi.listDocuments(params);
+}
+
+function normalizeList(response) {
+	const rows = Array.isArray(response) ? response : (response?.data ?? []);
+	const total = Array.isArray(response) ? rows.length : Number(response?.total ?? rows.length);
+	return { rows, total: Number.isFinite(total) ? total : rows.length };
+}
+
+function csvDate(dateStr) {
+	if (!dateStr) return '';
+	const date = new Date(dateStr);
+	if (Number.isNaN(date.getTime())) return '';
+	return date.toISOString();
+}
+
+function csvCell(value) {
+	let text = value === null || value === undefined ? '' : String(value);
+	// Cegah formula injection saat berkas dibuka di Excel/Sheets.
+	if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+	return `"${text.replace(/"/g, '""')}"`;
+}
+
+function buildCsvRows(tab, rows) {
+	if (tab === 'users') {
+		return [
+			['No', 'ID', 'Username', 'Nama lengkap', 'Email', 'Peran', 'Status', 'Terakhir masuk', 'Tanggal daftar'],
+			...rows.map((item, index) => [
+				index + 1,
+				item.id,
+				item.username,
+				item.full_name,
+				item.email,
+				item.role === 'admin' ? 'Admin' : 'Pengguna',
+				statusLabel(item.status),
+				csvDate(item.last_login),
+				csvDate(item.created_at)
+			])
+		];
+	}
+	if (tab === 'workspaces') {
+		return [
+			['No', 'ID', 'Nama', 'Slug', 'Deskripsi', 'Pemilik', 'Email pemilik', 'Dibuat'],
+			...rows.map((item, index) => [
+				index + 1,
+				item.id,
+				item.name,
+				item.slug,
+				item.description,
+				ownerName(item),
+				item.owner_email,
+				csvDate(item.created_at)
+			])
+		];
+	}
+	return [
+		['No', 'ID', 'Judul', 'Jenis', 'Ruang kerja', 'Proyek', 'Pembuat', 'Dibuat', 'Diperbarui'],
+		...rows.map((item, index) => [
+			index + 1,
+			item.id,
+			item.title,
+			TYPE_LABELS[item.diagram_type] || item.diagram_type,
+			item.workspace_name,
+			item.project_name,
+			item.creator_name,
+			csvDate(item.created_at),
+			csvDate(item.updated_at)
+		])
+	];
+}
+
+function dateStamp() {
+	const now = new Date();
+	const pad = (value) => String(value).padStart(2, '0');
+	return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+function downloadCsvFile(filename, rows) {
+	const content = `\uFEFF${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}`;
+	const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+	const url = URL.createObjectURL(blob);
+	const anchor = document.createElement('a');
+	anchor.href = url;
+	anchor.download = filename;
+	document.body.appendChild(anchor);
+	anchor.click();
+	anchor.remove();
+	setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function copyText(text) {
+	try {
+		await navigator.clipboard.writeText(text);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
 export default function AdminPage() {
 	const auth = useStore(useMemo(() => authStore, []));
 	const user = auth?.user;
 	const authLoading = auth?.isLoading !== false;
 	const router = useRouter();
 	const tabRefs = useRef({});
+	const searchRef = useRef(null);
 
 	const [activeTab, setActiveTab] = useState('overview');
 	const [loading, setLoading] = useState(true);
@@ -149,9 +256,12 @@ export default function AdminPage() {
 
 	const [confirmDelete, setConfirmDelete] = useState(null);
 	const [confirmRole, setConfirmRole] = useState(null);
+	const [relatedUser, setRelatedUser] = useState(null);
 	const [isProcessing, setIsProcessing] = useState(false);
+	const [isExporting, setIsExporting] = useState(false);
 	const [recent, setRecent] = useState({ users: [], documents: [], loading: false, error: null });
 	const [lastUpdated, setLastUpdated] = useState(null);
+	const [urlReady, setUrlReady] = useState(false);
 
 	useEffect(() => {
 		if (!authLoading && !user) {
@@ -161,16 +271,95 @@ export default function AdminPage() {
 		if (user && user.role !== 'admin') router.replace('/dashboard');
 	}, [authLoading, user, router]);
 
+	// Pulihkan tampilan dari URL agar tautan admin bisa di-bookmark dan dibagikan.
 	useEffect(() => {
 		if (typeof window === 'undefined') return;
-		const requested = new URLSearchParams(window.location.search).get('tab');
-		if (!requested || requested === 'overview') return;
-		if (TABS.some((tab) => tab.id === requested)) setActiveTab(requested);
+		const params = new URLSearchParams(window.location.search);
+		const requested = params.get('tab');
+		const tab = requested && TABS.some((item) => item.id === requested) ? requested : 'overview';
+		if (tab !== 'overview') setActiveTab(tab);
+
+		const query = (params.get('q') || '').trim();
+		if (query) {
+			setSearchInput(query);
+			setSearchQuery(query);
+		}
+
+		const role = params.get('role');
+		if (role === 'admin' || role === 'user') setRoleFilter(role);
+
+		const type = params.get('type');
+		if (TYPE_OPTIONS.some((option) => option.value && option.value === type)) setTypeFilter(type);
+
+		const sortParam = params.get('sort');
+		if (sortParam && SORT_OPTIONS[tab]?.some((option) => option.value === sortParam)) setSort(sortParam);
+		else if (tab !== 'overview') setSort(DEFAULT_SORT[tab]);
+
+		const orderParam = params.get('order');
+		if (orderParam === 'asc' || orderParam === 'desc') setOrder(orderParam);
+
+		const pageParam = Number.parseInt(params.get('page') || '', 10);
+		if (Number.isInteger(pageParam) && pageParam >= 0) setPage(pageParam);
+
+		const limitParam = Number.parseInt(params.get('limit') || '', 10);
+		if (PAGE_LIMITS.includes(limitParam)) setLimit(limitParam);
+
+		setUrlReady(true);
 	}, []);
+
+	// Tulis state aktif ke URL supaya refresh, bookmark, dan tombol back tetap konsisten.
+	useEffect(() => {
+		if (!urlReady || typeof window === 'undefined') return;
+		const url = new URL(window.location.pathname + window.location.search, window.location.origin);
+		if (activeTab === 'overview') {
+			['tab', 'q', 'role', 'type', 'sort', 'order', 'page', 'limit'].forEach((key) => url.searchParams.delete(key));
+		} else {
+			url.searchParams.set('tab', activeTab);
+			if (searchQuery) url.searchParams.set('q', searchQuery);
+			else url.searchParams.delete('q');
+			if (activeTab === 'users' && roleFilter) url.searchParams.set('role', roleFilter);
+			else url.searchParams.delete('role');
+			if (activeTab === 'diagrams' && typeFilter) url.searchParams.set('type', typeFilter);
+			else url.searchParams.delete('type');
+			if (sort && sort !== DEFAULT_SORT[activeTab]) url.searchParams.set('sort', sort);
+			else url.searchParams.delete('sort');
+			if (order !== 'desc') url.searchParams.set('order', order);
+			else url.searchParams.delete('order');
+			if (page > 0) url.searchParams.set('page', String(page));
+			else url.searchParams.delete('page');
+			if (limit !== 20) url.searchParams.set('limit', String(limit));
+			else url.searchParams.delete('limit');
+		}
+		const next = `${url.pathname}${url.search}`;
+		const current = `${window.location.pathname}${window.location.search}`;
+		if (next !== current) window.history.replaceState(window.history.state, '', next);
+	}, [urlReady, activeTab, searchQuery, roleFilter, typeFilter, sort, order, page, limit]);
 
 	useEffect(() => {
 		const timer = setTimeout(() => setSearchQuery(searchInput.trim()), 300);
 		return () => clearTimeout(timer);
+	}, [searchInput]);
+
+	// Pintasan "/" untuk fokus ke pencarian dan Esc untuk mengosongkannya.
+	useEffect(() => {
+		function onKeyDown(event) {
+			const target = event.target;
+			const tagName = target?.tagName;
+			const isTyping = tagName === 'INPUT' || tagName === 'TEXTAREA' || tagName === 'SELECT' || target?.isContentEditable;
+			if (event.key === '/' && !isTyping) {
+				event.preventDefault();
+				searchRef.current?.focus();
+				searchRef.current?.select();
+				return;
+			}
+			if (event.key === 'Escape' && target === searchRef.current && searchInput) {
+				setSearchInput('');
+				setSearchQuery('');
+				setPage(0);
+			}
+		}
+		window.addEventListener('keydown', onKeyDown);
+		return () => window.removeEventListener('keydown', onKeyDown);
 	}, [searchInput]);
 
 	function selectTab(id) {
@@ -301,6 +490,70 @@ export default function AdminPage() {
 		setReloadToken((value) => value + 1);
 	}
 
+	async function exportCsv() {
+		if (activeTab === 'overview' || isExporting) return;
+		setIsExporting(true);
+		setActionError(null);
+		try {
+			const filters = { sort, order };
+			if (searchQuery) filters.q = searchQuery;
+			if (activeTab === 'users' && roleFilter) filters.role = roleFilter;
+			if (activeTab === 'diagrams' && typeFilter) filters.type = typeFilter;
+
+			let offset = 0;
+			let rows = [];
+			let totalCount = 0;
+			const maxBatches = Math.ceil(CSV_MAX_ROWS / CSV_PAGE_SIZE);
+			for (let batch = 0; batch < maxBatches; batch += 1) {
+				const response = await listRequest(activeTab, {
+					...filters,
+					limit: String(CSV_PAGE_SIZE),
+					offset: String(offset)
+				});
+				const normalized = normalizeList(response);
+				totalCount = normalized.total;
+				rows = rows.concat(normalized.rows);
+				if (normalized.rows.length < CSV_PAGE_SIZE || rows.length >= totalCount || rows.length >= CSV_MAX_ROWS) break;
+				offset += CSV_PAGE_SIZE;
+			}
+
+			if (rows.length === 0) {
+				notify('Tidak ada data untuk diekspor.', 'error');
+				return;
+			}
+
+			const exported = rows.slice(0, CSV_MAX_ROWS);
+			downloadCsvFile(`gradiol-${activeTab}-${dateStamp()}.csv`, buildCsvRows(activeTab, exported));
+			notify(
+				exported.length < totalCount
+					? `${exported.length} dari ${totalCount} data diekspor (batas ${CSV_MAX_ROWS}).`
+					: `${exported.length} data diekspor ke CSV.`,
+				'success'
+			);
+		} catch (error) {
+			const message = errorMessage(error, 'Data gagal diekspor.');
+			setActionError(message);
+			notify(message, 'error');
+		} finally {
+			setIsExporting(false);
+		}
+	}
+
+	function openRelated(tab, query) {
+		const term = (query || '').trim();
+		setRelatedUser(null);
+		selectTab(tab);
+		setSearchInput(term);
+		setSearchQuery(term);
+		setPage(0);
+	}
+
+	async function copyRelatedId() {
+		if (!relatedUser?.id) return;
+		const copied = await copyText(relatedUser.id);
+		notify(copied ? 'ID pengguna disalin.' : 'ID tidak dapat disalin.', copied ? 'success' : 'error');
+	}
+
 	function askRoleChange(item) {
 		setActionError(null);
 		setConfirmRole({
@@ -386,10 +639,12 @@ export default function AdminPage() {
 								</svg>
 								<input
 									type="search"
+									ref={searchRef}
 									placeholder={`Cari ${SEARCH_LABELS[activeTab]}`}
 									value={searchInput}
 									onChange={(event) => { setSearchInput(event.target.value); setPage(0); }}
 									aria-label={`Cari ${SEARCH_LABELS[activeTab]}`}
+									title="Tekan / untuk fokus ke pencarian"
 									className="field-sm w-full pl-11"
 									data-testid="admin-search"
 								/>
@@ -398,6 +653,18 @@ export default function AdminPage() {
 						{lastUpdated ? (
 							<span className="app-meta" data-testid="admin-last-updated">Diperbarui {formatClock(lastUpdated)}</span>
 						) : null}
+						{isListTab && (
+							<Button
+								variant="secondary"
+								size="sm"
+								onClick={exportCsv}
+								disabled={loading || isExporting}
+								aria-label="Ekspor daftar yang sedang tampil ke CSV"
+								data-testid="admin-export-csv"
+							>
+								{isExporting ? 'Menyiapkan...' : 'Ekspor CSV'}
+							</Button>
+						)}
 						<Button
 							variant="ghost"
 							size="sm"
@@ -699,7 +966,18 @@ export default function AdminPage() {
 
 													{activeTab === 'users' && (
 														<>
-															<td className="app-admin-cell-wrap"><div className="app-panel-title">{displayName(item)}</div></td>
+															<td className="app-admin-cell-wrap">
+																<button
+																	type="button"
+																	className="app-panel-title app-admin-link"
+																	onClick={() => setRelatedUser(item)}
+																	title="Lihat data terkait pengguna ini"
+																	aria-label={`Lihat data terkait ${displayName(item)}`}
+																	data-testid={`admin-related-button-${item.id}`}
+																>
+																	{displayName(item)}
+																</button>
+															</td>
 															<td className="app-meta app-admin-cell-wrap">{item.full_name || '-'}</td>
 															<td className="app-meta app-admin-cell-wrap">{item.email || '-'}</td>
 															<td><span className="status-pill">{item.role === 'admin' ? 'Admin' : 'Pengguna'}</span></td>
@@ -829,6 +1107,73 @@ export default function AdminPage() {
 					)}
 				</div>
 			</main>
+
+			<Modal open={!!relatedUser} onClose={() => setRelatedUser(null)} title="Data terkait pengguna" data-testid="admin-related-dialog">
+				<div className="p-6">
+					<p className="app-page-description mb-4">
+						<span className="app-panel-title">{displayName(relatedUser)}</span>
+						{' · '}
+						{relatedUser?.email || 'Tanpa email'}
+					</p>
+					<dl className="app-admin-detail-grid">
+						<div>
+							<dt>Username</dt>
+							<dd>{relatedUser?.username || '-'}</dd>
+						</div>
+						<div>
+							<dt>Email</dt>
+							<dd>{relatedUser?.email || '-'}</dd>
+						</div>
+						<div>
+							<dt>Peran</dt>
+							<dd>{relatedUser?.role === 'admin' ? 'Admin' : 'Pengguna'}</dd>
+						</div>
+						<div>
+							<dt>Status</dt>
+							<dd>{statusLabel(relatedUser?.status)}</dd>
+						</div>
+						<div>
+							<dt>Terakhir masuk</dt>
+							<dd>{formatLastLogin(relatedUser?.last_login)}</dd>
+						</div>
+						<div>
+							<dt>Tanggal daftar</dt>
+							<dd>{formatDate(relatedUser?.created_at)}</dd>
+						</div>
+						<div className="app-admin-detail-wide">
+							<dt>ID pengguna</dt>
+							<dd>{relatedUser?.id || '-'}</dd>
+						</div>
+					</dl>
+					<div className="app-admin-related-actions">
+						<Button
+							variant="secondary"
+							size="sm"
+							onClick={() => openRelated('workspaces', relatedUser?.email || relatedUser?.username)}
+							disabled={!relatedUser?.email && !relatedUser?.username}
+							data-testid="admin-related-workspaces"
+						>
+							Ruang kerja miliknya
+						</Button>
+						<Button
+							variant="secondary"
+							size="sm"
+							onClick={() => openRelated('diagrams', relatedUser?.username || relatedUser?.email)}
+							disabled={!relatedUser?.email && !relatedUser?.username}
+							data-testid="admin-related-diagrams"
+						>
+							Diagram buatannya
+						</Button>
+						<Button variant="ghost" size="sm" onClick={copyRelatedId} data-testid="admin-related-copy-id">
+							Salin ID
+						</Button>
+					</div>
+					<p className="app-meta mt-4">Daftar tujuan memakai pencarian server yang sudah ada. Tidak ada data yang diubah dari dialog ini.</p>
+					<div className="mt-6 flex justify-end">
+						<Button variant="ghost" onClick={() => setRelatedUser(null)} data-testid="admin-related-close">Tutup</Button>
+					</div>
+				</div>
+			</Modal>
 
 			<Modal open={!!confirmRole} onClose={() => setConfirmRole(null)} title="Konfirmasi perubahan peran" data-testid="admin-role-dialog">
 				<div className="p-6">

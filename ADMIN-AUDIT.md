@@ -194,7 +194,7 @@ Semua perbaikan dikerjakan berurutan, satu commit per sub-tugas, tanpa push/PR/m
 | 5. Label campur + `confirm()` native | **Diperbaiki** | Modal bersama untuk ubah peran dan hapus, teks Indonesia, toast tiap aksi. E2E: `admin.peran.dialog.nama`, `admin.hapus.dialog.nama`. |
 | 6. Semantik tab + axe `region` | **Diperbaiki** | `role="tablist"/"tab"`, `aria-selected`, roving panah/Home/End, fokus terlihat; pelanggaran `region` pada `#app-sidebar-toggle` dihilangkan. E2E: `admin.tab.panah`, `admin.tab.fokus`; `w10-axe` memindai `/admin` pada 1440 terang dan 375 gelap dengan 0 serious/critical. |
 | 7. `window.location.href`, nama kosong, baris 99px | **Diperbaiki** | Tombol `Lihat` memakai `Button href`/`next/link`, nama memakai email atau `Tanpa nama`, kolom workspace/project dibungkus agar baris 375px konsisten tanpa overflow. E2E `w10.overflow.admin-*`, enam tangkapan `/admin` (375/768/1440 × gelap/terang) di `npm run shots` (74 berkas, 0 masalah). |
-| 8. Tidak ada jaring pengaman otomatis | **Diperbaiki** | `test/test-admin-page.mjs` (8/0), `e2e/admin-real.mjs` (29/0), `/admin` masuk `e2e/run-all.mjs`, `e2e/w10-axe.mjs` (41/0, serious/critical 0), dan `e2e/shots.mjs` dengan `data-testid` stabil. |
+| 8. Tidak ada jaring pengaman otomatis | **Diperbaiki** | `test/test-admin-page.mjs` (9/0), `e2e/admin-real.mjs` (29/0), `/admin` masuk `e2e/run-all.mjs`, `e2e/w10-axe.mjs` (41/0, serious/critical 0), dan `e2e/shots.mjs` dengan `data-testid` stabil. |
 | 9. Persistensi dan efek samping hapus | **Diperbaiki** | E2E menghapus diagram, workspace, dan pengguna uji lewat dialog, lalu memverifikasi 404/401 setelah refresh; `finally` membersihkan sisa data. Go test memeriksa rantai `created_by`, versi, keanggotaan, dan proyek. |
 | 10. RBAC workspace vs admin global | **Diperbaiki** | `middleware/admin_db_test.go` membuktikan owner/editor/viewer non-admin tetap ditolak di endpoint admin. E2E: `admin.nonadmin.redirect`. |
 | 11. Akun admin nyata + login penuh | **Diperbaiki** | ADM-0 menyiapkan `gradiol-e2e-admin@example.invalid` (UUID `...e210`); E2E login lewat formulir nyata, bukan token sintetis: `admin.login.api`, `admin.login.browser`. |
@@ -225,7 +225,7 @@ Pemeriksaan ulang setelah ADM-3 menunjukkan inti admin sudah benar, tetapi ringk
 Bukti gerbang:
 
 - `npm run lint` → 0 error (1 warning lama `postcss.config.mjs`).
-- `npm run test:unit` → 153/153 lulus; `test/test-admin-page.mjs` → 8/8.
+- `npm run test:unit` → 154/154 lulus; `test/test-admin-page.mjs` → 9/9.
 - `npm run build` → sukses, 12 rute.
 - `e2e/admin-real.mjs` → 29/29 lulus (login, ubah peran, hapus diagram/workspace/pengguna, simulasi 500, retry).
 - `E2E_BACKEND=1 node e2e/w10-axe.mjs` → 41/41 lulus.
@@ -256,9 +256,40 @@ Detail perilaku:
 Bukti gerbang:
 
 - `npm run lint` → 0 error (1 warning lama `postcss.config.mjs`).
-- `test/test-admin-page.mjs` → 8/8; `npm run test:unit` → 153/153.
+- `test/test-admin-page.mjs` → 9/9; `npm run test:unit` → 154/154.
 - `npm run build` → sukses, 12 rute.
 - `e2e/admin-real.mjs` → 29/29 lulus.
 - `E2E_BACKEND=1 node e2e/w10-axe.mjs` → 41/41 lulus.
 - Verifikasi browser nyata: sidebar admin tidak lagi memuat **Dashboard**, **Anggota Tim**, atau daftar workspace pribadi; keenam tautan admin/aplikasi ada; tautan aktif berpindah benar saat tab diklik; halaman `/dashboard` kembali memakai navigasi aplikasi. Tangkapan: `C:\Users\Isep\AppData\Local\Temp\opencode\web-shots\admin-sidebar-new.png`.
+
+---
+
+## 9. Alat kerja admin: ekspor CSV, data terkait, dan URL yang bisa dibagikan (ADM-6, 2026-12-02)
+
+Tiga kebutuhan operasional yang paling sering muncul saat mengelola sistem, semuanya dikerjakan **frontend-only** dengan endpoint admin yang sudah ada:
+
+| Kebutuhan | Sebelum | Sesudah |
+|---|---|---|
+| Melaporkan data ke pihak lain | Data hanya bisa dibaca di layar atau disalin manual satu per satu | Tombol **Ekspor CSV** mengunduh seluruh hasil pencarian/filter aktif, bukan hanya halaman yang terlihat. |
+| Menelusuri jejak satu pengguna | Harus menebak kata kunci dan berpindah tab manual | Klik nama pengguna membuka dialog metadata + tombol **Ruang kerja miliknya** dan **Diagram buatannya** yang langsung memfilter daftar tujuan. |
+| Berbagi atau mengulang tampilan | Refresh selalu kembali ke Ringkasan tanpa filter | Tab, pencarian, peran/jenis, urutan, halaman, dan jumlah per halaman tersimpan di URL; refresh, bookmark, dan tombol back tetap konsisten. |
+
+Detail perilaku:
+
+- **Ekspor CSV** menghormati filter dan urutan yang sedang aktif, mengambil semua halaman dalam batch 100 baris (batas aman 10.000 baris), memakai UTF-8 BOM agar Excel membaca huruf beraksen dengan benar, meng-escape kutip, dan mencegah formula injection (`=`, `+`, `-`, `@`) dengan prefiks apostrof.
+- Nama berkas: `gradiol-pengguna-YYYY-MM-DD.csv`, `gradiol-workspaces-YYYY-MM-DD.csv`, atau `gradiol-diagrams-YYYY-MM-DD.csv`. Kolom ID disertakan agar hasil ekspor bisa dipakai untuk dukungan teknis.
+- **Dialog data terkait** hanya menampilkan data yang sudah ada di baris; tombol tujuan memakai parameter `q` server (`workspaces` mencari username/email pemilik, `diagrams` mencari username pembuat). Tombol **Salin ID** membantu saat berkomunikasi dengan pengguna atau tim backend.
+- **URL state** memakai `history.replaceState`, jadi tidak menambah riwayat browser saat mengetik atau berpindah halaman. Tab tetap memancarkan `gradiol:admin-tab` agar sidebar ikut sinkron.
+- Pintasan **`/`** memfokuskan kolom pencarian dari mana saja di halaman admin; **Esc** di kolom pencarian mengosongkan pencarian dan kembali ke halaman pertama.
+- Tidak ada endpoint, skema, migrasi, dependency, atau aturan RBAC baru.
+
+Bukti gerbang:
+
+- `npm run lint` → 0 error (1 warning lama `postcss.config.mjs`).
+- `test/test-admin-page.mjs` → 9/9; `npm run test:unit` → 154/154.
+- `npm run build` → sukses, 12 rute.
+- `e2e/admin-real.mjs` → 29/29 lulus.
+- `E2E_BACKEND=1 node e2e/w10-axe.mjs` → 41/41 lulus.
+- Verifikasi browser nyata (19/19 lulus): dialog terkait terbuka, filter ruang kerja terisi dari email pemilik, URL pulih setelah reload, pintasan `/` dan Esc bekerja, filter peran/urutan/limit bertahan setelah reload, serta CSV terunduh dengan nama, header, BOM, dan hanya berisi baris Admin sesuai filter. Tangkapan: `C:\Users\Isep\AppData\Local\Temp\opencode\web-shots\admin-related-new.png` dan `admin-export-new.png`.
+- **0 error konsol** pada seluruh alur di atas.
 

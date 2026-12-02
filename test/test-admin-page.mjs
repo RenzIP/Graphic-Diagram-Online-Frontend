@@ -96,3 +96,25 @@ test('sidebar admin memakai navigasi admin dan tidak menampilkan menu aplikasi u
 	assert.match(page, /new URLSearchParams\(window\.location\.search\)/);
 	assert.match(page, /gradiol:admin-tab/);
 });
+
+test('admin bisa mengekspor CSV, menelusuri data terkait, dan menyimpan filter di URL', () => {
+	assert.match(page, /const CSV_MAX_ROWS = 10000;/);
+	assert.match(page, /data-testid="admin-export-csv"/);
+	assert.match(page, /downloadCsvFile\(`gradiol-\$\{activeTab\}-\$\{dateStamp\(\)\}\.csv`/);
+	assert.match(page, /function csvCell\(value\)/);
+	assert.match(page, /if \(\/\^\[=\+\\-@\\t\\r\]\/\.test\(text\)\) text = `'\$\{text\}`;/);
+	assert.match(page, /for \(let batch = 0; batch < maxBatches; batch \+= 1\)/);
+	assert.match(page, /data-testid=\{`admin-related-button-\$\{item\.id\}`\}/);
+	assert.match(page, /data-testid="admin-related-dialog"/);
+	assert.match(page, /data-testid="admin-related-workspaces"/);
+	assert.match(page, /data-testid="admin-related-diagrams"/);
+	assert.match(page, /data-testid="admin-related-copy-id"/);
+	assert.match(page, /openRelated\('workspaces', relatedUser\?\.email \|\| relatedUser\?\.username\)/);
+	assert.match(page, /params\.get\('q'\)/);
+	assert.match(page, /url\.searchParams\.set\('q', searchQuery\)/);
+	assert.match(page, /url\.searchParams\.set\('page', String\(page\)\)/);
+	assert.match(page, /event\.key === '\/' && !isTyping/);
+	assert.match(page, /searchRef\.current\?\.focus\(\)/);
+	assert.match(css, /\.app-admin-detail-grid \{/);
+	assert.match(css, /\.app-admin-related-actions \{/);
+});
