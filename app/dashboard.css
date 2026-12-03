@@ -196,6 +196,43 @@
 }
 html[data-reduced-motion='true'] .dashboard-sparkline-line { animation: none; stroke-dashoffset: 0; }
 
+/* C7d: sapaan personal dengan reveal halus dan warna sesuai waktu lokal browser.
+   Nama panggilan denyut lembut untuk kesan pribadi yang premium. */
+.greeting-sapaan {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 0.125rem;
+	opacity: 0;
+	transform: translateY(3px);
+}
+.greeting-sapaan.greeting-siap {
+	animation: greeting-muncul 550ms var(--ease-quiet) forwards;
+}
+@keyframes greeting-muncul {
+	to { opacity: 1; transform: translateY(0); }
+}
+.greeting-awalan { color: var(--text); }
+.greeting-pisah { color: var(--text-faint); }
+.greeting-nama {
+	font-weight: 600;
+	animation: greeting-nama-denyut 3s ease-in-out infinite;
+}
+@keyframes greeting-nama-denyut {
+	0%, 100% { transform: scale(1); opacity: 1; }
+	50% { transform: scale(1.04); opacity: 0.88; }
+}
+.greeting-sapaan[data-greeting-part='Selamat pagi'] .greeting-awalan { color: var(--info); }
+.greeting-sapaan[data-greeting-part='Selamat siang'] .greeting-awalan { color: var(--success); }
+.greeting-sapaan[data-greeting-part='Selamat sore'] .greeting-awalan { color: var(--warning); }
+.greeting-sapaan[data-greeting-part='Selamat malam'] .greeting-awalan { color: var(--text-faint); }
+
+@media (prefers-reduced-motion: reduce) {
+	.greeting-sapaan { opacity: 1; transform: none; animation: none; }
+	.greeting-nama { animation: none; transform: none; opacity: 1; }
+}
+html[data-reduced-motion='true'] .greeting-sapaan { opacity: 1; transform: none; animation: none; }
+html[data-reduced-motion='true'] .greeting-nama { animation: none; transform: none; opacity: 1; }
+
 .dashboard-empty {
 	display: grid;
 	gap: 1rem;
