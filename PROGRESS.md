@@ -1554,3 +1554,14 @@ $env:E2E_STRICT='1'; $env:E2E_BACKEND='1'; node e2e/run-all.mjs
 - **Gerbang:** unit suite 179 pass / 0 fail (termasuk 4 test C8b), lint 0 error (1 warning lama `postcss.config.mjs`), build 12 rute sukses. `prefers-reduced-motion` dan `data-reduced-motion='true'` mematikan seluruh animasi reveal.
 - **Uji manual:** (1) buka `/` lalu gulir ke bagian fitur - kartu muncul bergiliran, bukan langsung tampil; (2) gulir ke template, cara kerja, dan FAQ - masing-masing muncul sekali; (3) aktifkan "Kurangi animasi" - konten langsung tampil tanpa gerak.
 - **Belum teruji:** rasa timing 620ms dan jeda 50ms hanya bisa dinilai manusia; perangkat sentuh fisik belum diuji.
+
+---
+
+## C8c - Count-up jumlah bentuk (selesai)
+
+- **Commit:** commit ini (satu commit setelah `8246197`).
+- **Perubahan:** stat "bentuk terdaftar di pustaka bentuk" di hero kini menghitung naik dari 0 ke jumlah asli registry selama 800ms memakai komponen `CountUp` yang sudah dipakai dashboard (IntersectionObserver, sekali per sesi). Angka akhir tetap tersedia untuk pembaca layar lewat teks `sr-only`, dan teks sekitarnya tidak berubah.
+- **File:** `app/page.js`, `test/test-c8c-countup.mjs` (baru, 3 test), `PROGRESS.md`.
+- **Gerbang:** test C8c 3 pass / 0 fail, lint 0 error (1 warning lama). `tabular-nums` sudah ada pada `.landing-shape-count` sehingga lebar angka tidak melompat. Reduced-motion dan "Kurangi animasi" langsung menampilkan angka akhir.
+- **Uji manual:** (1) buka `/` dengan sesi baru - angka bentuk naik halus saat hero terlihat; (2) muat ulang - angka langsung tampil akhir; (3) nyalakan reduced-motion - angka tidak beranimasi.
+- **Belum teruji:** karena penanda sesi dipakai bersama dashboard, stat landing tidak beranimasi bila dashboard sudah menghitung pada sesi yang sama; ini perilaku lama `CountUp`, bukan regresi.

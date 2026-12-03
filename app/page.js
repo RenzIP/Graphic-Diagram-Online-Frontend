@@ -19,6 +19,7 @@ import {
 	X
 } from 'lucide-react';
 import useInViewOnce from '../hooks/useInViewOnce.js';
+import CountUp from '../components/ui/CountUp.js';
 import Button from '../components/ui/Button.js';
 import BrandLogo from '../components/ui/BrandLogo.js';
 import { FeatureCard, SectionHeader, TemplateCard } from '../components/ui/WebPrimitives.js';
@@ -254,7 +255,7 @@ export default function LandingPage() {
 							<ul className="landing-facts">
 								{copy.hero.fakta.map((fact) => <li key={fact}>{fact}</li>)}
 							</ul>
-							<p className="landing-shape-count">{SHAPE_COUNT} bentuk terdaftar di pustaka bentuk.</p>
+							<p className="landing-shape-count"><CountUp value={SHAPE_COUNT} duration={800} /> bentuk terdaftar di pustaka bentuk.</p>
 						</div>
 						<MockupPanel />
 					</div>
