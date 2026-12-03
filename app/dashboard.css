@@ -179,6 +179,23 @@
 	overflow: visible;
 }
 
+/* C7c: garis sparkline digambar dari kiri saat pertama kali terlihat, dengan
+   gradiasi halus di bawah agar terasa lebih premium. Tanpa pustaka grafik. */
+.dashboard-sparkline-line {
+	stroke-dasharray: 700;
+	stroke-dashoffset: 700;
+	animation: sparkline-gambar 700ms var(--ease-quiet) forwards;
+}
+
+@keyframes sparkline-gambar {
+	to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.dashboard-sparkline-line { animation: none; stroke-dashoffset: 0; }
+}
+html[data-reduced-motion='true'] .dashboard-sparkline-line { animation: none; stroke-dashoffset: 0; }
+
 .dashboard-empty {
 	display: grid;
 	gap: 1rem;
