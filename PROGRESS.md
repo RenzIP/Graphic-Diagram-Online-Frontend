@@ -1543,3 +1543,14 @@ $env:E2E_STRICT='1'; $env:E2E_BACKEND='1'; node e2e/run-all.mjs
 - **Gerbang:** unit `test-c8a` 3 pass / 0 fail; lint dan build diperiksa pada gerbang akhir C8. `prefers-reduced-motion` dan atribut `data-reduced-motion='true'` mematikan kedua animasi.
 - **Uji manual:** (1) buka `/` dan perhatikan dua garis antar node tergambar berurutan, bukan muncul utuh; (2) perhatikan badge kursor berdenyut pelan tanpa menggeser tata letak; (3) nyalakan "Kurangi animasi" atau reduced-motion OS lalu muat ulang - garis dan badge tampil diam dalam keadaan akhir.
 - **Belum teruji:** rasa timing (1,2 detik, jeda 220ms, loop 3,4 detik) hanya bisa dinilai manusia; perangkat sentuh fisik belum diuji.
+
+---
+
+## C8b - Scroll-reveal section landing (selesai)
+
+- **Commit:** commit ini (satu commit setelah `b3acb6f`).
+- **Perubahan:** bagian fitur, template, cara kerja, dan FAQ kini muncul dengan fade + geser 12px saat minimal 20% bagiannya terlihat lewat `IntersectionObserver` berbagi hook `useInViewOnce`. Grid fitur dan template memakai stagger 50ms untuk enam item pertama lalu tampil bersamaan. Animasi berjalan sekali per elemen, tidak berulang saat menggulir naik. Struktur DOM dipertahankan (`> article` / `> a` tetap langsung di grid) agar tata letak dan uji e2e tidak berubah.
+- **File:** `components/ui/ScrollReveal.js` (baru), `app/page.js`, `app/landing.css`, `e2e/shots.mjs` (tangkapan before-scroll/after-reveal), `test/test-c8b-scroll-reveal.mjs` (baru, 4 test), `PROGRESS.md`.
+- **Gerbang:** unit suite 179 pass / 0 fail (termasuk 4 test C8b), lint 0 error (1 warning lama `postcss.config.mjs`), build 12 rute sukses. `prefers-reduced-motion` dan `data-reduced-motion='true'` mematikan seluruh animasi reveal.
+- **Uji manual:** (1) buka `/` lalu gulir ke bagian fitur - kartu muncul bergiliran, bukan langsung tampil; (2) gulir ke template, cara kerja, dan FAQ - masing-masing muncul sekali; (3) aktifkan "Kurangi animasi" - konten langsung tampil tanpa gerak.
+- **Belum teruji:** rasa timing 620ms dan jeda 50ms hanya bisa dinilai manusia; perangkat sentuh fisik belum diuji.

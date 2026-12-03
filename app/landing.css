@@ -441,6 +441,62 @@ html[data-reduced-motion='true'] .landing-hero-contour { animation: none; }
 	scroll-margin-top: 80px;
 }
 
+/* C8b: konten di bawah hero muncul dengan fade + geser 12px saat minimal 20%
+   bagiannya terlihat (IntersectionObserver, sekali saja). Konten tetap ada di
+   DOM dan terlihat tanpa JavaScript; kelas `is-revealed` hanya memicu animasi
+   dari keadaan transparan ke keadaan akhir, jadi pemeriksaan axe tidak melihat
+   teks tersembunyi permanen. */
+.scroll-reveal {
+	min-width: 0;
+}
+
+.scroll-reveal.is-revealed {
+	animation: reveal-in 620ms var(--ease-quiet) both;
+}
+
+@keyframes reveal-in {
+	from {
+		opacity: 0;
+		transform: translateY(12px);
+	}
+
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* Grid fitur dan template: kartu bergiliran dengan jeda 50ms. Hanya enam kartu
+   pertama yang diberi jeda; kartu ke-7 dan seterusnya memakai jeda yang sama
+   dengan kartu keenam agar tampil bersamaan dan grid besar tidak terasa lambat. */
+.scroll-reveal-stagger.is-revealed > .web-section-header {
+	animation: reveal-in 560ms var(--ease-quiet) both;
+}
+
+.scroll-reveal-stagger.is-revealed > .landing-template-filters {
+	animation: reveal-in 520ms var(--ease-quiet) 60ms both;
+}
+
+.scroll-reveal-stagger.is-revealed > .landing-feature-grid > *,
+.scroll-reveal-stagger.is-revealed > .landing-template-grid > * {
+	animation: reveal-in 560ms var(--ease-quiet) both;
+}
+
+.scroll-reveal-stagger.is-revealed > .landing-feature-grid > :nth-child(1),
+.scroll-reveal-stagger.is-revealed > .landing-template-grid > :nth-child(1) { animation-delay: 0ms; }
+.scroll-reveal-stagger.is-revealed > .landing-feature-grid > :nth-child(2),
+.scroll-reveal-stagger.is-revealed > .landing-template-grid > :nth-child(2) { animation-delay: 50ms; }
+.scroll-reveal-stagger.is-revealed > .landing-feature-grid > :nth-child(3),
+.scroll-reveal-stagger.is-revealed > .landing-template-grid > :nth-child(3) { animation-delay: 100ms; }
+.scroll-reveal-stagger.is-revealed > .landing-feature-grid > :nth-child(4),
+.scroll-reveal-stagger.is-revealed > .landing-template-grid > :nth-child(4) { animation-delay: 150ms; }
+.scroll-reveal-stagger.is-revealed > .landing-feature-grid > :nth-child(5),
+.scroll-reveal-stagger.is-revealed > .landing-template-grid > :nth-child(5) { animation-delay: 200ms; }
+.scroll-reveal-stagger.is-revealed > .landing-feature-grid > :nth-child(6),
+.scroll-reveal-stagger.is-revealed > .landing-template-grid > :nth-child(6) { animation-delay: 250ms; }
+.scroll-reveal-stagger.is-revealed > .landing-feature-grid > :nth-child(n+7),
+.scroll-reveal-stagger.is-revealed > .landing-template-grid > :nth-child(n+7) { animation-delay: 250ms; }
+
 .landing-split {
 	display: grid;
 	gap: 2.5rem;
@@ -773,6 +829,11 @@ html[data-reduced-motion='true'] .landing-hero-contour { animation: none; }
 	.hero-mockup { animation: none; }
 	.hero-mockup.is-live .mockup-canvas .dt-edge,
 	.hero-mockup.is-live .mockup-cursor { animation: none; }
+	.scroll-reveal.is-revealed,
+	.scroll-reveal-stagger.is-revealed > .web-section-header,
+	.scroll-reveal-stagger.is-revealed > .landing-template-filters,
+	.scroll-reveal-stagger.is-revealed > .landing-feature-grid > *,
+	.scroll-reveal-stagger.is-revealed > .landing-template-grid > * { animation: none; }
 	.landing-nav,
 	.faq-trigger svg { transition: none; }
 }
@@ -781,3 +842,8 @@ html[data-reduced-motion='true'] .landing-hero-contour { animation: none; }
 html[data-reduced-motion='true'] .hero-mockup,
 html[data-reduced-motion='true'] .hero-mockup.is-live .mockup-canvas .dt-edge,
 html[data-reduced-motion='true'] .hero-mockup.is-live .mockup-cursor { animation: none; }
+html[data-reduced-motion='true'] .scroll-reveal.is-revealed,
+html[data-reduced-motion='true'] .scroll-reveal-stagger.is-revealed > .web-section-header,
+html[data-reduced-motion='true'] .scroll-reveal-stagger.is-revealed > .landing-template-filters,
+html[data-reduced-motion='true'] .scroll-reveal-stagger.is-revealed > .landing-feature-grid > *,
+html[data-reduced-motion='true'] .scroll-reveal-stagger.is-revealed > .landing-template-grid > * { animation: none; }

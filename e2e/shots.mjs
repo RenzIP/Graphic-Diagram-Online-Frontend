@@ -200,7 +200,8 @@ async function captureLandingSection() {
 				await page.setViewportSize({ width, height: 900 });
 				await waitTheme(page, theme);
 				await section.scrollIntoViewIfNeeded();
-				await page.waitForTimeout(180);
+				await page.waitForFunction(() => document.querySelector('[data-testid="reveal-template"]')?.classList.contains('is-revealed'), null, { timeout: 15000 });
+				await page.waitForTimeout(760);
 				const file = `landing-templat-${width}-${theme.label}.png`;
 				await section.screenshot({ path: fileURLToPath(new URL(file, screenDir)) });
 				manifest.berkas.push({
@@ -219,8 +220,90 @@ async function captureLandingSection() {
 	}
 }
 
-async function captureNewDiagramDialog() {
+// C8b: pasangan before/after untuk membuktikan scroll-reveal. `sesudah`
+// diambil setelah IntersectionObserver menambah `is-revealed` dan animasi
+// selesai. `sebelum` memaksa ulang kelas lalu mempause semua animasi di frame
+// pertama; ini satu-satunya cara menangkap keadaan awal karena menggulir elemen
+// untuk tangkapan layar justru memicu observer. Animasi kemudian diselesaikan
+// agar keadaan akhir tetap terlihat untuk pengukuran berikutnya.
+const revealSections = [
+	{ key: 'fitur', testId: 'reveal-fitur', name: 'landing-fitur' },
+	{ key: 'template', testId: 'reveal-template', name: 'landing-template' }
+];
+
+async function captureRevealBeforeAfter() {
 	for (const theme of themes) {
+		const context = await makeContext(theme, null);
+		try {
+			const page = await context.newPage();
+			watch(page, `landing-reveal.${theme.label}`);
+			await page.goto(`${origin}/`, { waitUntil: 'networkidle', timeout: 60000 });
+			for (const width of c7Widths) {
+				await page.setViewportSize({ width, height: 900 });
+				await waitTheme(page, theme);
+				for (const state of revealSections) {
+					const wrapper = page.getByTestId(state.testId);
+					await page.locator(`#${state.key}`).scrollIntoViewIfNeeded();
+					await page.waitForFunction((testId) => document.querySelector(`[data-testid="${testId}"]`)?.classList.contains('is-revealed'), state.testId, { timeout: 15000 });
+					await page.waitForTimeout(820);
+
+					const afterFile = `${state.name}-sesudah-${width}-${theme.label}.png`;
+					await page.locator(`#${state.key}`).screenshot({ path: fileURLToPath(new URL(afterFile, screenDir)) });
+					manifest.berkas.push({
+						berkas: `e2e/screens/${afterFile}`,
+						halaman: state.name,
+						keadaan: 'sesudah-reveal',
+						lebar: width,
+						tema: theme.label,
+						penuh: false
+					});
+					console.log(`Tangkapan: ${afterFile}`);
+
+					await wrapper.evaluate((node) => {
+						node.classList.remove('is-revealed');
+						void node.offsetWidth;
+						node.classList.add('is-revealed');
+						for (const animation of node.getAnimations({ subtree: true })) {
+							try {
+								animation.pause();
+								animation.currentTime = 0;
+							} catch {
+								// Animasi yang sudah selesai/dibatalkan tidak perlu dipause.
+							}
+						}
+					});
+					await page.waitForTimeout(80);
+
+					const beforeFile = `${state.name}-sebelum-${width}-${theme.label}.png`;
+					await page.locator(`#${state.key}`).screenshot({ path: fileURLToPath(new URL(beforeFile, screenDir)) });
+					manifest.berkas.push({
+						berkas: `e2e/screens/${beforeFile}`,
+						halaman: state.name,
+						keadaan: 'sebelum-reveal',
+						lebar: width,
+						tema: theme.label,
+						penuh: false
+					});
+					console.log(`Tangkapan: ${beforeFile}`);
+
+					await wrapper.evaluate((node) => {
+						for (const animation of node.getAnimations({ subtree: true })) {
+							try {
+								animation.finish();
+							} catch {
+								// Biarkan keadaan akhir bila animasi tidak bisa diselesaikan.
+							}
+						}
+					});
+				}
+			}
+		} finally {
+			await context.close();
+		}
+	}
+}
+
+async function captureNewDiagramDialog() {	for (const theme of themes) {
 		const context = await makeContext(theme, null);
 		try {
 			const page = await context.newPage();
@@ -444,6 +527,7 @@ try {
 	await captureFragment('dashboard-sapaan-tamu', '/dashboard', 'dashboard-guest-banner', '.dashboard-header', null);
 	await captureSettingsScroll();
 	await captureLandingSection();
+	await captureRevealBeforeAfter();
 	await captureNewDiagramDialog();
 	await captureEditorSelectedZoom();
 } catch (error) {
@@ -477,10 +561,12 @@ try {
 	// 30 tangkapan permukaan lama + 6 tangkapan /admin + 18 gulir
 	// + 4 bagian template + 4 dialog + 12 editor (2 tema x 2 lebar x 3 zoom).
 	// 3 fragmen C7 (ringkasan, sapaan akun, sapaan tamu) x 2 tema x 2 lebar.
+	// C8b: 2 bagian (fitur, template) x 2 keadaan (sebelum/sesudah) x 2 tema x 2 lebar.
 	const expectedFiles = 30 + widths.length * themes.length
 		+ widths.length * themes.length * scrollStates.length
 		+ themes.length * c5Widths.length * 2 + themes.length * c5Widths.length * c5Zooms.length
-		+ themes.length * c7Widths.length * 3;
+		+ themes.length * c7Widths.length * 3
+		+ themes.length * c7Widths.length * revealSections.length * 2;
 	if (problems.length > 0 || manifest.berkas.length !== expectedFiles) {
 		for (const problem of problems.slice(0, 5)) console.error(problem);
 		process.exitCode = 1;

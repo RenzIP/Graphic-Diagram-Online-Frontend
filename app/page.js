@@ -22,6 +22,7 @@ import useInViewOnce from '../hooks/useInViewOnce.js';
 import Button from '../components/ui/Button.js';
 import BrandLogo from '../components/ui/BrandLogo.js';
 import { FeatureCard, SectionHeader, TemplateCard } from '../components/ui/WebPrimitives.js';
+import ScrollReveal from '../components/ui/ScrollReveal.js';
 import { WEB_COPY } from '../lib/web/copy.js';
 import { TEMPLATE_TITLE_ICONS } from '../lib/web/templateIcons.js';
 import {
@@ -270,7 +271,7 @@ export default function LandingPage() {
 				</section>
 
 				<section className="landing-section" id="fitur" aria-labelledby="fitur-judul">
-					<div className="landing-container">
+					<ScrollReveal variant="stagger" className="landing-container" data-testid="reveal-fitur">
 						<SectionHeader kicker={copy.fitur.kicker} title={copy.fitur.judul} titleId="fitur-judul" />
 						<div className="landing-feature-grid" data-testid="landing-features">
 							{copy.fitur.item.map((item, index) => {
@@ -281,11 +282,11 @@ export default function LandingPage() {
 								);
 							})}
 						</div>
-					</div>
+					</ScrollReveal>
 				</section>
 
 				<section className="landing-section" id="template" aria-labelledby="template-judul">
-					<div className="landing-container">
+					<ScrollReveal variant="stagger" className="landing-container" data-testid="reveal-template">
 						<SectionHeader kicker={copy.template.kicker} title={copy.template.judul} description={copy.template.deskripsi} titleId="template-judul" />
 						<div className="landing-template-filters" role="group" aria-label={copy.template.filterLabel} data-testid="landing-template-filters">
 							{LANDING_TEMPLATE_FILTERS.map((filter) => (
@@ -322,11 +323,11 @@ export default function LandingPage() {
 								);
 							})}
 						</div>
-					</div>
+					</ScrollReveal>
 				</section>
 
 				<section className="landing-section" id="cara" aria-labelledby="cara-judul">
-					<div className="landing-container">
+					<ScrollReveal className="landing-container" data-testid="reveal-cara">
 						<SectionHeader kicker={copy.cara.kicker} title={copy.cara.judul} titleId="cara-judul" />
 						<ol className="landing-steps" data-testid="landing-steps">
 							{copy.cara.langkah.map((item, index) => (
@@ -338,14 +339,14 @@ export default function LandingPage() {
 								</li>
 							))}
 						</ol>
-					</div>
+					</ScrollReveal>
 				</section>
 
 				<section className="landing-section" id="faq" aria-labelledby="faq-judul">
-					<div className="landing-container landing-faq-grid">
+					<ScrollReveal className="landing-container landing-faq-grid" data-testid="reveal-faq">
 						<SectionHeader kicker={copy.faq.kicker} title={copy.faq.judul} titleId="faq-judul" />
 						<FaqList />
-					</div>
+					</ScrollReveal>
 				</section>
 
 				<section className="landing-cta" aria-labelledby="cta-judul">
