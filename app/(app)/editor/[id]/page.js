@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Suspense } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import Canvas from '../../../../components/canvas/Canvas.js';
+import PageTransition from '../../../../components/layout/PageTransition.js';
 import CanvasStatusOverlay from '../../../../components/editor/CanvasStatusOverlay.js';
 import Minimap from '../../../../components/canvas/Minimap.js';
 import EdgeHandleRenderer from '../../../../components/edges/EdgeHandleRenderer.js';
@@ -595,8 +596,10 @@ function EditorPageContent() {
 
 export default function EditorPage() {
 	return (
-		<Suspense fallback={<div className="editor-root flex h-screen w-screen items-center justify-center text-[var(--text-muted)]" role="status">Memuat editor…</div>}>
-			<EditorPageContent />
-		</Suspense>
+		<PageTransition>
+			<Suspense fallback={<div className="editor-root flex h-screen w-screen items-center justify-center text-[var(--text-muted)]" role="status">Memuat editor…</div>}>
+				<EditorPageContent />
+			</Suspense>
+		</PageTransition>
 	);
 }

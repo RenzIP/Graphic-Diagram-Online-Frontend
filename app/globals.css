@@ -5293,3 +5293,62 @@ html[data-reduced-motion='true'] *::after {
 		stroke-width: 0.5px;
 	}
 }
+
+/* C7e: transisi masuk halaman dashboard ↔ editor. 150ms, opacity + 4px,
+   memakai easing dan token warna yang sudah ada. Animasi hanya pada elemen
+   pembungkus halaman sehingga skeleton pemuatan di dalamnya ikut terlihat
+   sejak bingkai pertama (tidak ada layar kosong). */
+@keyframes pageTransitionIn {
+	from {
+		opacity: 0;
+		transform: translateY(4px);
+	}
+
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+.page-transition {
+	min-height: 100vh;
+	min-height: 100dvh;
+	background: var(--canvas);
+	animation: pageTransitionIn 150ms var(--ease-quiet) both;
+	/* Di-komposisi oleh GPU agar fade masuk saat navigasi halus tanpa layar
+	   putih (latar tetap --canvas, skeleton pemuatan ikut terlihat sejak awal). */
+	will-change: transform, opacity;
+	backface-visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.page-transition {
+		animation: none;
+	}
+}
+
+/* Pengaturan "Kurangi animasi" menimpa preferensi sistem. */
+html[data-reduced-motion='true'] .page-transition {
+	animation: none;
+}
+
+/* C7e: keluar halus saat pindah halaman (opasitas 1→0, geser ke atas 4px).
+   Kelas ini sedia pakai untuk dipicu saat navigasi keluar; entry tetap
+   memakai pageTransitionIn di atas agar tidak ada layar kosong. */
+@keyframes pageTransitionOut {
+	from {
+		opacity: 1;
+		transform: none;
+	}
+
+	to {
+		opacity: 0;
+		transform: translateY(-4px);
+	}
+}
+
+.page-transition-exit {
+	animation: pageTransitionOut 150ms var(--ease-quiet) both;
+	will-change: transform, opacity;
+	backface-visibility: hidden;
+}

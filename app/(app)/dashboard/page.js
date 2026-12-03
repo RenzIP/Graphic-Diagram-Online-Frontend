@@ -474,7 +474,7 @@ export default function DashboardPage() {
 	const showFilteredEmpty = !loading && !error && documents.length > 0 && sorted.length === 0;
 
 	return (
-		<div className="page-shell app-v2 dashboard-page">
+			<div className="page-shell app-v2 dashboard-page page-transition" data-testid="page-transition" data-page-transition="enter">
 			<AppSidebar />
 			<main className="page-main">
 				<header className="page-header dashboard-header">

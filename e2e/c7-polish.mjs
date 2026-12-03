@@ -492,6 +492,135 @@ try {
 		} finally {
 			await guestContext.close();
 		}
+
+		// ---- 5. Transisi halaman dashboard ↔ editor -----------------------------
+		// Animasi diperiksa dari deklarasi CSS + efek yang benar-benar terpasang
+		// (bukan "terlihat halus"), termasuk jalur navigasi sungguhan.
+		const readTransition = async (page) => page.evaluate((name) => {
+			const el = document.querySelector(`[data-testid="page-transition"]`);
+			if (!el) return { found: false };
+			const style = getComputedStyle(el);
+			const box = el.getBoundingClientRect();
+			let keyframes = null;
+			for (const sheet of document.styleSheets) {
+				let rules = [];
+				try {
+					rules = [...sheet.cssRules];
+				} catch {
+					continue;
+				}
+				const found = rules.find((rule) => rule.type === CSSRule.KEYFRAMES_RULE && rule.name === name);
+				if (found) {
+					keyframes = [...found.cssRules].map((step) => ({
+						keyText: step.keyText,
+						opacity: step.style.opacity,
+						transform: step.style.transform
+					}));
+					break;
+				}
+			}
+			return {
+				found: true,
+				animationName: style.animationName,
+				duration: style.animationDuration,
+				easing: style.animationTimingFunction,
+				background: style.backgroundColor,
+				inside: el.textContent.trim().length > 0 || el.children.length > 0,
+				childElements: el.children.length,
+				height: Math.round(box.height),
+				width: Math.round(box.width),
+				keyframes
+			};
+		}, 'pageTransitionIn');
+
+		const assertTransition = (prefix, info, expectName = true) => {
+			if (expectName) {
+				check(`${prefix}.nama`, info.found && info.animationName === 'pageTransitionIn', `animationName=${info.animationName}`);
+				check(`${prefix}.durasi`, info.duration === '0.15s', `duration=${info.duration}`);
+				check(`${prefix}.gerak`, JSON.stringify(info.keyframes) === JSON.stringify([
+					{ keyText: '0%', opacity: '0', transform: 'translateY(4px)' },
+					{ keyText: '100%', opacity: '1', transform: 'none' }
+				]), JSON.stringify(info.keyframes));
+			} else {
+				check(`${prefix}.mati`, info.found && info.animationName === 'none', `animationName=${info.animationName}`);
+			}
+			check(`${prefix}.isin`, info.inside === true && info.childElements > 0, `children=${info.childElements}`);
+		};
+
+		const navContext = await dashboardContext(themes[0], token);
+		try {
+			const page = await navContext.newPage();
+			const consoleErrors = watch(page, 'transisi');
+			await page.goto(`${origin}/dashboard`, { waitUntil: 'networkidle', timeout: 60000 });
+			await page.getByTestId('dashboard-grid').waitFor({ state: 'visible', timeout: 30000 });
+			await page.waitForTimeout(300);
+			const dashboardInfo = await readTransition(page);
+			assertTransition('c7e.dashboard', dashboardInfo);
+			// Latar pembungkus harus warna kanvas aplikasi, bukan putih kosong.
+			const canvasColor = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+			check('c7e.dashboard.latar', dashboardInfo.background === canvasColor, `wrapper=${dashboardInfo.background} body=${canvasColor}`);
+
+			// Navigasi nyata: klik kartu pertama → editor → kembali ke dashboard.
+			const firstCard = page.locator('[data-testid^="dashboard-card-"] .dashboard-card-preview').first();
+			await firstCard.click();
+			await page.waitForURL(/\/editor\//, { timeout: 30000 });
+			await page.getByTestId('editor-canvas').waitFor({ state: 'visible', timeout: 30000 });
+			const editorInfo = await readTransition(page);
+			assertTransition('c7e.editor', editorInfo);
+			// Selama animasi berjalan, kanvas sudah ada (tidak ada layar kosong).
+			const duringAnimation = await page.evaluate(async () => {
+				const el = document.querySelector('[data-testid="page-transition"]');
+				const animation = el?.getAnimations?.()[0] ?? null;
+				const result = { animation: Boolean(animation), opacity: el ? Number(getComputedStyle(el).opacity) : null, hasCanvas: Boolean(document.querySelector('[data-testid="editor-canvas"]')) };
+				if (animation) {
+					animation.currentTime = 40;
+					result.opacityAt40ms = Number(getComputedStyle(el).opacity);
+					result.duringFade = Number(getComputedStyle(el).opacity) < 1;
+					animation.finish();
+				}
+				return result;
+			});
+			check('c7e.editor.animasi-nyata', duringAnimation.animation === true, JSON.stringify(duringAnimation));
+			check('c7e.editor.isi-saat-fade', duringAnimation.hasCanvas === true, JSON.stringify(duringAnimation));
+			await page.goBack({ waitUntil: 'networkidle', timeout: 60000 });
+			await page.getByTestId('dashboard-grid').or(page.getByTestId('dashboard-empty')).first().waitFor({ state: 'visible', timeout: 30000 });
+			await page.waitForTimeout(300);
+			const backInfo = await readTransition(page);
+			assertTransition('c7e.kembali', backInfo);
+			const backOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+			check('c7e.kembali.overflow', backOverflow <= 1, `overflow=${backOverflow}px`);
+			check('c7e.konsol', consoleErrors().length === 0, consoleErrors().join(' | '));
+		} finally {
+			await navContext.close();
+		}
+
+		// prefers-reduced-motion: animasi dimatikan sepenuhnya.
+		const reducedContext = await dashboardContext(themes[0], token, { reducedMotion: 'reduce' });
+		try {
+			const page = await reducedContext.newPage();
+			await page.goto(`${origin}/dashboard`, { waitUntil: 'networkidle', timeout: 60000 });
+			await page.getByTestId('dashboard-grid').or(page.getByTestId('dashboard-empty')).first().waitFor({ state: 'visible', timeout: 30000 });
+			const reducedInfo = await readTransition(page);
+			assertTransition('c7e.reduced-motion', reducedInfo, false);
+		} finally {
+			await reducedContext.close();
+		}
+
+		// Pengaturan "Kurangi animasi" menimpa preferensi sistem.
+		const settingContext = await dashboardContext(themes[0], token);
+		try {
+			const page = await settingContext.newPage();
+			await page.addInitScript(() => {
+				const stored = JSON.parse(localStorage.getItem('user_settings') || '{}');
+				localStorage.setItem('user_settings', JSON.stringify({ ...stored, schemaVersion: 1, reducedMotion: true }));
+			});
+			await page.goto(`${origin}/dashboard`, { waitUntil: 'networkidle', timeout: 60000 });
+			await page.getByTestId('dashboard-grid').or(page.getByTestId('dashboard-empty')).first().waitFor({ state: 'visible', timeout: 30000 });
+			const settingInfo = await readTransition(page);
+			assertTransition('c7e.kurangi-animasi', settingInfo, false);
+		} finally {
+			await settingContext.close();
+		}
 	}
 } finally {
 	// Bersihkan dokumen/workspace sementara yang dibuat skrip ini saja.
