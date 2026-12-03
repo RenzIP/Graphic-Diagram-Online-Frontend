@@ -63,6 +63,19 @@ function HeroTexture() {
 	);
 }
 
+// C7a: garis kontur topografi sangat halus di latar hero, bergerak lambat
+// ke bawah untuk kesan premium. Warna dari token --text-faint, opacity rendah,
+// berada di bawah konten (z-index 0), tidak menangkap klik.
+function HeroContour() {
+	return (
+		<div
+			className="landing-hero-contour"
+			data-testid="landing-hero-contour"
+			aria-hidden="true"
+		/>
+	);
+}
+
 function MockupPanel() {
 	return (
 		<div className="hero-mockup" data-testid="hero-mockup" aria-label={copy.preview.judul}>
@@ -222,6 +235,7 @@ export default function LandingPage() {
 			<main>
 				<section className="landing-hero" aria-labelledby="landing-judul" data-testid="landing-hero">
 					<HeroTexture />
+					<HeroContour />
 					<div className="landing-container landing-hero-grid">
 						<div className="landing-hero-copy">
 							<p className="section-kicker">{copy.hero.eyebrow}</p>
