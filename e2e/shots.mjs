@@ -266,7 +266,10 @@ async function captureRevealBeforeAfter() {
 						for (const animation of node.getAnimations({ subtree: true })) {
 							try {
 								animation.pause();
-								animation.currentTime = 0;
+								// 180ms: keadaan di tengah reveal - kartu pertama sudah
+								// memudar masuk, kartu berjeda masih transparan, jadi
+								// pasangan sebelum/sesudah memperlihatkan efeknya.
+								animation.currentTime = 180;
 							} catch {
 								// Animasi yang sudah selesai/dibatalkan tidak perlu dipause.
 							}
