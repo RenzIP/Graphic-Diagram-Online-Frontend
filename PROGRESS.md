@@ -1532,3 +1532,14 @@ $env:E2E_STRICT='1'; $env:E2E_BACKEND='1'; node e2e/run-all.mjs
 - **Bukti terukur di browser:** kepala halaman dan empty state menampilkan sapaan yang cocok dengan jam browser dan nama akun uji (`Selamat …, <nama>`), berada di `<h1>`/`<h2>` yang benar, hanya ada satu `h1`; tamu mendapat sapaan tanpa nama dan tanpa koma di kedua tempat; axe pada kepala halaman 0 serious/critical pada gelap **dan** terang; 0 error konsol; tanpa overflow horizontal.
 - **Uji manual:** (1) buka `/dashboard` dan pastikan judul menyapa dengan nama akun, bukan "Dashboard"; (2) kosongkan dokumen akun uji lalu muat ulang — empty state menyapa dengan kalimat yang sama dan tetap menjelaskan "Belum ada diagram"; (3) buka jendela privat (tamu) — sapaan muncul tanpa nama; (4) ubah zona waktu/jam sistem ke 07.30 lalu 21.00 dan muat ulang — sapaan berpindah pagi/malam; (5) matikan JavaScript — judul tetap berisi `Halo`, tidak kosong.
 - **Belum teruji:** sapaan hanya diverifikasi pada jam saat uji berjalan (batas jam lain dibuktikan lewat unit test, bukan dengan mengubah jam sistem); perpindahan zona waktu browser vs server yang ekstrem belum diuji di peramban sungguhan; tangkapan layar tidak bisa saya lihat (model visual menolak, HTTP 403); pembaca layar fisik belum diuji.
+
+---
+
+## C8a - Mockup hero hidup (selesai)
+
+- **Commit:** commit ini (satu commit setelah `978db8c`).
+- **Perubahan:** garis sambungan pada pratinjau "Alur checkout" di hero kini digambar sekali dengan animasi `stroke-dashoffset` (1200ms + jeda 220ms untuk sambungan kedua, easing keluar) ketika mockup pertama terlihat lewat `IntersectionObserver`. Badge kursor kolaborator "Anggota"/"Anda" berdenyut halus (skala 1 ke 1,03, loop 3,4 detik, bergantian). Data, teks, dan SVG pratinjau tidak diubah.
+- **File:** `hooks/useInViewOnce.js` (baru), `lib/web/scrollReveal.js` (baru), `app/page.js`, `app/landing.css`, `test/test-c8a-hero-motion.mjs` (baru, 3 test), `PROGRESS.md`.
+- **Gerbang:** unit `test-c8a` 3 pass / 0 fail; lint dan build diperiksa pada gerbang akhir C8. `prefers-reduced-motion` dan atribut `data-reduced-motion='true'` mematikan kedua animasi.
+- **Uji manual:** (1) buka `/` dan perhatikan dua garis antar node tergambar berurutan, bukan muncul utuh; (2) perhatikan badge kursor berdenyut pelan tanpa menggeser tata letak; (3) nyalakan "Kurangi animasi" atau reduced-motion OS lalu muat ulang - garis dan badge tampil diam dalam keadaan akhir.
+- **Belum teruji:** rasa timing (1,2 detik, jeda 220ms, loop 3,4 detik) hanya bisa dinilai manusia; perangkat sentuh fisik belum diuji.

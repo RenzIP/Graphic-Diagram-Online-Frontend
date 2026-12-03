@@ -18,6 +18,7 @@ import {
 	Users,
 	X
 } from 'lucide-react';
+import useInViewOnce from '../hooks/useInViewOnce.js';
 import Button from '../components/ui/Button.js';
 import BrandLogo from '../components/ui/BrandLogo.js';
 import { FeatureCard, SectionHeader, TemplateCard } from '../components/ui/WebPrimitives.js';
@@ -77,8 +78,12 @@ function HeroContour() {
 }
 
 function MockupPanel() {
+	// C8a: garis sambungan digambar sekali saat mockup pertama terlihat; kursor
+	// kolaborator berdenyut pelan. Saat gerak dikurangi, hook langsung true dan
+	// CSS mematikan animasinya.
+	const [mockupRef, visible] = useInViewOnce();
 	return (
-		<div className="hero-mockup" data-testid="hero-mockup" aria-label={copy.preview.judul}>
+		<div ref={mockupRef} className={`hero-mockup${visible ? ' is-live' : ''}`} data-testid="hero-mockup" data-mockup-state={visible ? 'hidup' : 'diam'} aria-label={copy.preview.judul}>
 			<div className="mockup-topbar">
 				<span className="mockup-window-dots" aria-hidden="true"><i /><i /><i /></span>
 				<span className="mockup-title">{copy.preview.judul}</span>
