@@ -724,6 +724,21 @@ html[data-reduced-motion='true'] .landing-hero-contour { animation: none; }
 	color: var(--accent);
 }
 
+.faq-answer-region {
+	display: grid;
+	grid-template-rows: 0fr;
+	transition: grid-template-rows 220ms var(--ease-quiet);
+}
+
+.faq-answer-region.is-open {
+	grid-template-rows: 1fr;
+}
+
+.faq-answer-inner {
+	min-height: 0;
+	overflow: hidden;
+}
+
 .faq-answer {
 	max-width: 44rem;
 	margin: -0.25rem 0 1.25rem;
@@ -835,7 +850,8 @@ html[data-reduced-motion='true'] .landing-hero-contour { animation: none; }
 	.scroll-reveal-stagger.is-revealed > .landing-feature-grid > *,
 	.scroll-reveal-stagger.is-revealed > .landing-template-grid > * { animation: none; }
 	.landing-nav,
-	.faq-trigger svg { transition: none; }
+	.faq-trigger svg,
+	.faq-answer-region { transition: none; }
 }
 
 /* Preferensi "Kurangi animasi" menimpa preferensi sistem. */
@@ -847,3 +863,5 @@ html[data-reduced-motion='true'] .scroll-reveal-stagger.is-revealed > .web-secti
 html[data-reduced-motion='true'] .scroll-reveal-stagger.is-revealed > .landing-template-filters,
 html[data-reduced-motion='true'] .scroll-reveal-stagger.is-revealed > .landing-feature-grid > *,
 html[data-reduced-motion='true'] .scroll-reveal-stagger.is-revealed > .landing-template-grid > * { animation: none; }
+
+html[data-reduced-motion='true'] .faq-answer-region { transition: none; }

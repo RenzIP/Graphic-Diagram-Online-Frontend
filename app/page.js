@@ -182,7 +182,15 @@ function FaqList() {
 								<ChevronDown size={18} strokeWidth={1.5} aria-hidden="true" className={expanded ? 'is-open' : ''} />
 							</button>
 						</h3>
-						{expanded ? <p id={`faq-jawaban-${index}`} className="faq-answer">{item.j}</p> : null}
+						<div
+							id={`faq-jawaban-${index}`}
+							className={`faq-answer-region${expanded ? ' is-open' : ''}`}
+							aria-hidden={expanded ? undefined : 'true'}
+						>
+							<div className="faq-answer-inner">
+								<p className="faq-answer">{item.j}</p>
+							</div>
+						</div>
 					</div>
 				);
 			})}

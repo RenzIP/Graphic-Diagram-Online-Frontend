@@ -1565,3 +1565,14 @@ $env:E2E_STRICT='1'; $env:E2E_BACKEND='1'; node e2e/run-all.mjs
 - **Gerbang:** test C8c 3 pass / 0 fail, lint 0 error (1 warning lama). `tabular-nums` sudah ada pada `.landing-shape-count` sehingga lebar angka tidak melompat. Reduced-motion dan "Kurangi animasi" langsung menampilkan angka akhir.
 - **Uji manual:** (1) buka `/` dengan sesi baru - angka bentuk naik halus saat hero terlihat; (2) muat ulang - angka langsung tampil akhir; (3) nyalakan reduced-motion - angka tidak beranimasi.
 - **Belum teruji:** karena penanda sesi dipakai bersama dashboard, stat landing tidak beranimasi bila dashboard sudah menghitung pada sesi yang sama; ini perilaku lama `CountUp`, bukan regresi.
+
+---
+
+## C8d - Akordeon FAQ halus (selesai)
+
+- **Commit:** commit ini (satu commit setelah `8458a5a`).
+- **Perubahan:** jawaban FAQ kini tetap ter-mount dan tinggi wilayah jawaban bertransisi lewat `grid-template-rows` 0fr ke 1fr (220ms, `--ease-quiet`), bukan muncul/hilang seketika. `aria-hidden` menandai jawaban tertutup, `aria-expanded`/`aria-controls` tetap seperti sebelumnya, dan chevron berputar 180 derajat mengikuti keadaan terbuka. Tidak ada fokus baru di dalam jawaban, jadi urutan Tab tidak berubah.
+- **File:** `app/page.js`, `app/landing.css`, `test/test-c8d-faq-accordion.mjs` (baru, 3 test), `PROGRESS.md`.
+- **Gerbang:** unit suite 185 pass / 0 fail (termasuk 3 test C8d), lint 0 error (1 warning lama), build 12 rute sukses. Reduced-motion dan `data-reduced-motion='true'` mematikan transisi tinggi.
+- **Uji manual:** (1) buka `/`, klik FAQ kedua - jawaban membuka dengan tinggi yang tumbuh halus dan chevron berputar; (2) klik lagi - jawaban menutup halus; (3) aktifkan reduced-motion - buka/tutup langsung tanpa transisi.
+- **Belum teruji:** sensasi durasi 220ms hanya bisa dinilai manusia; perangkat sentuh fisik belum diuji.
