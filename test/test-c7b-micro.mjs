@@ -52,7 +52,7 @@ test('c7b.reduced motion is respected for numbers and cards', () => {
 	assert.match(countUp, /data-reduced-motion/);
 	assert.match(countUp, /IntersectionObserver/);
 	// Kartu miring 0,5–1° dengan transisi 150–200ms dan mati saat reduce.
-	const tilt = dashboardCss.match(/transform: rotate\((-?0\.6)deg\);/);
+	const tilt = dashboardCss.match(/transform: rotate\((-?0\.6)deg\)/);
 	assert.ok(tilt, 'aturan rotate ada');
 	assert.ok(Math.abs(Number(tilt[1])) >= 0.5 && Math.abs(Number(tilt[1])) <= 1, `rotasi=${tilt[1]}deg`);
 	assert.match(dashboardCss, /transform 180ms var\(--ease-quiet\)/);

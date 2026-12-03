@@ -365,7 +365,8 @@
 	.dashboard-template-gallery .web-template-card {
 		transition:
 			border-color var(--duration-quiet) var(--ease-quiet),
-			transform 180ms var(--ease-quiet);
+			transform 180ms var(--ease-quiet),
+			box-shadow 180ms var(--ease-quiet);
 	}
 
 	.dashboard-card:hover,
@@ -377,7 +378,9 @@
 	.dashboard-empty-templates .web-template-card:focus-visible,
 	.dashboard-template-gallery .web-template-card:hover,
 	.dashboard-template-gallery .web-template-card:focus-visible {
-		transform: rotate(-0.6deg);
+		transform: rotate(-0.6deg) translateY(-7px);
+		box-shadow: var(--shadow-elevated);
+		z-index: 2;
 	}
 
 	.dashboard-card-grid > .dashboard-card:nth-child(even):hover,
@@ -386,8 +389,26 @@
 	.dashboard-compact-templates > .web-template-card:nth-child(even):focus-visible,
 	.dashboard-empty-templates > .web-template-card:nth-child(even):hover,
 	.dashboard-template-gallery > .web-template-card:nth-child(even):hover {
-		transform: rotate(0.6deg);
+		transform: rotate(0.6deg) translateY(-7px);
+		box-shadow: var(--shadow-elevated);
+		z-index: 2;
 	}
+}
+
+/* C7b: kemunculan bertahap kartu saat halaman dibuka. Hanya opacity yang
+   dianimasikan supaya tidak bentrok dengan transform kemiringan pada hover. */
+.dashboard-card-grid > .dashboard-card {
+	animation: dashboard-card-masuk 520ms var(--ease-quiet) both;
+}
+.dashboard-card-grid > .dashboard-card:nth-child(1) { animation-delay: 40ms; }
+.dashboard-card-grid > .dashboard-card:nth-child(2) { animation-delay: 85ms; }
+.dashboard-card-grid > .dashboard-card:nth-child(3) { animation-delay: 130ms; }
+.dashboard-card-grid > .dashboard-card:nth-child(4) { animation-delay: 175ms; }
+.dashboard-card-grid > .dashboard-card:nth-child(n+5) { animation-delay: 220ms; }
+
+@keyframes dashboard-card-masuk {
+	from { opacity: 0; }
+	to { opacity: 1; }
 }
 
 .dashboard-card-preview {
@@ -756,6 +777,8 @@
 	.dashboard-pinned,
 	.dashboard-menu summary { transition: none; }
 
+	.dashboard-card-grid > .dashboard-card { animation: none; }
+
 	.dashboard-card:hover,
 	.dashboard-card:focus-within,
 	.dashboard-card:focus-visible,
@@ -768,6 +791,8 @@
 }
 
 /* Preferensi "Kurangi animasi" menimpa preferensi sistem: tanpa kemiringan. */
+html[data-reduced-motion='true'] .dashboard-card-grid > .dashboard-card { animation: none; }
+
 html[data-reduced-motion='true'] .dashboard-card:hover,
 html[data-reduced-motion='true'] .dashboard-card:focus-within,
 html[data-reduced-motion='true'] .dashboard-card:focus-visible,
