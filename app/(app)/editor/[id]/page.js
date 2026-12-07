@@ -239,18 +239,19 @@ function EditorPageContent() {
 			const storedTitle = localStorage.getItem(`${localKey}-title`);
 			if (storedTitle) setDiagramTitle(storedTitle);
 			const localData = localStorage.getItem(localKey);
+			let restored = false;
 			if (localData) {
 				try {
 					documentStore.set(JSON.parse(localData));
-					initializedRef.current = true;
-					setIsDirty(false);
-					return;
+					restored = true;
 				} catch (e) {
 					console.error('Failed to parse local data', e);
 					setLoadError('Diagram lokal tidak dapat dibaca. Template bawaan digunakan sebagai gantinya.');
 				}
 			}
-			if (DIAGRAM_TEMPLATES[type]) documentStore.set(getDocumentTemplate(type));
+			// A stored diagram used to return early here and never cleared the
+			// loading flag, so the "Memuat diagram…" badge stayed forever.
+			if (!restored && DIAGRAM_TEMPLATES[type]) documentStore.set(getDocumentTemplate(type));
 			initializedRef.current = true;
 			setIsDirty(false);
 			setLoading(false);

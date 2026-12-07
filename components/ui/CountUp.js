@@ -1,7 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { COUNT_UP_DURATION, countUpValue, countedThisSession, markCountedThisSession, shouldAnimateNumbers } from '../../lib/web/microPolish.js';
+
+// Pola isomorfik: useLayoutEffect hanya di klien agar render server tidak
+// memunculkan peringatan "useLayoutEffect does nothing on the server".
+const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 function prefersReducedMotion() {
 	if (typeof window === 'undefined') return true;
@@ -25,14 +29,25 @@ function readSession() {
 export default function CountUp({ value, duration = COUNT_UP_DURATION, ...props }) {
 	const target = typeof value === 'number' && Number.isFinite(value) ? value : null;
 	const nodeRef = useRef(null);
-	// Nilai awal dibaca sinkron dari penanda sesi: setelah animasi pertama,
-	// muat ulang langsung menampilkan angka akhir (tanpa kedip "0").
-	const [display, setDisplay] = useState(() => {
-		if (target === null) return value;
-		if (typeof window === 'undefined') return 0;
-		return countedThisSession(readSession()) || prefersReducedMotion() ? target : 0;
-	});
+	// Nilai awal selalu 0 agar identik dengan HTML server (hidrasi). Keputusan
+	// "animasi sudah lewat sesi ini" diambil di useLayoutEffect sebelum paint,
+	// sehingga kunjungan ulang langsung menampilkan angka akhir tanpa kedip
+	// dan tanpa ketidakcocokan teks saat hidrasi.
+	const [display, setDisplay] = useState(() => (target === null ? value : 0));
 	const [animating, setAnimating] = useState(false);
+
+	// Lewati animasi bila penanda sesi sudah ada atau gerak dikurangi; jalan
+	// sebelum paint sehingga angka akhir tidak pernah terlihat sebagai "0".
+	useIsomorphicLayoutEffect(() => {
+		if (target === null || target <= 0) return;
+		const storage = readSession();
+		const skip = !shouldAnimateNumbers({ appSetting: document.documentElement.getAttribute('data-reduced-motion') === 'true', systemPrefersReduced: prefersReducedMotion() })
+			|| countedThisSession(storage);
+		if (skip) {
+			setDisplay(target);
+			markCountedThisSession(storage);
+		}
+	}, [target]);
 
 	useEffect(() => {
 		if (target === null) return undefined;
