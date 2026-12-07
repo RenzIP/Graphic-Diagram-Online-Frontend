@@ -340,6 +340,11 @@ try {
 		if (reinserted) {
 			await selectNode(reinserted);
 			await page.locator('[data-testid="editor-toolbar-delete"]').click();
+			// E2: toolbar delete opens a confirmation modal (proved by w15);
+			// confirm it before the node actually leaves the document.
+			const confirm = page.locator('[data-testid="editor-delete-confirm"]');
+			await confirm.waitFor({ state: 'visible', timeout: 5000 });
+			await confirm.click();
 			const afterDelete = await waitCount(() => nodeIds().then((ids) => ids.length), afterPaste - 1);
 			await page.keyboard.press('Control+z');
 			const afterUndo = await waitCount(() => nodeIds().then((ids) => ids.length), afterPaste);

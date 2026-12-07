@@ -177,7 +177,7 @@ console.log('F7 pure snapping, align/distribute, layout and DSL round-trip');
 
 console.log('F7 registry accessibility and shortcut audit');
 {
-	const fullContext = { state: { hasObjects: true, hasSelection: true, canPaste: true, canAlign: true, canDistribute: true, canStyleNodes: true, canUndo: true, canRedo: true, nodeCount: 300 } };
+	const fullContext = { state: { hasObjects: true, hasSelection: true, hasEdges: true, hasUnlockedEdges: true, hasLockedEdges: true, canArrangeEdges: true, canPaste: true, canAlign: true, canDistribute: true, canStyleNodes: true, canUndo: true, canRedo: true, nodeCount: 300 } };
 	assert(COMMANDS.length > 0 && COMMANDS.every((command) => typeof command.ariaLabel === 'string' && command.ariaLabel.trim().length > 0), 'every command has a non-empty accessible name');
 	assert(COMMANDS.every((command) => searchCommands(command.label, fullContext).includes(command)), 'every action is reachable from the command palette');
 	assert(COMMANDS.every((command) => !command.shortcut || command.ariaLabel.includes(command.shortcut)), 'declared shortcuts appear in accessible names');

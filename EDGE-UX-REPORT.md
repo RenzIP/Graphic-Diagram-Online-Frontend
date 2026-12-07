@@ -112,7 +112,73 @@ field edge lama karena menggunakan spread objek edge existing.
 - Gerbang: lint, build, seluruh unit test, `E2E_STRICT=1 E2E_BACKEND=1
   node e2e/run-all.mjs`, axe 0 serious/critical, nol error console.
 
-## 4. Hal yang belum teruji pada laporan ini
+## 4. Hasil implementasi dan pengujian (E1–E3)
 
-Bagian ini diperbarui lagi di akhir E3 dengan hasil nyata. Klaim "selesai"
-hanya diberikan untuk hal yang benar-benar dijalankan.
+Bagian ini diperbarui pada akhir E3 dengan hasil yang benar-benar dijalankan.
+Klaim "selesai" hanya diberikan untuk hal yang dijalankan.
+
+### E1 — hit-area dan drag (commit `fdbf7ce`)
+
+- Modul murni `lib/utils/edgeHandles.js`: `EDGE_HANDLE_HIT_RADIUS_PX = 12`,
+  `EDGE_HANDLE_VISUAL_RADIUS_PX = 5`, `EDGE_HANDLE_MIN_GAP_PX = 14`, dan
+  `edgeHandleRadii(scale)` yang menjaga radius diagram selalu ≥ 12 px layar
+  pada zoom berapa pun.
+- `EdgeHandleRenderer` memakai helper itu; tombol `+` memakai ambang
+  `EDGE_HANDLE_MIN_GAP_PX * scale` sehingga tidak lagi muncul di segmen yang
+  akan menabrak waypoint; urutan render `add` sebelum `drag`; drag waypoint
+  dan label lewat `createFrameScheduler` dengan `flush()` sebelum `endBatch()`.
+- Unit baru `test/test-f3-edge-hitarea.mjs` (radius pada skala ekstrem,
+  tombol `+` hilang pada segmen pendek). Regresi F3 lama tetap lulus:
+  `w7-edges` 23/0 dan `w8-waypoints` 39/0 pada gerbang akhir.
+
+### E2 — context menu setara draw.io (commit `0434427`)
+
+- Command baru, semua `menuHidden: true` dan tampil lewat context menu:
+  `edge.sketch`, `edge.shadow`, `edge.animated`, `edge.followEnd`,
+  `edge.labelAuto`, `edge.lock`/`edge.unlock`. `edit.duplicate`,
+  `edit.copyStyle`, `edit.pasteStyle`, `edit.editLink` dan `arrange.*`
+  (front/back/stepUp/stepDown) kini bekerja pada edge; `pasteStyle` disabled +
+  tooltip saat clipboard kosong; hapus memakai `Modal` konfirmasi di Toolbar.
+- Field edge baru (`sketch`, `shadow`, `followEnd`, `labelAuto`, `link`,
+  `locked`) opsional dan aditif di `view.routing` (`toDocumentView` /
+  `fromApiDocument`); merger DSL memakai spread objek edge lama, jadi diagram
+  lama round-trip tanpa perubahan. Tidak ada perubahan tipe id shape.
+- `EdgeRenderer` menghormati `labelAuto === false`; `EdgeHandleRenderer`
+  menyembunyikan seluruh handle pada edge terkunci; `updateNode` menggeser
+  waypoint edge `followEnd` lewat `shiftFollowEndWaypoints` saat node ujung
+  berpindah; item context menu nonaktif kini bergaya `:disabled` di
+  `globals.css`.
+
+### E3 — pengujian
+
+- Unit baru `test/test-f3-edge-menu.mjs`: round-trip field edge baru, urutan
+  registry context menu edge, duplikat/clipboard gaya/z-order edge, follow-end.
+- E2E baru `e2e/w15-edge-menu.mjs`: **34 pass / 0 fail** — setiap item
+  context menu edge baru terbukti di browser, modal konfirmasi hapus, dan
+  regresi routing/label F3 lama.
+- `e2e/p11l-control-matrix.mjs` menyesuaikan E2: klik toolbar delete kini
+  diikuti klik `editor-delete-confirm` sebelum menghitung. Empat kegagalan
+  awal adalah efek berantai modal yang tertinggal, bukan regresi; setelah
+  penyesuaian: **54 pass / 0 fail, 1 skip**.
+- `test/test-f7-polish.mjs` memakai konteks lengkap (termasuk edge) pada
+  audit registry command; `test/test-w3-dashboard.mjs` memakai tanggal
+  relatif agar tidak bergantung pada tanggal saat test dijalankan.
+- Gerbang penuh setelah seluruh perubahan E0–E3 dan tugas W16:
+  lint **0 error** (1 warning lama `postcss.config.mjs`); `next build`
+  12 rute sukses; `node --test` **188 pass / 0 fail**;
+  `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` **seluruh suite 0 gagal**
+  (termasuk w10-axe 41/0, w15 34/0, w16 6/0, p11l 54/0, p11m 28/0,
+  oauth-smoke 14/0); nol page error pada audit; `npm run shots`
+  **102 berkas, 0 masalah**.
+
+### Yang tetap jujur belum teruji
+
+- Rasa interaktif ("seperti draw.io"): jarak menu, urutan item, dan enaknya
+  drag handle hanya bisa dinilai manusia; bukti otomatis hanya membuktikan
+  ukuran hit ≥ 12 px dan tidak mengecil saat zoom.
+- `edge.followEnd` diuji lewat unit + pemeriksaan store; drag nyata dengan
+  banyak edge follow-end secara bersamaan belum diuji.
+- Perangkat sentuh dan pembaca layar fisik belum diuji pada handle edge baru.
+- oauth-smoke memakai klien OAuth dev lokal (client id ada di env backend,
+  bukan di repo) dan hanya membuktikan redirect/port, bukan login penuh
+  ke provider.

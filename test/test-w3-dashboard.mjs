@@ -13,10 +13,13 @@ import {
 } from '../lib/web/dashboard.js';
 import { MAX_PARALLEL, cachedThumbnail, clearThumbnailCache, requestThumbnail, thumbnailQueueState } from '../lib/web/thumbnailQueue.js';
 
+const dashboardNow = Date.now();
+const dashboardDay = 24 * 60 * 60 * 1000;
+const daysAgo = (days) => new Date(dashboardNow - days * dashboardDay).toISOString();
 const docs = [
-	{ id: 'a', title: 'Alpha', diagram_type: 'flowchart', workspace_id: 'w1', workspace_name: 'Satu', updated_at: '2026-11-27T10:00:00Z', created_at: '2026-11-20T10:00:00Z' },
-	{ id: 'b', title: 'Beta', diagram_type: 'erd', workspace_id: 'w2', workspace_name: 'Dua', updated_at: '2026-10-01T10:00:00Z', created_at: '2026-10-01T10:00:00Z' },
-	{ id: 'c', title: 'Gamma', diagram_type: 'flowchart', workspace_id: 'w1', workspace_name: 'Satu', updated_at: '2026-11-28T10:00:00Z', created_at: '2026-11-28T10:00:00Z' }
+	{ id: 'a', title: 'Alpha', diagram_type: 'flowchart', workspace_id: 'w1', workspace_name: 'Satu', updated_at: daysAgo(2), created_at: daysAgo(9) },
+	{ id: 'b', title: 'Beta', diagram_type: 'erd', workspace_id: 'w2', workspace_name: 'Dua', updated_at: daysAgo(30), created_at: daysAgo(30) },
+	{ id: 'c', title: 'Gamma', diagram_type: 'flowchart', workspace_id: 'w1', workspace_name: 'Satu', updated_at: daysAgo(1), created_at: daysAgo(1) }
 ];
 
 test('w3.filter and sort are derived from real fields', () => {

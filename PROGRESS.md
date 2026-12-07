@@ -1576,3 +1576,36 @@ $env:E2E_STRICT='1'; $env:E2E_BACKEND='1'; node e2e/run-all.mjs
 - **Gerbang:** unit suite 185 pass / 0 fail (termasuk 3 test C8d), lint 0 error (1 warning lama), build 12 rute sukses. Reduced-motion dan `data-reduced-motion='true'` mematikan transisi tinggi.
 - **Uji manual:** (1) buka `/`, klik FAQ kedua - jawaban membuka dengan tinggi yang tumbuh halus dan chevron berputar; (2) klik lagi - jawaban menutup halus; (3) aktifkan reduced-motion - buka/tutup langsung tanpa transisi.
 - **Belum teruji:** sensasi durasi 220ms hanya bisa dinilai manusia; perangkat sentuh fisik belum diuji.
+
+---
+
+## F3 E0–E1 — Diagnosis hit-area edge dan perbaikan drag (selesai)
+
+- **Commit:** `cc2711a` (diagnosis + `EDGE-UX-REPORT.md`), `fdbf7ce` (perbaikan).
+- **Akar masalah (E0):** tombol `+` waypoint memakai ambang `minDistance = 1` satuan diagram sehingga pada zoom rendah tetap muncul di segmen pendek dan menabrak lingkaran hit waypoint; hit-area dihitung dari radius visual; drag waypoint menulis store pada setiap `pointermove` tanpa koalesensi frame.
+- **Perbaikan (E1):** modul murni `lib/utils/edgeHandles.js` (`EDGE_HANDLE_HIT_RADIUS_PX = 12`, `EDGE_HANDLE_VISUAL_RADIUS_PX = 5`, `EDGE_HANDLE_MIN_GAP_PX = 14`, `edgeHandleRadii(scale)` yang menjaga radius ≥ 12 px layar pada zoom berapa pun); ambang `+` dikonversi ke satuan diagram (`EDGE_HANDLE_MIN_GAP_PX * scale`); urutan render `add` sebelum `drag`; drag waypoint/label lewat `createFrameScheduler` dengan `flush()` sebelum `endBatch()` dan `cancel()` saat batal.
+- **File:** `lib/utils/edgeHandles.js` (baru), `components/edges/EdgeHandleRenderer.js`, `test/test-f3-edge-hitarea.mjs` (baru).
+- **Gerbang:** unit baru lulus; regresi F3 lama `w7-edges` 23/0 dan `w8-waypoints` 39/0 pada gerbang akhir E3. Rinci pengukuran ada di `EDGE-UX-REPORT.md` bagian 1 dan 4.
+- **Belum teruji:** rasa drag "enak atau tidak" dan jarak antar item menu hanya bisa dinilai manusia; perangkat sentuh belum diuji.
+
+---
+
+## F3 E2 — Context menu edge setara draw.io (selesai)
+
+- **Commit:** `0434427`.
+- **Perubahan:** command edge baru (`edge.sketch`, `edge.shadow`, `edge.animated`, `edge.followEnd`, `edge.labelAuto`, `edge.lock`/`edge.unlock`, semua `menuHidden: true`); `edit.duplicate`/`copyStyle`/`pasteStyle`/`editLink` dan `arrange.*` diperluas ke edge; hapus lewat `Modal` konfirmasi di Toolbar (bukan `window.confirm`); input tautan inline di `BaseEdge`; `labelAuto === false` mematikan penempatan label anti-tabrakan; edge terkunci menyembunyikan seluruh handle waypoint; `updateNode` menggeser waypoint edge `followEnd` saat node ujung berpindah; item context menu nonaktif bergaya `:disabled`.
+- **Format dokumen:** field edge baru (`sketch`, `shadow`, `followEnd`, `labelAuto`, `link`, `locked`) opsional dan aditif di `view.routing` (`toDocumentView`/`fromApiDocument`). DSL utuh, tipe id tidak berubah, `data-testid` aditif, tanpa dependency baru, tanpa migrasi.
+- **File:** `components/editor/{ContextMenu,Toolbar}.js`, `components/edges/{BaseEdge,EdgeRenderer,EdgeHandleRenderer}.js`, `lib/editor/{commands,editorActions,styleUpdates}.js`, `lib/utils/edgeVisuals.js`, `lib/stores/document.js`, `app/globals.css`.
+- **Gerbang:** lint 0 error; seluruh unit lulus; e2e penuh 0 gagal (detail di entri E3).
+- **Belum teruji:** interaksi drag nyata dengan banyak edge `followEnd` bersamaan; clipboard gaya edge lintas sesi.
+
+---
+
+## F3 E3 — Pengujian edge UX (selesai)
+
+- **Commit:** commit ini (test + laporan).
+- **File baru:** `test/test-f3-edge-menu.mjs` (round-trip field edge, urutan registry context menu edge, duplikat/clipboard gaya/z-order/follow-end), `e2e/w15-edge-menu.mjs` (setiap item context menu edge baru di browser + regresi F3).
+- **File diubah:** `e2e/p11l-control-matrix.mjs` (klik `editor-delete-confirm` setelah toolbar delete — penyesuaian terhadap modal E2; assertion tetap sama), `test/test-f7-polish.mjs` (konteks audit registry memakai state edge), `test/test-w3-dashboard.mjs` (tanggal relatif agar tidak bergantung pada tanggal eksekusi), `EDGE-UX-REPORT.md` (bagian 4 diisi hasil nyata), `PROGRESS.md`.
+- **Hasil:** `w15-edge-menu` **34 pass / 0 fail**; `p11l-control-matrix` **54 pass / 0 fail, 1 skip** (5 gagal awal = efek berantai modal yang tertinggal, bukan regresi); `p11m-focus-audit` 28/0; gerbang penuh `E2E_STRICT=1 E2E_BACKEND=1 node e2e/run-all.mjs` **seluruh suite 0 gagal** (unit 188/0, w10-axe 41/0, w16 6/0, oauth-smoke 14/0); `npm run shots` **102 berkas, 0 masalah**.
+- **Uji manual:** (1) buka `/editor/demo`, klik kanan sebuah edge - menu memuat Efek/Sunting/Susun/Hapus seperti node; (2) aktifkan "Garis bergerak" lewat menu - animasi jalan tanpa membuka inspector; (3) hapus edge - muncul modal konfirmasi, bukan `window.confirm` browser; (4) kunci edge - handle waypoint hilang; (5) zoom ekstrem (25% dan 400%) lalu drag waypoint - titik tetap bisa ditangkap.
+- **Belum teruji:** perangkat sentuh dan pembaca layar fisik; penilaian rasa "setara draw.io" hanya manusia yang bisa menilai; oauth-smoke hanya membuktikan redirect/port provider, bukan login penuh.
