@@ -19,6 +19,8 @@ function BaseEdge({ edge, sourceNode, targetNode, bundle = { index: 0, total: 1 
 	const selection = useStore(selectionStore);
 	const { waypointMode } = useStore(preferencesStore);
 	const [isEditing, setIsEditing] = useState(false);
+	const [isEditingLink, setIsEditingLink] = useState(false);
+	const [linkDraft, setLinkDraft] = useState(edge.link ?? '');
 	const labelGesture = useGestureBatch();
 
 	const geometry = suppliedGeometry ?? getEdgeGeometry(sourceNode, targetNode, edge, bundle, allNodes);
@@ -28,18 +30,26 @@ function BaseEdge({ edge, sourceNode, targetNode, bundle = { index: 0, total: 1 
 
 	useEffect(() => {
 		function onEditText() {
-			if (isSelected) setIsEditing(true);
+			if (isSelected && edge.locked !== true) setIsEditing(true);
 		}
 		function onCancel() {
 			setIsEditing(false);
+			setIsEditingLink(false);
+		}
+		function onEditLink() {
+			if (!isSelected || edge.locked === true) return;
+			setLinkDraft(edge.link ?? '');
+			setIsEditingLink(true);
 		}
 		window.addEventListener('gradiol:edit-text', onEditText);
+		window.addEventListener('gradiol:edit-link', onEditLink);
 		window.addEventListener('gradiol:cancel-interaction', onCancel);
 		return () => {
 			window.removeEventListener('gradiol:edit-text', onEditText);
+			window.removeEventListener('gradiol:edit-link', onEditLink);
 			window.removeEventListener('gradiol:cancel-interaction', onCancel);
 		};
-	}, [isSelected]);
+	}, [isSelected, edge.link, edge.locked]);
 
 	const strokeColor = isSelected ? 'var(--accent)' : edge.style?.stroke || 'var(--text-muted)';
 	const strokeWidth = (edge.style?.strokeWidth || 2) + (isSelected ? 1 : 0);
@@ -54,6 +64,11 @@ function BaseEdge({ edge, sourceNode, targetNode, bundle = { index: 0, total: 1 
 	const markerStartId = startMarkerType ? `marker-start-${edge.id}` : null;
 	const markerEnd = markerEndId ? `url(#${markerEndId})` : undefined;
 	const markerStart = markerStartId ? `url(#${markerStartId})` : undefined;
+	// F3 edge effects. Sketch is a per-edge SVG displacement filter; shadow is
+	// a CSS drop-shadow on the wrapper so both can coexist.
+	const sketchFilterId = edge.sketch === true ? `edge-sketch-${edge.id}` : null;
+	const sketchFilter = sketchFilterId ? `url(#${sketchFilterId})` : undefined;
+	const shadowStyle = edge.shadow === true ? { filter: 'drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35))' } : undefined;
 
 	const label = edge.label || '';
 	const labelColor = edge.style?.labelColor || 'var(--text-muted)';
@@ -62,6 +77,10 @@ function BaseEdge({ edge, sourceNode, targetNode, bundle = { index: 0, total: 1 
 
 	function handleClick(e) {
 		e.stopPropagation();
+		if (edge.locked === true) {
+			selectionStore.selectEdge(edge.id, e.shiftKey || e.ctrlKey || e.metaKey);
+			return;
+		}
 		if (waypointMode && !e.target?.closest?.('[data-gradiol-interaction="true"]')) {
 			const rect = e.currentTarget.ownerSVGElement?.getBoundingClientRect?.();
 			if (rect) {
@@ -80,6 +99,7 @@ function BaseEdge({ edge, sourceNode, targetNode, bundle = { index: 0, total: 1 
 	}
 
 	function startReconnect(e, isSource) {
+		if (edge.locked === true) return;
 		e.stopPropagation();
 		e.preventDefault();
 		const handle = isSource ? edge.sourceHandle || 'bottom' : edge.targetHandle || 'top';
@@ -96,7 +116,7 @@ function BaseEdge({ edge, sourceNode, targetNode, bundle = { index: 0, total: 1 
 			onClick={handleClick}
 			onDoubleClick={(e) => {
 				e.stopPropagation();
-				setIsEditing(true);
+				if (edge.locked !== true) setIsEditing(true);
 			}}
 			role="button"
 			tabIndex={0}
@@ -109,7 +129,7 @@ function BaseEdge({ edge, sourceNode, targetNode, bundle = { index: 0, total: 1 
 				} else if (event.key === 'F2') {
 					event.preventDefault();
 					selectionStore.selectEdge(edge.id);
-					setIsEditing(true);
+					if (edge.locked !== true) setIsEditing(true);
 				}
 			}}
 		>
@@ -117,28 +137,31 @@ function BaseEdge({ edge, sourceNode, targetNode, bundle = { index: 0, total: 1 
 			<path d={path} stroke="transparent" strokeWidth="18" fill="none" className="cursor-pointer" data-gradiol-ui="true" />
 
 			{/* Visible edge: keep user dash patterns in exports. */}
-			<path
-				d={path}
-				stroke={strokeColor}
-				strokeWidth={strokeWidth}
-				strokeDasharray={strokeDasharray}
-				strokeOpacity={strokeOpacity}
-				strokeLinecap={strokeLinecap}
-				strokeLinejoin={strokeLinejoin}
-				fill="none"
-				markerEnd={markerEnd}
-				markerStart={markerStart}
-				data-gradiol-edge="true"
-				className={`editor-edge-line transition-colors ${edge.animated ? 'animate-[dash_1s_linear_infinite]' : ''}`}
-			/>
+			<g style={shadowStyle}>
+				<path
+					d={path}
+					stroke={strokeColor}
+					strokeWidth={strokeWidth}
+					strokeDasharray={strokeDasharray}
+					strokeOpacity={strokeOpacity}
+					strokeLinecap={strokeLinecap}
+					strokeLinejoin={strokeLinejoin}
+					fill="none"
+					markerEnd={markerEnd}
+					markerStart={markerStart}
+					filter={sketchFilter}
+					data-gradiol-edge="true"
+					className={`editor-edge-line transition-colors ${edge.animated ? 'animate-[dash_1s_linear_infinite]' : ''}`}
+				/>
 
-			{/* Crossing bridges are part of the diagram, not editor UI. */}
-			{jumpMarks.map((mark, index) => (
-				<g key={`jump-${index}`} className="pointer-events-none" data-gradiol-edge="true">
-					<path d={mark.path} stroke="var(--canvas)" strokeWidth={strokeWidth + 4} strokeLinecap="round" fill="none" />
-					<path d={mark.path} stroke={strokeColor} strokeWidth={strokeWidth} strokeLinecap="round" strokeOpacity={strokeOpacity} fill="none" />
-				</g>
-			))}
+				{/* Crossing bridges are part of the diagram, not editor UI. */}
+				{jumpMarks.map((mark, index) => (
+					<g key={`jump-${index}`} className="pointer-events-none" data-gradiol-edge="true">
+						<path d={mark.path} stroke="var(--canvas)" strokeWidth={strokeWidth + 4} strokeLinecap="round" fill="none" />
+						<path d={mark.path} stroke={strokeColor} strokeWidth={strokeWidth} strokeLinecap="round" strokeOpacity={strokeOpacity} fill="none" />
+					</g>
+				))}
+			</g>
 
 			{waypointMode && (edge.waypoints ?? []).length ? (
 				<g data-gradiol-ui="true" className="pointer-events-none">
@@ -213,8 +236,39 @@ function BaseEdge({ edge, sourceNode, targetNode, bundle = { index: 0, total: 1 
 				</>
 			) : null}
 
+			{isEditingLink ? (
+				<foreignObject x={labelPosition.x - 72} y={labelPosition.y + 10} width="144" height="30" data-gradiol-ui="true">
+					<input
+						autoFocus
+						value={linkDraft}
+						placeholder="https://…"
+						data-testid="editor-edge-link-input"
+						onChange={(e) => setLinkDraft(e.target.value)}
+						onBlur={() => { if (linkDraft.trim()) documentStore.updateEdge(edge.id, { link: linkDraft.trim() }); else documentStore.clearEdgeFields(edge.id, ['link']); setIsEditingLink(false); }}
+						onKeyDown={(e) => {
+							if (e.key === 'Enter') {
+								e.preventDefault();
+								if (linkDraft.trim()) documentStore.updateEdge(edge.id, { link: linkDraft.trim() });
+								else documentStore.clearEdgeFields(edge.id, ['link']);
+								setIsEditingLink(false);
+							} else if (e.key === 'Escape') {
+								e.preventDefault();
+								setIsEditingLink(false);
+							}
+						}}
+						className="h-full w-full rounded border border-[var(--accent)] bg-[var(--surface-elevated)] px-2 text-center text-xs text-[var(--text)] focus:outline-none"
+					/>
+				</foreignObject>
+			) : null}
+
 			{/* Per-edge markers so color matches stroke and IDs never collide */}
 			<defs>
+				{sketchFilterId ? (
+					<filter id={sketchFilterId} x="-10%" y="-10%" width="120%" height="120%">
+						<feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="3" result="noise" />
+						<feDisplacementMap in="SourceGraphic" in2="noise" scale="2.5" xChannelSelector="R" yChannelSelector="G" />
+					</filter>
+				) : null}
 				{endMarkerType ? (
 					<marker
 						id={markerEndId}

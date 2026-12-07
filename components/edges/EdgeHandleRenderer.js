@@ -278,6 +278,9 @@ export default function EdgeHandleRenderer() {
 			{selection.edges.map((edgeId) => {
 				const edge = allEdges.find((item) => item.id === edgeId);
 				if (!edge) return null;
+				// A locked edge cannot be dragged, re-routed or deleted, so none of
+				// its waypoint/add/reset handles should be interactive.
+				if (edge.locked === true) return null;
 				const sourceNode = allNodes.find((node) => node.id === edge.source);
 				const targetNode = allNodes.find((node) => node.id === edge.target);
 				if (!sourceNode || !targetNode) return null;

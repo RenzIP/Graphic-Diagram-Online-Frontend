@@ -49,7 +49,7 @@ export default function EdgeRenderer() {
 					bundle={bundle}
 					allNodes={document.nodes}
 					geometry={geometry}
-					labelPosition={layout.labelPositions[edge.id] ?? null}
+					labelPosition={edge.labelAuto === false ? null : (layout.labelPositions[edge.id] ?? null)}
 					jumpMarks={layout.jumpMarks.get(edge.id) ?? NO_JUMP_MARKS}
 				/>
 			))}

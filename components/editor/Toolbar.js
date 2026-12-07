@@ -38,6 +38,7 @@ import {
 	duplicateSelection,
 	flipSelected,
 	groupSelected,
+	hasStyleClipboard,
 	hideSelected,
 	insertShape,
 	lockSelected,
@@ -49,8 +50,10 @@ import {
 	rotateSelected,
 	selectAllObjects,
 	selectSameType,
+	setEdgeAnimation,
 	setEdgeType,
 	stepSelected,
+	toggleEdgeFlag,
 	toggleNodeShadow,
 	ungroupSelected,
 	undo
@@ -168,6 +171,7 @@ export default function Toolbar({
 	const [openPopover, setOpenPopover] = useState(null);
 	const [contextMenu, setContextMenu] = useState(null);
 	const [clipboardTick, setClipboardTick] = useState(0);
+	const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 	// Deterministic first render; the local preference is applied after mount.
 	const [layoutType, setLayoutType] = useState(() => normalizeLayoutType(DEFAULT_UI_PREFERENCES.layoutType));
 
@@ -221,6 +225,7 @@ export default function Toolbar({
 	const canStyleNodes = selection.nodes.length > 0;
 	const canStyleEdges = selection.edges.length > 0;
 	const canPaste = Boolean(clipboardTick >= 0 && readClipboard());
+	const canPasteStyle = Boolean(clipboardTick >= 0 && hasStyleClipboard());
 	const hasObjects = doc.nodes.length > 0 || doc.edges.length > 0;
 
 	useEffect(() => {
@@ -426,6 +431,39 @@ export default function Toolbar({
 		return true;
 	}
 
+	function selectedDocEdges() {
+		return doc.edges.filter((edge) => selection.edges.includes(edge.id));
+	}
+
+	function toggleEdgeField(field) {
+		const edges = selectedDocEdges();
+		if (edges.length === 0) return false;
+		const read = field === 'labelAuto'
+			? (edge) => edge.labelAuto !== false
+			: (edge) => edge[field] === true;
+		const allOn = edges.every(read);
+		return toggleEdgeFlag(field, !allOn);
+	}
+
+	function toggleEdgeAnimation() {
+		const edges = selectedDocEdges();
+		if (edges.length === 0) return false;
+		const allOn = edges.every((edge) => edge.animated === true);
+		return setEdgeAnimation(!allOn);
+	}
+
+	function requestDeleteSelection() {
+		if (selection.nodes.length === 0 && selection.edges.length === 0) return false;
+		setDeleteConfirmOpen(true);
+		return true;
+	}
+
+	function handleCopyStyle() {
+		const result = copyStyleSelection();
+		if (result) setClipboardTick((tick) => tick + 1);
+		return result;
+	}
+
 	function selectObjects(kind) {
 		const scoped = getPageScopedState(doc, pageStore.get());
 		if (kind === 'edges') selectionStore.selectEdges(scoped.edges.map((edge) => edge.id));
@@ -453,13 +491,18 @@ export default function Toolbar({
 		goDashboard: () => { window.location.href = backHref; },
 		undo,
 		redo,
-		deleteSelection,
+		deleteSelection: requestDeleteSelection,
 		duplicateSelection,
 		cut: cutSelection,
 		copy: copySelection,
-		copyStyle: copyStyleSelection,
+		copyStyle: handleCopyStyle,
 		paste: pasteClipboard,
 		pasteStyle: pasteStyleSelection,
+		toggleEdgeSketch: () => toggleEdgeField('sketch'),
+		toggleEdgeShadow: () => toggleEdgeField('shadow'),
+		toggleEdgeFollowEnd: () => toggleEdgeField('followEnd'),
+		toggleEdgeLabelAuto: () => toggleEdgeField('labelAuto'),
+		toggleEdgeAnimation,
 		selectAll: selectAllObjects,
 		selectSameType,
 		nudge: nudgeSelection,
@@ -527,6 +570,12 @@ export default function Toolbar({
 			hasSelection: selection.nodes.length > 0 || selection.edges.length > 0,
 			hasEdges: selection.edges.length > 0,
 			canStyleNodes,
+			canArrangeEdges: canStyleEdges,
+			canDuplicate: canStyleNodes || canStyleEdges,
+			canStyleObjects: canStyleNodes || canStyleEdges,
+			canPasteStyle,
+			hasLockedEdges: selectedDocEdges().some((edge) => edge.locked === true),
+			hasUnlockedEdges: selectedDocEdges().some((edge) => edge.locked !== true),
 			canAlign,
 			canDistribute,
 			canPaste,
@@ -834,6 +883,27 @@ export default function Toolbar({
 			</div>
 			)}
 
+			<Modal
+				open={deleteConfirmOpen}
+				onClose={() => setDeleteConfirmOpen(false)}
+				title="Hapus objek terpilih?"
+				size="sm"
+			>
+				<p className="text-sm text-[var(--text-muted)]">
+					{selection.nodes.length + selectedDocEdges().filter((edge) => edge.locked !== true).length} objek akan dihapus. Edge yang terkunci tidak ikut terhapus.
+				</p>
+				<div className="editor-modal-actions">
+					<button type="button" className="editor-secondary-action" onClick={() => setDeleteConfirmOpen(false)}>Batal</button>
+					<button
+						type="button"
+						className="editor-secondary-action"
+						data-testid="editor-delete-confirm"
+						onClick={() => { deleteSelection(); setDeleteConfirmOpen(false); }}
+					>
+						Hapus
+					</button>
+				</div>
+			</Modal>
 			<ContextMenu menu={contextMenu} context={context} onClose={() => setContextMenu(null)} />
 
 			<Modal open={showExportModal} title="Ekspor Diagram" onClose={() => setShowExportModal(false)} size="md">

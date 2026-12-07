@@ -2959,6 +2959,15 @@
 	background: var(--surface-hover);
 }
 
+.editor-context-item:disabled {
+	cursor: not-allowed;
+	opacity: 0.5;
+}
+
+.editor-context-item:disabled:hover {
+	background: transparent;
+}
+
 /* P10: keyboard focus must stay visible in the context menu. */
 .editor-context-item:focus-visible {
 	background: var(--surface-hover);
