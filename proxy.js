@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 // sementara bagian profil/akun sendirian menampilkan ajakan masuk.
 const PUBLIC_ROUTES = ['/', '/login', '/register', '/forgot-password', '/auth/callback', '/demo', '/dashboard', '/settings'];
 
-export function middleware(request) {
+export function proxy(request) {
 	const { pathname } = request.nextUrl;
 	const isPublic =
 		PUBLIC_ROUTES.some((route) => pathname === route) ||
