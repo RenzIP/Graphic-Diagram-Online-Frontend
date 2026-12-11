@@ -15,7 +15,7 @@ export default function AsciiImportModal({ open, onClose }) {
 		try {
 			const parsed = parseAscii(text);
 			if (parsed.nodes.length === 0) {
-				setError('No valid ASCII boxes found. Try drawing a box like +---+');
+				setError('Tidak ada kotak ASCII yang valid. Gambarlah kotak seperti +---+.');
 				return;
 			}
 			if (/[<>^vV]/.test(text) && parsed.edges.length === 0) {
@@ -28,11 +28,11 @@ export default function AsciiImportModal({ open, onClose }) {
 			// replaceDocument pushes history and broadcasts to collaborators.
 			documentStore.replaceDocument(parsed);
 			
-			window.__gradiol_toast?.('ASCII Diagram imported successfully', 'success');
+			window.__gradiol_toast?.('Diagram ASCII berhasil diimpor', 'success');
 			setText('');
 			onClose();
 		} catch (e) {
-			setError(e.message || 'Failed to parse ASCII diagram');
+			setError(e.message || 'Gagal mengurai diagram ASCII');
 		}
 	}
 

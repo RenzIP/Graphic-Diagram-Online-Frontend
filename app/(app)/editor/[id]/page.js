@@ -204,8 +204,8 @@ function EditorPageContent() {
 
 	const handleManualSave = useCallback(() => {
 		performSave(id, { source: 'manual' }).then((result) => {
-			if (result?.ok) window.__gradiol_toast?.('Document saved', 'success');
-			else if (!result?.conflict && !result?.skipped) window.__gradiol_toast?.('Failed to save', 'error');
+			if (result?.ok) window.__gradiol_toast?.('Dokumen tersimpan', 'success');
+			else if (!result?.conflict && !result?.skipped) window.__gradiol_toast?.('Gagal menyimpan', 'error');
 		});
 	}, [id, performSave]);
 

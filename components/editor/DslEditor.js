@@ -120,7 +120,7 @@ export default function DslEditor({ diagramType = 'flowchart', title = 'Untitled
 		} catch (e) {
 			setSyncStatus('error');
 			setParseError(e.message);
-			window.__gradiol_toast?.(`DSL parse error: ${e.message}`, 'error');
+			window.__gradiol_toast?.(`Galat urai DSL: ${e.message}`, 'error');
 		}
 	}
 

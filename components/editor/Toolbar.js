@@ -703,9 +703,9 @@ export default function Toolbar({
 							) : null}
 						</div>
 						<IconButton title="Panel Bentuk" testId="editor-toolbar-shape-panel" onClick={() => fire('view.shapePanel')}><Icon path="M4 5h16v14H4zM9 5v14" /></IconButton>
-						<IconButton title="Command palette (Ctrl+K)" testId="editor-toolbar-command-palette" onClick={() => fire('extra.commandPalette')}><Icon path="M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12Zm5 11 4 4" /></IconButton>
-						<IconButton title="Undo (Ctrl+Z)" testId="editor-toolbar-undo" onClick={() => fire('edit.undo')} disabled={!history.canUndo}><Icon path="M9 10H5m0 0 3-3m-3 3 3 3m1 7a8 8 0 1 0 0-16h-1" /></IconButton>
-						<IconButton title="Redo (Ctrl+Shift+Z)" testId="editor-toolbar-redo" onClick={() => fire('edit.redo')} disabled={!history.canRedo}><Icon path="M15 10h4m0 0-3-3m3 3-3 3m-1 7a8 8 0 1 1 0-16h1" /></IconButton>
+						<IconButton title="Palet perintah (Ctrl+K)" testId="editor-toolbar-command-palette" onClick={() => fire('extra.commandPalette')}><Icon path="M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12Zm5 11 4 4" /></IconButton>
+						<IconButton title="Urungkan (Ctrl+Z)" testId="editor-toolbar-undo" onClick={() => fire('edit.undo')} disabled={!history.canUndo}><Icon path="M9 10H5m0 0 3-3m-3 3 3 3m1 7a8 8 0 1 0 0-16h-1" /></IconButton>
+						<IconButton title="Ulangi (Ctrl+Shift+Z)" testId="editor-toolbar-redo" onClick={() => fire('edit.redo')} disabled={!history.canRedo}><Icon path="M15 10h4m0 0-3-3m3 3-3 3m-1 7a8 8 0 1 1 0-16h1" /></IconButton>
 						<IconButton title="Duplikat (Ctrl+D)" testId="editor-toolbar-duplicate" onClick={() => fire('edit.duplicate')} disabled={!context.state.hasSelection}><Icon path="M8 8h11v11H8zM5 16V5h11" /></IconButton>
 						<IconButton title="Hapus (Delete)" testId="editor-toolbar-delete" onClick={() => fire('edit.delete')} disabled={!context.state.hasSelection}><Icon path="M19 7l-.867 12.142A2 2 0 0 1 16.138 21H7.862a2 2 0 0 1-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v3M4 7h16" /></IconButton>
 						<IconButton title="Potong (Ctrl+X)" testId="editor-toolbar-cut" onClick={() => fire('edit.cut')} disabled={!context.state.hasSelection}><Icon path="M6 6h12v12H6zM9 9h6M9 12h6M9 15h4" /></IconButton>
@@ -825,7 +825,7 @@ export default function Toolbar({
 					<span className="editor-tool-divider" aria-hidden="true"></span>
 
 					<div className="editor-control-group">
-						<IconButton title="Zoom Out" testId="editor-toolbar-zoom-out" onClick={() => fire('view.zoomOut')}><Icon path="M6 12h12" /></IconButton>
+						<IconButton title="Perkecil" testId="editor-toolbar-zoom-out" onClick={() => fire('view.zoomOut')}><Icon path="M6 12h12" /></IconButton>
 						<div className="editor-popover-anchor">
 							<div className="editor-zoom-field">
 								<input
@@ -860,7 +860,7 @@ export default function Toolbar({
 							) : null}
 						</div>
 						<IconButton title="Preset zoom" onClick={() => togglePopover('zoom')}><Icon path="m6 9 6 6 6-6" /></IconButton>
-						<IconButton title="Zoom In" testId="editor-toolbar-zoom-in" onClick={() => fire('view.zoomIn')}><Icon path="M12 6v12M6 12h12" /></IconButton>
+						<IconButton title="Perbesar" testId="editor-toolbar-zoom-in" onClick={() => fire('view.zoomIn')}><Icon path="M12 6v12M6 12h12" /></IconButton>
 						<IconButton title="Fit ke konten" testId="editor-toolbar-zoom-fit" onClick={() => fire('view.zoomFit')}><Icon path="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></IconButton>
 					</div>
 				</div>
@@ -868,9 +868,9 @@ export default function Toolbar({
 				<div className="editor-toolbar-right flex items-center gap-2">
 					<div className="editor-control-group editor-toolbar-tools hidden lg:flex">
 						<IconButton title="Galeri Template" onClick={() => fire('file.templates')}><Icon path="M4 5h7v7H4zM13 5h7v4h-7zM13 11h7v8h-7zM4 14h7v5H4z" /></IconButton>
-						<IconButton title="Import ASCII Diagram" onClick={() => fire('file.importAscii')}><Icon path="M4 7h16M7 12h10M9 17h6" /></IconButton>
-						<IconButton title="Import Diagram" onClick={() => fire('file.import')}><Icon path="M12 16V4m0 0-4 4m4-4 4 4M4 16v1a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-1" /></IconButton>
-						<IconButton title="Version History" onClick={() => fire('file.versionHistory')}><Icon path="M12 8v5l3 2m6-3a9 9 0 1 1-9-9" /></IconButton>
+						<IconButton title="Impor Diagram ASCII" onClick={() => fire('file.importAscii')}><Icon path="M4 7h16M7 12h10M9 17h6" /></IconButton>
+						<IconButton title="Impor Diagram" onClick={() => fire('file.import')}><Icon path="M12 16V4m0 0-4 4m4-4 4 4M4 16v1a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-1" /></IconButton>
+						<IconButton title="Riwayat versi" onClick={() => fire('file.versionHistory')}><Icon path="M12 8v5l3 2m6-3a9 9 0 1 1-9-9" /></IconButton>
 						<IconButton title="Panel Format" onClick={() => fire('view.formatPanel')}><Icon path="M4 5h16v14H4zM14 5v14" /></IconButton>
 						{onToggleLayers ? (
 							<IconButton title="Panel Lapisan" onClick={() => fire('view.layers')}><Icon path="M4 6h16M4 12h16M4 18h16" /></IconButton>

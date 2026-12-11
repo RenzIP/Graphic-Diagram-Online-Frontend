@@ -72,7 +72,7 @@ test('w4.konsumen tertaut di kode aplikasi, bukan hanya di halaman pengaturan', 
 	assert.match(read('app/(app)/editor/[id]/page.js'), /autosaveDelayMs\(getPreferences\(\)\)/);
 	assert.match(read('components/editor/Toolbar.js'), /filenameFromPattern\(preferences\.exportFilenamePattern/);
 	assert.match(read('lib/stores/preferences.js'), /panelVisibility\(merged\)/);
-	assert.match(read('middleware.js'), /'\/settings'/);
+	assert.match(read('proxy.js'), /'\/settings'/);
 	assert.match(read('lib/api/auth.js'), /api\.put\("\/change-password", data, \{ skipAuthRedirect: true \}\)/);
 	assert.match(read('lib/api/client.js'), /!skipAuthRedirect && typeof window/);
 });

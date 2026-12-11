@@ -27,9 +27,9 @@ try {
 		};
 	});
 	for (const [id, label] of [
-		['k3.undo', 'Undo (Ctrl+Z)'], ['k3.redo', 'Redo (Ctrl+Shift+Z)'],
+		['k3.undo', 'Urungkan (Ctrl+Z)'], ['k3.redo', 'Ulangi (Ctrl+Shift+Z)'],
 		['k3.alignLeft', 'Rata kiri'], ['k3.alignCenter', 'Rata tengah'], ['k3.alignRight', 'Rata kanan'],
-		['k3.zoomOut', 'Zoom Out'], ['k3.zoomIn', 'Zoom In'], ['k3.import', 'Import Diagram']
+		['k3.zoomOut', 'Perkecil'], ['k3.zoomIn', 'Perbesar'], ['k3.import', 'Impor Diagram']
 	]) {
 		check(id, legacy.titles.includes(label), `expected=${label}`);
 	}
@@ -77,7 +77,7 @@ try {
 		check(`k3.${title}.enabled`, await button.count() > 0 && await button.isEnabled(), `count=${await button.count()}`);
 	}
 
-	await page.locator('.editor-icon-button[title="Import Diagram"]').click();
+	await page.locator('.editor-icon-button[title="Impor Diagram"]').click();
 	await page.waitForTimeout(150);
 	check('k3.import-opens-modal', await page.locator('input[type="file"]').count() > 0, 'file input');
 	await page.keyboard.press('Escape');

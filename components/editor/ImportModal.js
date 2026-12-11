@@ -25,37 +25,37 @@ export default function ImportModal({ open, onClose }) {
 					const json = JSON.parse(text);
 					if (json.content) {
 						if (!Array.isArray(json.content.nodes) || !Array.isArray(json.content.edges)) {
-							throw new Error('Invalid JSON format: nodes and edges must be arrays.');
+							throw new Error('Format JSON tidak valid: nodes dan edges harus berupa array.');
 						}
 						parsedState = fromApiDocument(json.content, json.view);
 					} else if (json.nodes && json.edges) {
 						if (!Array.isArray(json.nodes) || !Array.isArray(json.edges)) {
-							throw new Error('Invalid JSON format: nodes and edges must be arrays.');
+							throw new Error('Format JSON tidak valid: nodes dan edges harus berupa array.');
 						}
 						parsedState = { nodes: json.nodes, edges: json.edges };
 					} else {
-						throw new Error('Invalid JSON format: missing nodes and edges.');
+						throw new Error('Format JSON tidak valid: nodes dan edges tidak ditemukan.');
 					}
 				} else if (file.name.endsWith('.dsl') || file.name.endsWith('.txt')) {
 					const ast = parseDSL(text);
 					parsedState = transformAST(ast);
 				} else {
-					throw new Error('Unsupported file format. Please upload .json, .dsl, or .txt');
+					throw new Error('Format berkas tidak didukung. Unggah .json, .dsl, atau .txt.');
 				}
 
 				if (parsedState) {
 					documentStore.replaceDocument(parsedState);
-					window.__gradiol_toast?.('Document imported successfully', 'success');
+					window.__gradiol_toast?.('Dokumen berhasil diimpor', 'success');
 					onClose();
 				}
 			} catch (err) {
-				setError(err.message || 'Failed to import file');
+				setError(err.message || 'Gagal mengimpor berkas');
 			}
 
 			if (fileInputRef.current) fileInputRef.current.value = '';
 		};
 		reader.onerror = () => {
-			setError('Failed to read file');
+			setError('Gagal membaca berkas');
 		};
 
 		reader.readAsText(file);

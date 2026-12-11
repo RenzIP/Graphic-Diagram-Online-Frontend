@@ -99,8 +99,8 @@ try {
 	const expectedTitles = [
 		['legacy.undo', /^Undo/], ['legacy.redo', /^Redo/], ['legacy.alignLeft', /^Rata kiri$/],
 		['legacy.alignCenter', /^Rata tengah$/], ['legacy.alignRight', /^Rata kanan$/],
-		['legacy.zoomOut', /^Zoom Out$/], ['legacy.zoomIn', /^Zoom In$/], ['legacy.zoomPercent', /^\d+%$|^Atur zoom/],
-		['legacy.import', /^Import Diagram$/], ['legacy.formatPanel', /^Panel Format$/]
+		['legacy.zoomOut', /^Perkecil$/], ['legacy.zoomIn', /^Perbesar$/], ['legacy.zoomPercent', /^\d+%$|^Atur zoom/],
+		['legacy.import', /^Impor Diagram$/], ['legacy.formatPanel', /^Panel Format$/]
 	];
 	for (const [id, pattern] of expectedTitles) {
 		check(id, snapshot.titles.some((title) => pattern.test(title)), snapshot.titles.filter((title) => pattern.test(title)).join(', ') || 'not found');

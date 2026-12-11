@@ -30,7 +30,7 @@ export default function VersionHistory({ visible, onClose }) {
 				}
 			})
 			.catch((err) => {
-				if (isMounted) setError(err?.message || err?.response?.data?.message || 'Failed to load version history');
+				if (isMounted) setError(err?.message || err?.response?.data?.message || 'Gagal memuat riwayat versi');
 			})
 			.finally(() => {
 				if (isMounted) setLoading(false);
@@ -55,13 +55,13 @@ export default function VersionHistory({ visible, onClose }) {
 				// view along with the replace_document broadcast.
 				const next = fromApiDocument(restoredDoc.content, restoredDoc.view ?? {});
 				documentStore.replaceDocument(next, restoredDoc.view, restoredDoc.version);
-				window.__gradiol_toast?.(`Restored to version ${versionNum}`, 'success');
+				window.__gradiol_toast?.(`Dipulihkan ke versi ${versionNum}`, 'success');
 				onClose();
 			} else {
-				throw new Error('Restore response did not contain a document');
+				throw new Error('Respons pemulihan tidak memuat dokumen');
 			}
 		} catch (err) {
-			window.__gradiol_toast?.(err?.message || err?.response?.data?.message || 'Failed to restore version', 'error');
+			window.__gradiol_toast?.(err?.message || err?.response?.data?.message || 'Gagal memulihkan versi', 'error');
 		} finally {
 			setRestoring(false);
 		}

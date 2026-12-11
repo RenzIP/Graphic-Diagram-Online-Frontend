@@ -112,7 +112,7 @@ try {
 	);
 	check('b2.before-restore-view', true, `${nodeId} at 910,610`);
 
-	await page.locator('button[title="Version History"]').first().click();
+	await page.locator('button[title="Riwayat versi"]').first().click();
 	await page.waitForSelector('.version-history-panel', { timeout: 15000 });
 	const card = page.locator('.editor-history-card').filter({ hasText: `Versi ${target.version}` }).first();
 	await card.waitFor({ timeout: 15000 });

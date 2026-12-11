@@ -1,7 +1,7 @@
 'use client';
 
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { Mail, Lock, Eye, EyeOff, Loader2 } from 'lucide-react';
@@ -31,9 +31,14 @@ function LoginPageContent() {
 	const [showNotFoundModal, setShowNotFoundModal] = useState(false);
 
 	const oauthError = searchParams.get('error');
-	if (oauthError && loginStatus === 'idle') {
-		toast.error(copy.oauthGagal, { id: 'oauth-error' });
-	}
+
+	// Tampilkan galat OAuth sekali setelah mount, bukan saat render,
+	// supaya tidak memicu efek samping di dalam render (StrictMode aman).
+	useEffect(() => {
+		if (oauthError) {
+			toast.error(copy.oauthGagal, { id: 'oauth-error' });
+		}
+	}, [oauthError]);
 
 	const handleLogin = async (e) => {
 		e.preventDefault();

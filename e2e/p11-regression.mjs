@@ -416,7 +416,7 @@ try {
 	check('p11.history.versions', versions.length >= 2 && Boolean(target), `${versions.length} version(s), target=${target?.version ?? 'none'}`);
 	if (!target) throw new Error('no earlier version is available for restore');
 
-	await page.locator('button[title="Version History"]').first().click();
+	await page.locator('button[title="Riwayat versi"]').first().click();
 	await page.locator('.version-history-panel').waitFor({ state: 'visible', timeout: 15000 });
 	const card = page.locator('.editor-history-card').filter({ hasText: `Versi ${target.version}` }).first();
 	await card.waitFor({ state: 'visible', timeout: 15000 });

@@ -58,7 +58,7 @@ export default function CommandPalette({ open = false, context, onClose }) {
 	}
 
 	return (
-		<Modal open={open} onClose={onClose} title="Command palette" size="md">
+		<Modal open={open} onClose={onClose} title="Palet perintah" size="md">
 			<div className="editor-modal-body editor-command-palette">
 				<input
 					ref={inputRef}

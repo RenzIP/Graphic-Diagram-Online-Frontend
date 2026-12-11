@@ -197,7 +197,7 @@ try {
 	check('p11h.before-restore-one-tab', tabsBefore.length === 1, JSON.stringify(tabsBefore));
 	check('p11h.before-restore-no-second-node', !(await visibleNodes(page)).includes(secondId), 'second page node absent');
 
-	await page.locator('button[title="Version History"]').first().click();
+	await page.locator('button[title="Riwayat versi"]').first().click();
 	await page.waitForSelector('.version-history-panel', { timeout: 15000 });
 	const card = page.locator('.editor-history-card').filter({ hasText: `Versi ${target.version}` }).first();
 	await card.waitFor({ timeout: 15000 });
