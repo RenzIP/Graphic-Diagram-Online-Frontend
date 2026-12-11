@@ -74,3 +74,14 @@ test('c3.landing CSS makes the grid asymmetric, responsive, and motion-safe', ()
 	assert.match(globalCss, /transition: (?:border-color|background-color|transform|opacity)[^;]*160ms/);
 	assert.match(globalCss, /@media \(prefers-reduced-motion: reduce\)/);
 });
+
+test('c3.hero mockup dock tabs are interactive and switch DSL/kanvas', () => {
+	// Kedua tombol dock pernah tampak bisa diklik tetapi tidak punya handler.
+	// Sekarang keduanya mengubah state dan mempertukarkan kanvas dengan DSL.
+	assert.match(page, /data-testid="mockup-tab-dsl"[^>]*onClick=\{\(\) => setTab\('dsl'\)\}/);
+	assert.match(page, /data-testid="mockup-tab-kanvas"[^>]*onClick=\{\(\) => setTab\('kanvas'\)\}/);
+	assert.match(page, /aria-selected=\{tab === 'dsl'\}/);
+	assert.match(page, /aria-selected=\{tab === 'kanvas'\}/);
+	assert.match(page, /data-testid="mockup-dsl"/);
+	assert.match(landingCss, /\.mockup-dsl\s*\{/);
+});

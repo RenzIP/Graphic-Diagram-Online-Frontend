@@ -362,6 +362,19 @@ html[data-reduced-motion='true'] .landing-hero-contour { animation: none; }
 	inset: 0;
 }
 
+.mockup-dsl {
+	position: absolute;
+	inset: 0;
+	margin: 0;
+	overflow: hidden;
+	padding: 0.9rem 1.1rem;
+	color: var(--text-muted);
+	font-family: var(--font-geist-mono), ui-monospace, monospace;
+	font-size: 0.625rem;
+	line-height: 1.7;
+	white-space: pre;
+}
+
 .mockup-diagram .diagram-thumbnail {
 	display: block;
 	width: 100%;

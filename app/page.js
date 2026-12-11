@@ -84,6 +84,10 @@ function MockupPanel() {
 	// kolaborator berdenyut pelan. Saat gerak dikurangi, hook langsung true dan
 	// CSS mematikan animasinya.
 	const [mockupRef, visible] = useInViewOnce();
+	// The dock tabs are interactive so the hero preview can flip between the
+	// canvas mock-up and the DSL that produces it, instead of looking clickable
+	// but doing nothing.
+	const [tab, setTab] = useState('kanvas');
 	return (
 		<div ref={mockupRef} className={`hero-mockup${visible ? ' is-live' : ''}`} data-testid="hero-mockup" data-mockup-state={visible ? 'hidup' : 'diam'} aria-label={copy.preview.judul}>
 			<div className="mockup-topbar">
@@ -106,17 +110,23 @@ function MockupPanel() {
 					<div className="mockup-add"><Plus size={13} strokeWidth={1.5} aria-hidden="true" /> {copy.preview.panelBentuk}</div>
 				</aside>
 				<div className="mockup-canvas">
-					<div className="mockup-diagram" dangerouslySetInnerHTML={{ __html: LANDING_THUMBNAIL }} />
-					<div className="mockup-selection" style={HERO_SELECTION} aria-hidden="true">
-						<i /><i /><i /><i />
-					</div>
-					<span className="mockup-cursor cursor-anggota"><MousePointer2 size={12} strokeWidth={1.5} aria-hidden="true" /> Anggota</span>
-					<span className="mockup-cursor cursor-anda"><MousePointer2 size={12} strokeWidth={1.5} aria-hidden="true" /> {copy.preview.kursor}</span>
+					{tab === 'kanvas' ? (
+						<>
+							<div className="mockup-diagram" dangerouslySetInnerHTML={{ __html: LANDING_THUMBNAIL }} />
+							<div className="mockup-selection" style={HERO_SELECTION} aria-hidden="true">
+								<i /><i /><i /><i />
+							</div>
+							<span className="mockup-cursor cursor-anggota"><MousePointer2 size={12} strokeWidth={1.5} aria-hidden="true" /> Anggota</span>
+							<span className="mockup-cursor cursor-anda"><MousePointer2 size={12} strokeWidth={1.5} aria-hidden="true" /> {copy.preview.kursor}</span>
+						</>
+					) : (
+						<pre className="mockup-dsl" data-testid="mockup-dsl">{LANDING_DSL}</pre>
+					)}
 				</div>
 			</div>
 			<div className="mockup-dock" role="tablist" aria-label={copy.dsl.judul}>
-				<button type="button" role="tab" aria-selected="true"><Code2 size={13} strokeWidth={1.5} aria-hidden="true" /> {copy.preview.dsl}</button>
-				<button type="button" role="tab" aria-selected="false"><Shapes size={13} strokeWidth={1.5} aria-hidden="true" /> {copy.preview.kanvas}</button>
+				<button type="button" role="tab" aria-selected={tab === 'dsl'} data-testid="mockup-tab-dsl" onClick={() => setTab('dsl')}><Code2 size={13} strokeWidth={1.5} aria-hidden="true" /> {copy.preview.dsl}</button>
+				<button type="button" role="tab" aria-selected={tab === 'kanvas'} data-testid="mockup-tab-kanvas" onClick={() => setTab('kanvas')}><Shapes size={13} strokeWidth={1.5} aria-hidden="true" /> {copy.preview.kanvas}</button>
 				<span className="mockup-dock-meta">3 node · 2 sambungan</span>
 			</div>
 		</div>
