@@ -6,7 +6,7 @@ import { canvasStore } from '../../lib/stores/canvas.js';
 import { documentStore } from '../../lib/stores/document.js';
 import { pageStore } from '../../lib/stores/page.js';
 import { getPageScopedState } from '../../lib/utils/pages.js';
-import { getEdgeGeometry } from '../../lib/utils/geometry.js';
+import { getAlignedAxes, getEdgeGeometry } from '../../lib/utils/geometry.js';
 import { getVisibleNodes } from '../../lib/utils/containers.js';
 import { svgPointFromClient, translateToCenter, visibleDocumentRect } from '../../lib/utils/minimap.js';
 import { createFrameScheduler } from '../../lib/utils/raf.js';
@@ -17,6 +17,7 @@ export default function Minimap() {
 	const activePage = useStore(pageStore);
 	const documentState = useMemo(() => getPageScopedState(storedDocument, activePage), [storedDocument, activePage]);
 	const visibleNodes = useMemo(() => getVisibleNodes(documentState), [documentState]);
+	const axes = useMemo(() => getAlignedAxes(visibleNodes, documentState.edges ?? []), [visibleNodes, documentState.edges]);
 	const svgRef = useRef(null);
 	const dragRef = useRef(null);
 	// P10: minimap drags emit one store update per frame, matching the canvas
@@ -136,7 +137,7 @@ export default function Minimap() {
 					const source = nodeMap.get(edge.source);
 					const target = nodeMap.get(edge.target);
 					if (!source || !target) return null;
-					const { path } = getEdgeGeometry(source, target, edge);
+					const { path } = getEdgeGeometry(source, target, edge, { index: 0, total: 1 }, visibleNodes, { axes });
 					return <path key={edge.id} d={path} fill="none" stroke="var(--border-strong)" strokeWidth="2" opacity="0.7" />;
 				})}
 				{visibleNodes.map((node) => (

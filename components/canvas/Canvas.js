@@ -9,7 +9,7 @@ import { pageStore } from '../../lib/stores/page.js';
 import { preferencesStore } from '../../lib/stores/preferences.js';
 import { presenceVisibility } from '../../lib/web/settingsEffects.js';
 import { getPageScopedState } from '../../lib/utils/pages.js';
-import { getBestHandle, getBorderPoint, getEffectiveEdgeCornerRadius, getHandlePoint, getNearestHandle, getNodeCenter, getOrthogonalPath, getShapeConnectionPoint, getSmoothPath } from '../../lib/utils/geometry.js';
+import { getAlignedAxes, getBorderPoint, getConnectorAlignmentTolerance, getEdgePreviewPath, getEffectiveEdgeCornerRadius, getHandlePoint, getNearestHandle, getNodeCenter } from '../../lib/utils/geometry.js';
 import { collaborationStore } from '../../lib/stores/collaboration.js';
 import { createNodeFromShape, getDefaultNodeSize } from '../../lib/utils/nodes.js';
 import { DEFAULT_EDGE_TYPE, MAX_ZOOM, MIN_ZOOM } from '../../lib/utils/constants.js';
@@ -24,18 +24,27 @@ import Grid from './Grid';
 
 // The connection preview follows the style the finished edge will actually
 // have: the new W7 default, or the existing type when re-attaching an end.
-function getConnectionPreviewPath(start, end, sourceHandle, targetHandle, edge) {
+function getConnectionPreviewPath(start, end, sourceHandle, targetHandle, edge, axisX = null, axisY = null, tolerance = undefined) {
+	// The dashed preview runs through the same straightening and chain axis as
+	// the finished edge, so it never jogs and lines up with the edges above it.
 	const type = edge?.type || DEFAULT_EDGE_TYPE;
-	if (type === 'default' || type === 'bezier') return getSmoothPath(start, end, sourceHandle, targetHandle);
-	if (type === 'straight' || type === 'straight-avoid') return `M ${start.x} ${start.y} L ${end.x} ${end.y}`;
-	const radius = getEffectiveEdgeCornerRadius(edge, type);
-	return getOrthogonalPath(start, end, sourceHandle, targetHandle, [], { index: 0, total: 1 }, radius, type === 'orthogonal-rounded');
+	return getEdgePreviewPath(start, end, sourceHandle, targetHandle, {
+		type,
+		radius: getEffectiveEdgeCornerRadius(edge, type),
+		fullRadius: type === 'orthogonal-rounded',
+		axisX,
+		axisY,
+		tolerance
+	});
 }
 
 export default function Canvas({ children, onSvgRef }) {
 	const svgRef = useRef(null);
 	const canvas = useStore(canvasStore);
 	const document = useStore(documentStore);
+	// Canonical per-chain axes so the drag preview lines up with the edges that
+	// are already drawn in the same vertical/horizontal chain.
+	const edgeAxes = useMemo(() => getAlignedAxes(document.nodes, document.edges), [document.nodes, document.edges]);
 	const preferences = useStore(preferencesStore);
 	const { canvasBackground, diagramTheme } = preferences;
 	const [preferencesReady, setPreferencesReady] = useState(false);
@@ -370,12 +379,20 @@ export default function Canvas({ children, onSvgRef }) {
 				? getHandlePoint(startNode, conn.sourceHandle)
 				: getBorderPoint(startNode, conn.mousePos || getNodeCenter(startNode))
 			: null;
-	const previewTarget = candidateNode
-		? getShapeConnectionPoint(candidateNode, startPos || getNodeCenter(candidateNode))
-		: conn?.mousePos;
 	const previewTargetHandle = candidateNode && conn?.mousePos ? getNearestHandle(candidateNode, conn.mousePos) : 'top';
+	// Match the finished edge, which pins an explicit target handle to the exact
+	// side midpoint. Using a diagonal border point here made the preview land in
+	// a different spot than the edge, so the line jumped on release.
+	const previewTarget = candidateNode
+		? getHandlePoint(candidateNode, previewTargetHandle)
+		: conn?.mousePos;
 	const previewSourceHandle = conn?.sourceHandle || 'bottom';
 	const previewEdge = conn?.modifyingEdgeId ? document.edges.find((edge) => edge.id === conn.modifyingEdgeId) : null;
+	// Prefer the source node's chain axis (or the drop target's when the source
+	// has none) so a vertical preview stays on the same X as the line above it.
+	const previewAxisX = (startNode && edgeAxes.x.get(startNode.id)) ?? (candidateNode && edgeAxes.x.get(candidateNode.id)) ?? null;
+	const previewAxisY = (startNode && edgeAxes.y.get(startNode.id)) ?? (candidateNode && edgeAxes.y.get(candidateNode.id)) ?? null;
+	const previewTolerance = startNode && candidateNode ? getConnectorAlignmentTolerance(startNode, candidateNode) : undefined;
 	const boxX = Math.min(selectionBox.start.x, selectionBox.current.x);
 	const boxY = Math.min(selectionBox.start.y, selectionBox.current.y);
 	const boxW = Math.abs(selectionBox.current.x - selectionBox.start.x);
@@ -400,7 +417,7 @@ export default function Canvas({ children, onSvgRef }) {
 					{children}
 					{conn && startPos && previewTarget ? (
 						<path
-							d={getConnectionPreviewPath(startPos, previewTarget, previewSourceHandle, previewTargetHandle, previewEdge)}
+							d={getConnectionPreviewPath(startPos, previewTarget, previewSourceHandle, previewTargetHandle, previewEdge, previewAxisX, previewAxisY, previewTolerance)}
 							className="editor-connection-preview pointer-events-none stroke-[var(--accent)]"
 							strokeDasharray="6 4"
 							data-gradiol-ui="true"

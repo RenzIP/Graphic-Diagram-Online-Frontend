@@ -19,7 +19,7 @@ import { documentStore } from '../../lib/stores/document.js';
 import { selectionStore } from '../../lib/stores/selection.js';
 import { preferencesStore, DEFAULT_PREFERENCES } from '../../lib/stores/preferences.js';
 import { normalizeEdgeMarker, normalizeEdgeType } from '../../lib/utils/constants.js';
-import { getEdgeBundleIndex, getEdgeGeometry, getEffectiveEdgeCornerRadius, getWaypointInsertion } from '../../lib/utils/geometry.js';
+import { getAlignedAxes, getEdgeBundleIndex, getEdgeGeometry, getEffectiveEdgeCornerRadius, getWaypointInsertion } from '../../lib/utils/geometry.js';
 import {
 	MIXED,
 	addRecentColor,
@@ -278,7 +278,8 @@ export default function PropertyPanel({ onKeyDown }) {
 		const target = doc.nodes.find((node) => node.id === singleEdge.target);
 		if (!source || !target) return;
 		const bundle = getEdgeBundleIndex(doc.edges, singleEdge);
-		const geometry = getEdgeGeometry(source, target, singleEdge, bundle, doc.nodes);
+		const axes = getAlignedAxes(doc.nodes, doc.edges);
+		const geometry = getEdgeGeometry(source, target, singleEdge, bundle, doc.nodes, { axes });
 		const midpoint = {
 			x: (geometry.source.x + geometry.target.x) / 2,
 			y: (geometry.source.y + geometry.target.y) / 2

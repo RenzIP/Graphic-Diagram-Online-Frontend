@@ -9,6 +9,7 @@ import { pageStore } from '../../lib/stores/page.js';
 import { getPageScopedState } from '../../lib/utils/pages.js';
 import { getEdgeLabelLayout } from '../../lib/utils/edgeLabelLayout.js';
 import {
+	getAlignedAxes,
 	getEdgeBundleIndex,
 	getEdgeBundleOffset,
 	getEdgeGeometry,
@@ -47,7 +48,8 @@ function getEdgeContext(edgeId) {
 	const targetNode = currentDocument.nodes.find((node) => node.id === edge.target) ?? null;
 	if (!sourceNode || !targetNode) return null;
 	const bundle = getEdgeBundleIndex(currentDocument.edges, edge);
-	const geometry = getEdgeGeometry(sourceNode, targetNode, edge, bundle, currentDocument.nodes);
+	const axes = getAlignedAxes(currentDocument.nodes, currentDocument.edges);
+	const geometry = getEdgeGeometry(sourceNode, targetNode, edge, bundle, currentDocument.nodes, { axes });
 	const offset = getEdgeBundleOffset(geometry.source, geometry.target, bundle);
 	return { edge, bundle, geometry, offset };
 }
@@ -285,7 +287,8 @@ export default function EdgeHandleRenderer() {
 				const targetNode = allNodes.find((node) => node.id === edge.target);
 				if (!sourceNode || !targetNode) return null;
 				const bundle = getEdgeBundleIndex(allEdges, edge);
-				const geometry = getEdgeGeometry(sourceNode, targetNode, edge, bundle, allNodes);
+				const axes = getAlignedAxes(allNodes, allEdges);
+				const geometry = getEdgeGeometry(sourceNode, targetNode, edge, bundle, allNodes, { axes });
 				const offset = getEdgeBundleOffset(geometry.source, geometry.target, bundle);
 				const waypoints = Array.isArray(edge.waypoints) ? edge.waypoints : [];
 				const addPoints = getWaypointAddPoints(geometry, waypoints, bundle, addHandleMinDistance);
