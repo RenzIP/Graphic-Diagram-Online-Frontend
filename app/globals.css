@@ -2833,19 +2833,51 @@
 }
 
 .editor-toolbar-center {
+	flex: 1 1 0;
 	gap: 0.375rem;
+	overflow-x: auto;
+	overflow-y: hidden;
+	scrollbar-width: none;
+	white-space: nowrap;
+}
+
+.editor-toolbar-center::-webkit-scrollbar {
+	display: none;
+}
+
+.editor-toolbar-center > * {
+	flex: 0 0 auto;
 }
 
 .editor-toolbar-right {
 	gap: 0.625rem;
 }
 
+.editor-tool-row > .editor-toolbar-right {
+	flex: 0 0 auto;
+}
+
 .editor-control-group {
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
 	gap: 2px;
 	border: 1px solid var(--border);
 	border-radius: var(--radius-sm);
 	background: var(--surface-elevated);
 	padding: 2px;
+	white-space: nowrap;
+}
+
+.editor-control-group > * {
+	flex: 0 0 auto;
+}
+
+@media (min-width: 1024px) and (pointer: fine) {
+	.editor-tool-row .editor-icon-button {
+		width: 1.75rem;
+		height: 1.75rem;
+	}
 }
 
 .editor-icon-button {
@@ -4906,17 +4938,6 @@ textarea.editor-control {
 		padding: 0 0.75rem;
 	}
 
-	.editor-toolbar-center {
-		overflow-x: auto;
-		scrollbar-width: none;
-	}
-
-	/* Tool groups must keep their inline buttons on one line. Shrinking them
-	   to fit the viewport wraps the buttons into a tall column that is centred
-	   around the 2.5rem tool row, pushing the shape-panel button off-screen. */
-	.editor-toolbar-center > * {
-		flex: 0 0 auto;
-	}
 }
 
 @media (max-width: 767px) {
