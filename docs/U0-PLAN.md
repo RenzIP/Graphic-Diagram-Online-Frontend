@@ -1,7 +1,7 @@
 # U0 — Audit & Rencana Penataan Kerangka Editor Setara draw.io
 
 **Status:** rencana audit, tidak mengubah kode aplikasi. Branch `editor-upgrade`, HEAD sebelum U0 = `39d3f96`.
-**Sumber aturan:** `../gradiol-editor-drawio-layout.md` (terutama §1 aturan mutlak, §4 Fase U, §5 pemetaan menu, §7 BLOCKED), `../gradiol-editor-upgrade.md`, `../gradiol-luxury-redesign-prompt.md`, `F0-PLAN.md`.
+**Sumber aturan:** `../../gradiol-editor-drawio-layout.md` (terutama §1 aturan mutlak, §4 Fase U, §5 pemetaan menu, §7 BLOCKED), `../../gradiol-editor-upgrade.md`, `../../gradiol-luxury-redesign-prompt.md`, `F0-PLAN.md`.
 
 **Catatan verifikasi jujur:** tidak ada browser/screenshot tool di harness ini. Semua temuan di bawah berasal dari pembacaan kode statik. Saya **tidak mengklaim** pemeriksaan visual 375/768/1024/1440px, dark/light, atau kontras AA. Klaim visual baru akan dibuat hanya setelah ada alat yang benar-benar bisa melihat tampilan.
 

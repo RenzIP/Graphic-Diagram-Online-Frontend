@@ -9,7 +9,7 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf
 const canvasSource = read('components/canvas/Canvas.js');
 const nodeSource = read('components/nodes/NodeItem.js');
 const edgeSource = read('components/edges/BaseEdge.js');
-const report = read('LINE-REPORT.md');
+const report = read('docs/LINE-REPORT.md');
 
 const node = { id: 'n1', position: { x: 400, y: 50 }, width: 140, height: 60 };
 

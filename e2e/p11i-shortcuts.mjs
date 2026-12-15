@@ -1,5 +1,5 @@
 // P11i real-browser proof for the ten shortcut rows still marked unproven in
-// CONTROLS.md. Events come from Playwright in a real browser; this file makes
+// docs/CONTROLS.md. Events come from Playwright in a real browser; this file makes
 // no screen-reader or physical-device claim.
 import { writeFileSync } from 'node:fs';
 import { loadE2EEnv, launchBrowser } from './env.mjs';

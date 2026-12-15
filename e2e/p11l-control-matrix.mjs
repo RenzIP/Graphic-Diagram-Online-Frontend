@@ -1,4 +1,4 @@
-// P11L real-browser proof for CONTROLS.md rows 63-134: change -> visible effect ->
+// P11L real-browser proof for docs/CONTROLS.md rows 63-134: change -> visible effect ->
 // save/refresh (document-backed) -> undo (where applicable), per control family.
 // Demo is a browser-local document: mutations land in localStorage["diagram-demo"]
 // on every change, while API-only save-state "Tersimpan" does not apply.

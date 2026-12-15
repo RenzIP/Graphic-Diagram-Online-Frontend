@@ -1,6 +1,6 @@
 # RUNBOOK — GradiOl (final P12)
 
-Aturan tertinggi: `../gradiol-final-completion.md`. Inventaris kontrol final: `CONTROLS.md`. Riwayat dan hash commit: `PROGRESS.md`. Perubahan backend: `../Graphic-Diagram-Online-Backend/BACKEND-CHANGES.md`.
+Aturan tertinggi: `../../gradiol-final-completion.md`. Inventaris kontrol final: `CONTROLS.md`. Riwayat dan hash commit: `PROGRESS.md`. Perubahan backend: `../../Graphic-Diagram-Online-Backend/docs/BACKEND-CHANGES.md`.
 
 ## 1. Lingkungan
 
@@ -109,4 +109,4 @@ Belum teruji: alur lengkap OAuth pada akun penyedia (**menunggu pengguna** menda
 
 ## 7. Commit
 
-Frontend: P9 `0836af4`/`e172d5b`, P10 `90ef0a0`/`2f3544c`, P11 `f2ed97e`/`21c2341`, penutup P11 `5132d5c`/`b632cca`; audit admin `0b93aca`, ADM-0 `a675df1`, ADM-2 `a1b873b`, ADM-3 commit ini. Backend: ADM-0 `10b4826`, ADM-1 `2144013`, ADM-3 hanya `BACKEND-CHANGES.md` pada commit ini. P11 dilakukan pada `editor-upgrade`; branch kerja saat ini `web-polish` (frontend, asal `editor-upgrade`) dan `main` (backend); `bridge/` tidak disentuh. Tidak ada push, PR, review, atau merge.
+Frontend: P9 `0836af4`/`e172d5b`, P10 `90ef0a0`/`2f3544c`, P11 `f2ed97e`/`21c2341`, penutup P11 `5132d5c`/`b632cca`; audit admin `0b93aca`, ADM-0 `a675df1`, ADM-2 `a1b873b`, ADM-3 commit ini. Backend: ADM-0 `10b4826`, ADM-1 `2144013`, ADM-3 hanya `docs/BACKEND-CHANGES.md` pada commit ini. P11 dilakukan pada `editor-upgrade`; branch kerja saat ini `web-polish` (frontend, asal `editor-upgrade`) dan `main` (backend); `bridge/` tidak disentuh. Tidak ada push, PR, review, atau merge.

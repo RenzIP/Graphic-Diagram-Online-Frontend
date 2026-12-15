@@ -1,6 +1,6 @@
 # UJI-MANUAL — Checkpoint P8
 
-Dokumen aturan tertinggi: `../gradiol-final-completion.md`. Status dan bukti otomatis: `PROGRESS.md`. Inventaris selector: `CONTROLS.md`. Perubahan backend: `../Graphic-Diagram-Online-Backend/BACKEND-CHANGES.md`.
+Dokumen aturan tertinggi: `../../gradiol-final-completion.md`. Status dan bukti otomatis: `PROGRESS.md`. Inventaris selector: `CONTROLS.md`. Perubahan backend: `../../Graphic-Diagram-Online-Backend/docs/BACKEND-CHANGES.md`.
 
 Semua perintah di bawah **PowerShell**. Jangan memakai `&&`: setiap baris dijalankan terpisah. Temp/cache memakai `D:\gradiol-temp`. Jangan menulis kata sandi, client secret, connection string, atau token ke dokumen maupun chat; nilainya hanya dibaca dari variabel lingkungan/berkas git-ignored saat perintah dijalankan.
 
@@ -29,7 +29,7 @@ Pop-Location
 
 **Hasil yang diharapkan:** container `<project>-db-1` dan `<project>-redis-1` berstatus `Up`/`healthy`, dengan port `127.0.0.1:5432` dan `127.0.0.1:6379`.
 
-**Penting:** jangan menjalankan service `backend` atau `migrate` dari Compose untuk uji ini. Keduanya memakai `env_file: .env`, dan berkas `.env` itu mengarah ke Supabase produksi. Tabel sudah ada pada volume lokal `postgres_data` yang dipakai sesi ini. Bila volume benar-benar baru dan tabel belum ada: **berhenti**, ikuti gerbang backup `pg_dump` di `BACKEND-CHANGES.md` bagian 6, dan tunggu konfirmasi tertulis `backup selesai` sebelum menjalankan perintah yang mengubah skema.
+**Penting:** jangan menjalankan service `backend` atau `migrate` dari Compose untuk uji ini. Keduanya memakai `env_file: .env`, dan berkas `.env` itu mengarah ke Supabase produksi. Tabel sudah ada pada volume lokal `postgres_data` yang dipakai sesi ini. Bila volume benar-benar baru dan tabel belum ada: **berhenti**, ikuti gerbang backup `pg_dump` di `docs/BACKEND-CHANGES.md` bagian 6, dan tunggu konfirmasi tertulis `backup selesai` sebelum menjalankan perintah yang mengubah skema.
 
 ### 1.3 Menyiapkan kata sandi akun uji tanpa menampilkannya
 

@@ -8,7 +8,7 @@ const settingsCss = read('app/settings.css');
 const settingsPage = read('app/(app)/settings/page.js');
 const shots = read('e2e/shots.mjs');
 const browserTest = read('e2e/w12-scroll.mjs');
-const report = read('SCROLL-REPORT.md');
+const report = read('docs/SCROLL-REPORT.md');
 
 test('w12.shell mengunci dokumen dan membatasi penggulir konten', () => {
 	assert.match(globals, /html:has\(\.page-shell\)/);

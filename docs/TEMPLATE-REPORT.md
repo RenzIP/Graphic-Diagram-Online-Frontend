@@ -1,6 +1,6 @@
 # TEMPLATE-REPORT — Template, pratinjau, dan galeri (Kelompok C)
 
-Laporan ini mengikuti `../TUGAS-GARIS-TILE-TEMPLATE.md`. Catatan B disertakan karena gerbang setiap sub-tugas juga mewajibkan laporan ini diperbarui; B sendiri tidak mengubah data atau pratinjau template.
+Laporan ini mengikuti `../../TUGAS-GARIS-TILE-TEMPLATE.md`. Catatan B disertakan karena gerbang setiap sub-tugas juga mewajibkan laporan ini diperbarui; B sendiri tidak mengubah data atau pratinjau template.
 
 ## B — Tile sidebar dan warna efektif (selesai)
 

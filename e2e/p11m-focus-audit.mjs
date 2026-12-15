@@ -1,4 +1,4 @@
-// P11m: real-browser keyboard / Tab / focus / ARIA audit for CONTROLS.md row
+// P11m: real-browser keyboard / Tab / focus / ARIA audit for docs/CONTROLS.md row
 // 154 (shortcuts and canvas Tab) and the editor dialog rows. Browser-only
 // module: never imported by the app bundle. No screen-reader or axe score is
 // claimed; those limits are recorded as explicit skip checks below.

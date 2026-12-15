@@ -1,6 +1,6 @@
 # WEB-CONTROLS — Inventaris kontrol landing, dashboard, dan pengaturan GradiOl
 
-Dibuat pada **W0** dari branch `web-polish` (asal `editor-upgrade`, setelah P12). W0 **tidak mengubah kode aplikasi**: dokumen ini hanya hasil pembacaan kode, test yang sudah ada, dan endpoint backend development yang sudah terdaftar. Rujukan aturan: `../gradiol-web-polish.md`, `../gradiol-final-completion.md` Bagian 1, `../gradiol-luxury-redesign-prompt.md`. Inventaris kontrol editor yang sudah berfungsi ada di `CONTROLS.md` dan tidak diulang di sini kecuali dipakai sebagai dasar klaim landing.
+Dibuat pada **W0** dari branch `web-polish` (asal `editor-upgrade`, setelah P12). W0 **tidak mengubah kode aplikasi**: dokumen ini hanya hasil pembacaan kode, test yang sudah ada, dan endpoint backend development yang sudah terdaftar. Rujukan aturan: `../../gradiol-web-polish.md`, `../../gradiol-final-completion.md` Bagian 1, `../../gradiol-luxury-redesign-prompt.md`. Inventaris kontrol editor yang sudah berfungsi ada di `CONTROLS.md` dan tidak diulang di sini kecuali dipakai sebagai dasar klaim landing.
 
 Status:
 - **berfungsi** — efeknya dibuktikan oleh kode konsumen dan/atau test browser nyata yang sudah ada.

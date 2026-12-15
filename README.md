@@ -96,6 +96,20 @@ dev yang terpisah).
 | Export | PNG, SVG, PDF, DSL text |
 | Collaboration | Realtime cursors, presence indicator, node locking |
 
+## Dokumentasi
+
+Laporan kerja, rencana, dan panduan operasional ada di folder `docs/`:
+
+| File | Isi |
+| --- | --- |
+| `docs/RUNBOOK.md` | Cara menjalankan stack dan gerbang uji |
+| `docs/UJI-MANUAL.md` | Uji manual 3-5 langkah per fitur |
+| `docs/CONTROLS.md` | Inventaris kontrol editor |
+| `docs/WEB-CONTROLS.md` | Inventaris kontrol halaman web |
+| `docs/PROGRESS.md` | Riwayat pekerjaan per fase |
+| `docs/ADMIN-AUDIT.md` | Audit halaman admin |
+| `docs/*-PLAN.md`, `docs/*-REPORT.md` | Rencana fase dan laporan per gelombang pekerjaan |
+
 ## Deployment
 
 Project ini dapat dideploy sebagai aplikasi Next.js. Pastikan root directory deployment mengarah ke folder `frontend` dan environment variable publik memakai prefix `NEXT_PUBLIC_`.

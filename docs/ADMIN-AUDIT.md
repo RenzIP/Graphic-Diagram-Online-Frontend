@@ -201,7 +201,7 @@ Semua perbaikan dikerjakan berurutan, satu commit per sub-tugas, tanpa push/PR/m
 
 **Ditunda sengaja:** usulan butir 8 di Bagian 4 (audit log aksi admin dengan actor, target, dan hasil) membutuhkan tabel/migrasi baru, sehingga **tidak dikerjakan** sesuai instruksi. Statusnya: ditunda menunggu keputusan migrasi.
 
-**Belum teruji:** produksi/staging, alur login OAuth penyedia penuh, pembaca layar fisik, dan perangkat sentuh. Perubahan backend baru hanya ada di `main` lokal dan **belum** diterapkan ke produksi. Detail gerbang akhir ada di `PROGRESS.md`, `RUNBOOK.md`, dan `BACKEND-CHANGES.md`.
+**Belum teruji:** produksi/staging, alur login OAuth penyedia penuh, pembaca layar fisik, dan perangkat sentuh. Perubahan backend baru hanya ada di `main` lokal dan **belum** diterapkan ke produksi. Detail gerbang akhir ada di `PROGRESS.md`, `RUNBOOK.md`, dan `docs/BACKEND-CHANGES.md`.
 
 ---
 

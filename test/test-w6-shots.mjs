@@ -38,6 +38,6 @@ test('w6.kondisi nyata tidak memalsukan data pengguna', () => {
 });
 
 test('w6.dokumentasi dan status akhir tersedia', () => {
-	assert.match(read('RUNBOOK.md'), /npm run shots/);
-	assert.match(read('WEB-CONTROLS.md'), /## 10\. Status akhir W6/);
+	assert.match(read('docs/RUNBOOK.md'), /npm run shots/);
+	assert.match(read('docs/WEB-CONTROLS.md'), /## 10\. Status akhir W6/);
 });

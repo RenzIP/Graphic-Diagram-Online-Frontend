@@ -22,7 +22,7 @@ function check(condition, message) {
 console.log('P6 keeps legacy template ids and adds the full requested gallery');
 {
 	// C1 mengganti isi template agar sesuai judulnya. ID tetap, jumlah node/edge
-	// mengikuti representasi baru yang dibuktikan di TEMPLATE-REPORT.md.
+	// mengikuti representasi baru yang dibuktikan di docs/TEMPLATE-REPORT.md.
 	const shapes = { flowchart: [10, 10], erd: [4, 3], usecase: [7, 5], sequence: [16, 6], mindmap: [13, 12] };
 	for (const [id, [nodes, edges]] of Object.entries(shapes)) {
 		check(DIAGRAM_TEMPLATES[id]?.nodes.length === nodes && DIAGRAM_TEMPLATES[id]?.edges.length === edges, `${id} has the C1 representation`);

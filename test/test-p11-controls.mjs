@@ -26,7 +26,7 @@ const layers = source('components/editor/LayersPanel.js');
 const ascii = source('components/editor/AsciiImportModal.js');
 const duplicateSource = source('lib/editor/duplicateDocument.js');
 
-console.log('P11 command registry covers every CONTROLS.md matrix row');
+console.log('P11 command registry covers every docs/CONTROLS.md matrix row');
 const required = [
 	'file.rename',
 	'file.duplicateDocument',
