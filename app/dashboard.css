@@ -664,6 +664,22 @@ html[data-reduced-motion='true'] .greeting-nama { animation: none; transform: no
 	gap: 1rem;
 }
 
+.modal-in.dashboard-create-dialog {
+	display: flex;
+	max-height: min(46rem, calc(100dvh - 2rem));
+	flex-direction: column;
+	overflow: hidden;
+}
+
+.dashboard-new-diagram-body {
+	min-height: 0;
+	flex: 1 1 auto;
+	gap: 0.875rem;
+	overflow-y: auto;
+	padding: 1rem 1.25rem 1.25rem;
+	overscroll-behavior: contain;
+}
+
 .dashboard-modal-grid {
 	display: grid;
 	gap: 0.5rem;
@@ -743,6 +759,10 @@ html[data-reduced-motion='true'] .greeting-nama { animation: none; transform: no
 	padding-right: 0.25rem;
 }
 
+.dashboard-new-diagram-body .dashboard-template-gallery {
+	max-height: clamp(11rem, 30vh, 18rem);
+}
+
 .dashboard-template-gallery .web-template-description {
 	white-space: normal;
 }
@@ -762,6 +782,16 @@ html[data-reduced-motion='true'] .greeting-nama { animation: none; transform: no
 	flex-wrap: wrap;
 	justify-content: flex-end;
 	gap: 0.5rem;
+}
+
+.dashboard-new-diagram-body .dashboard-dialog-actions {
+	position: sticky;
+	bottom: -1.25rem;
+	z-index: 1;
+	margin: 0 -1.25rem -1.25rem;
+	border-top: 1px solid var(--border);
+	background: var(--surface-elevated);
+	padding: 0.75rem 1.25rem 1.25rem;
 }
 
 .dashboard-palette-list {
@@ -822,6 +852,12 @@ html[data-reduced-motion='true'] .greeting-nama { animation: none; transform: no
 	.dashboard-compact-templates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.dashboard-template-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.dashboard-template-controls { grid-template-columns: minmax(0, 1fr); }
+	.dashboard-new-diagram-body { padding-inline: 1rem; }
+	.dashboard-new-diagram-body .dashboard-dialog-actions {
+		bottom: -1.25rem;
+		margin-inline: -1rem;
+		padding-inline: 1rem;
+	}
 	.dashboard-toolbar { align-items: stretch; }
 	.dashboard-search-wrap { flex-basis: 100%; }
 }
