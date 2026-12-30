@@ -6,6 +6,7 @@ import { useParams, useSearchParams } from 'next/navigation';
 import Canvas from '../../../../components/canvas/Canvas.js';
 import PageTransition from '../../../../components/layout/PageTransition.js';
 import CanvasStatusOverlay from '../../../../components/editor/CanvasStatusOverlay.js';
+import CommentsPanel from '../../../../components/editor/CommentsPanel.js';
 import Minimap from '../../../../components/canvas/Minimap.js';
 import EdgeHandleRenderer from '../../../../components/edges/EdgeHandleRenderer.js';
 import EdgeRenderer from '../../../../components/edges/EdgeRenderer.js';
@@ -21,6 +22,9 @@ import NodeRenderer from '../../../../components/nodes/NodeRenderer.js';
 import VersionHistory from '../../../../components/editor/VersionHistory.js';
 import { DIAGRAM_TEMPLATES, getDocumentTemplate } from '../../../../lib/utils/templates.js';
 import { canvasStore } from '../../../../lib/stores/canvas.js';
+import { commentsStore } from '../../../../lib/stores/comments.js';
+import { authStore } from '../../../../lib/stores/auth.js';
+import { commentsApi } from '../../../../lib/api/comments.js';
 import { documentStore } from '../../../../lib/stores/document.js';
 import { pageStore } from '../../../../lib/stores/page.js';
 import { getPreferences, preferencesStore } from '../../../../lib/stores/preferences.js';
@@ -64,6 +68,7 @@ function EditorPageContent() {
 	const [lastSavedAt, setLastSavedAt] = useState(null);
 	const [isApiDocument, setIsApiDocument] = useState(false);
 	const [showVersionHistory, setShowVersionHistory] = useState(false);
+	const [showComments, setShowComments] = useState(false);
 	const [mobileDrawer, setMobileDrawer] = useState(null);
 	const [presentation, setPresentation] = useState(false);
 	// The preference store reads localStorage at import time. Keeping the first
@@ -307,6 +312,63 @@ function EditorPageContent() {
 		return () => window.removeEventListener('gradiol:ws-reconnected', onReconnect);
 	}, [id, isDirty, scheduleAutosave]);
 
+	// Discussion room: comments are persisted via REST and fanned out over the
+	// document WebSocket. Register listeners even while the panel is closed so
+	// the header badge count and @mention toasts stay live.
+	useEffect(() => {
+		if (!id) return undefined;
+		const isPersistentDoc = id !== 'demo' && !id.startsWith('local-');
+		commentsStore.reset(id);
+		if (!isPersistentDoc) {
+			commentsStore.setError(null);
+			return undefined;
+		}
+		let active = true;
+		commentsApi.list(id)
+			.then((res) => {
+				if (active && commentsStore.get().documentId === id) {
+					commentsStore.setItems(res?.data || res || []);
+				}
+			})
+			.catch(() => {});
+		commentsApi.members(id)
+			.then((res) => {
+				if (active && commentsStore.get().documentId === id) {
+					commentsStore.setMembers(res?.data || res || []);
+				}
+			})
+			.catch(() => {});
+
+		const onAdded = (msg) => {
+			if (!msg?.comment || msg.comment.document_id !== id) return;
+			if (commentsStore.get().documentId !== id) return;
+			commentsStore.upsert(msg.comment);
+			const myId = authStore.get()?.user?.id;
+			if (myId && msg.comment.author_id !== myId && Array.isArray(msg.comment.mentions) && msg.comment.mentions.includes(myId)) {
+				window.__gradiol_toast?.(`${msg.comment.author_name || 'Seseorang'} menyebut Anda di komentar`, 'info');
+			}
+		};
+		const onUpdated = (msg) => {
+			if (!msg?.comment || msg.comment.document_id !== id) return;
+			if (commentsStore.get().documentId !== id) return;
+			commentsStore.upsert(msg.comment);
+		};
+		const onDeleted = (msg) => {
+			if (!msg?.comment_id) return;
+			if (commentsStore.get().documentId !== id) return;
+			commentsStore.remove(msg.comment_id);
+		};
+		wsClient.on('comment_added', onAdded);
+		wsClient.on('comment_updated', onUpdated);
+		wsClient.on('comment_deleted', onDeleted);
+		return () => {
+			active = false;
+			wsClient.off('comment_added', onAdded);
+			wsClient.off('comment_updated', onUpdated);
+			wsClient.off('comment_deleted', onDeleted);
+		};
+	}, [id]);
+
 	useEffect(() => () => {
 		if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
 		wsClient.disconnect();
@@ -521,6 +583,8 @@ function EditorPageContent() {
 				backHref="/dashboard"
 				onSave={handleManualSave}
 				onToggleVersionHistory={() => setShowVersionHistory((v) => !v)}
+				onToggleComments={() => setShowComments((v) => !v)}
+				commentsOpen={showComments}
 				onToggleShapePanel={toggleSidebar}
 				onToggleFormatPanel={toggleFormat}
 				onToggleDslPanel={() => toggleUI('dslPanel')}
@@ -553,6 +617,12 @@ function EditorPageContent() {
 						<LayersPanel visible={uiPrefs.layersPanelOpen} onClose={() => toggleUI('layersPanelOpen')} />
 						{uiPrefs.minimap ? <Minimap /> : null}
 						<VersionHistory visible={showVersionHistory} onClose={() => setShowVersionHistory(false)} />
+						<CommentsPanel
+							visible={showComments}
+							onClose={() => setShowComments(false)}
+							documentId={id}
+							persistent={isApiDocument}
+						/>
 						{!uiPrefs.dslPanel ? (
 							<div className="editor-dsl-dock absolute right-0 bottom-0 left-0 z-20">
 								<button className="editor-dsl-trigger" onClick={() => toggleUI('dslPanel')}>

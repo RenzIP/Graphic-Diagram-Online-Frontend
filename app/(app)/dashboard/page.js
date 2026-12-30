@@ -700,8 +700,8 @@ export default function DashboardPage() {
 				</div>
 			</main>
 
-			<Modal open={showNewDiagram} onClose={() => setShowNewDiagram(false)} title={copy.diagramBaru} size="lg">
-				<div className="dashboard-modal-body">
+			<Modal open={showNewDiagram} onClose={() => setShowNewDiagram(false)} title={copy.diagramBaru} size="lg" className="dashboard-create-dialog">
+				<div className="dashboard-modal-body dashboard-new-diagram-body">
 					<Input label={copy.templat.judulDiagram} placeholder="Misalnya: Alur checkout" value={newTitle} onChange={setNewTitle} data-testid="diagram-title-input" />
 					{user && !workspaces.length ? (
 						<div className="dashboard-inline-notice" role="status">

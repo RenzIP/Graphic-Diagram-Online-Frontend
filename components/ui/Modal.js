@@ -12,7 +12,7 @@ const sizes = {
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export default function Modal({ open, onClose, title, children, size = 'md', onMouseDown, ...rest }) {
+export default function Modal({ open, onClose, title, children, size = 'md', className = '', onMouseDown, ...rest }) {
 	const [mounted, setMounted] = useState(false);
 	const dialogRef = useRef(null);
 	const restoreRef = useRef(null);
@@ -80,7 +80,7 @@ export default function Modal({ open, onClose, title, children, size = 'md', onM
 			<div
 				ref={dialogRef}
 				{...rest}
-				className={`modal-in glass-panel max-h-[calc(100vh-2rem)] w-full overflow-y-auto rounded-[12px] text-[var(--text)] ${sizes[size] ?? sizes.md}`}
+				className={`modal-in glass-panel max-h-[calc(100vh-2rem)] w-full overflow-y-auto rounded-[12px] text-[var(--text)] ${sizes[size] ?? sizes.md} ${className}`}
 				role="dialog"
 				aria-modal="true"
 				aria-labelledby={title ? titleId : undefined}

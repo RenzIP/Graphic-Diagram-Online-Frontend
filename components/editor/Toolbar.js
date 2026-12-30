@@ -23,6 +23,7 @@ import { preferencesStore } from '../../lib/stores/preferences.js';
 import { exportOptions, filenameFromPattern } from '../../lib/web/settingsEffects.js';
 import { selectionStore } from '../../lib/stores/selection.js';
 import { pageStore } from '../../lib/stores/page.js';
+import { commentsStore } from '../../lib/stores/comments.js';
 import { getPageScopedState } from '../../lib/utils/pages.js';
 import {
 	alignSelected,
@@ -135,6 +136,8 @@ export default function Toolbar({
 	minimapOpen = true,
 	layersPanelOpen = false,
 	toolbarCollapsed = false,
+	onToggleComments,
+	commentsOpen = false,
 	onToggleToolbar
 }) {
 	const canvas = useStore(canvasStore);
@@ -143,6 +146,8 @@ export default function Toolbar({
 	const selection = useStore(selectionStore);
 	const activePage = useStore(pageStore);
 	const preferences = useStore(preferencesStore);
+	const commentsState = useStore(commentsStore);
+	const openCommentCount = commentsState.items.filter((c) => !c.parent_id && !c.resolved).length;
 	const [editingTitle, setEditingTitle] = useState(false);
 	const [titleInput, setTitleInput] = useState(title);
 	const titleInputRef = useRef(null);
@@ -673,6 +678,19 @@ export default function Toolbar({
 				<MenuBar context={context} />
 
 				<div className="editor-toolbar-right flex items-center gap-3">
+					<button
+						type="button"
+						className={`editor-comments-toggle inline-flex flex-row flex-nowrap shrink-0 whitespace-nowrap${commentsOpen ? ' is-active' : ''}`}
+						onClick={onToggleComments}
+						title="Komentar & chat dokumen"
+						aria-label={`Komentar & chat dokumen${openCommentCount > 0 ? ` (${openCommentCount} terbuka)` : ''}`}
+						aria-pressed={commentsOpen}
+						data-testid="editor-toolbar-comments"
+					>
+						<Icon path="M21 12a8 8 0 0 1-8 8H5l2.5-2.5A8 8 0 1 1 21 12Z" />
+						<span>Komentar</span>
+						{openCommentCount > 0 ? <span className="editor-comments-badge">{openCommentCount}</span> : null}
+					</button>
 					<ConnectionStatus />
 					<PresenceBar />
 					<Button variant="secondary" size="sm" className="editor-export-button" title="Ekspor Diagram" data-testid="editor-export-button" onClick={() => { setExportSelectionOnly(false); setShowExportModal(true); }}>
