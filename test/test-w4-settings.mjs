@@ -74,7 +74,9 @@ test('w4.konsumen tertaut di kode aplikasi, bukan hanya di halaman pengaturan', 
 	assert.match(read('lib/stores/preferences.js'), /panelVisibility\(merged\)/);
 	assert.match(read('proxy.js'), /'\/settings'/);
 	assert.match(read('lib/api/auth.js'), /api\.put\("\/change-password", data, \{ skipAuthRedirect: true \}\)/);
-	assert.match(read('lib/api/client.js'), /!skipAuthRedirect && typeof window/);
+	assert.match(read('lib/api/client.js'), /credentials: "include"/);
+	assert.match(read('lib/api/client.js'), /refreshAccessToken/);
+	assert.doesNotMatch(read('lib/api/client.js'), /localStorage.getItem("auth_token")/);
 });
 
 test('w4.informasi build sesuai paket', () => {

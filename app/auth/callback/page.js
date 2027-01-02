@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { authApi } from '../../../lib/api/auth.js';
 import { setAuthToken } from '../../../lib/stores/auth.js';
 
 function AuthCallbackContent() {
@@ -10,13 +11,6 @@ function AuthCallbackContent() {
 	const [message, setMessage] = useState('Memeriksa sesi...');
 
 	useEffect(() => {
-		// Read token from URL fragment (hash) - more secure than query params
-		// Fragment is not sent to server, not in logs, not in Referer headers
-		const hash = window.location.hash;
-		const hashParams = new URLSearchParams(hash.substring(1)); // Remove leading #
-		const token = hashParams.get('token');
-		
-		// Error still comes from query params (set by backend on failure)
 		const error = searchParams.get('error');
 		const redirectTo = searchParams.get('redirect') || '/dashboard';
 
@@ -24,22 +18,20 @@ function AuthCallbackContent() {
 			window.location.href = `/login?error=${encodeURIComponent(error)}`;
 			return;
 		}
-		if (!token) {
-			window.location.href = '/login?error=Missing authentication token';
-			return;
-		}
 
-		setAuthToken(token)
-			.then(() => {
-				const secure = window.location.protocol === 'https:' ? '; Secure' : '';
-				localStorage.setItem('auth_token', token);
-				document.cookie = `auth_token=${token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax${secure}`;
+		// Token tidak lagi dibawa di URL. Backend sudah memasang cookie
+		// HttpOnly refresh_token; tukar menjadi access token di memori.
+		(async () => {
+			try {
+				const res = await authApi.refresh();
+				if (!res?.token) throw new Error('missing token');
+				await setAuthToken(res.token);
 				window.location.href = redirectTo;
-			})
-			.catch(() => {
+			} catch {
 				setMessage('Autentikasi gagal. Mengalihkan...');
 				window.location.href = '/login?error=Authentication failed';
-			});
+			}
+		})();
 	}, [searchParams]);
 
 	return (

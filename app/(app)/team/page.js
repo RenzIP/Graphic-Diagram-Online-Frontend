@@ -10,6 +10,7 @@ import Avatar from '../../../components/ui/Avatar.js';
 import { ConfirmDialog, EmptyState, Select, Skeleton } from '../../../components/ui/WebPrimitives.js';
 import { workspacesApi } from '../../../lib/api/workspaces.js';
 import { currentUserStore } from '../../../lib/stores/auth.js';
+import { getAuthToken } from '../../../lib/api/client.js';
 import { useStore } from '../../../hooks/useStore.js';
 import { WEB_COPY } from '../../../lib/web/copy.js';
 
@@ -55,7 +56,7 @@ export default function TeamPage() {
 	const isOwner = selectedWs?.role === 'owner';
 
 	useEffect(() => {
-		const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
+		const token = getAuthToken();
 		if (!token) {
 			setLoadingWs(false);
 			return;

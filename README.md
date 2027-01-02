@@ -49,7 +49,7 @@ frontend/
 ├── e2e/                        # skrip uji end-to-end
 ├── test/                       # uji unit
 ├── docs/                       # dokumentasi proyek
-├── proxy.js                    # proteksi rute (redirect ke /login tanpa cookie auth_token)
+├── proxy.js                    # proteksi rute (redirect ke /login tanpa cookie session_hint)
 └── next.config.js
 ```
 
@@ -91,7 +91,7 @@ go run ./cmd/migrate setup
 go run ./cmd/migrate seed
 ```
 
-Frontend menyimpan token sesi JWT di `localStorage` (`auth_token`) dan menyalinnya ke cookie `auth_token` (dibaca `proxy.js` untuk proteksi rute). Permintaan API mengirim header `Authorization: Bearer <token>`.
+Access token JWT hanya disimpan di memori (tidak di `localStorage` maupun cookie yang dapat dibaca JavaScript). Refresh token disimpan backend pada cookie `HttpOnly` `refresh_token` (`Path=/`, `SameSite=Lax` di development; `Secure; SameSite=None` di production) dan ditukar lewat `POST /api/auth/refresh` saat halaman dimuat ulang. `proxy.js` hanya memeriksa cookie penanda non-rahasia `session_hint=1`. Permintaan API mengirim header `Authorization: Bearer <access token>` dengan `credentials: include`.
 
 Akun dummy untuk pengujian dibuat dari repository backend; password tidak pernah disimpan di repository:
 
@@ -106,7 +106,7 @@ Semua endpoint terautentikasi memakai `Authorization: Bearer <token>`; detail le
 
 - Komentar/chat: `GET/POST /api/documents/:id/comments`, `PUT/DELETE /api/comments/:id`, `GET /api/documents/:id/comments/members`.
 - Admin: `GET /api/admin/overview`, `GET /api/admin/users`, `PUT /api/admin/users/:id/role`, `DELETE /api/admin/users/:id`, `GET/DELETE /api/admin/workspaces`, `GET/DELETE /api/admin/documents`.
-- WebSocket: `ws://localhost:8080/ws/:documentId?token=<JWT>` (token pada query string).
+- WebSocket: klien meminta tiket sekali pakai via `POST /api/ws-ticket` (`{"document_id":"<uuid>"}`), lalu tersambung ke `ws://localhost:8080/ws/:documentId?ticket=<tiket>` (bukan JWT di query string).
 - Catatan rate limit: endpoint login/register belum memiliki pembatasan percobaan (temuan F-01 pada LKM 06); perbaikan direncanakan di backend dengan rate limiter Redis.
 
 ## Dokumentasi

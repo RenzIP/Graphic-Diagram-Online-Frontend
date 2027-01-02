@@ -17,31 +17,17 @@ export function proxy(request) {
 
 	if (isPublic) return NextResponse.next();
 
-	const token = request.cookies.get('auth_token')?.value;
-	if (!token) {
+	// `session_hint` hanya penanda non-rahasia (tanpa token) yang diatur klien
+	// setelah sesi terbentuk; token sesungguhnya ada di cookie HttpOnly backend.
+	const hasSession = Boolean(request.cookies.get('session_hint')?.value);
+	if (!hasSession) {
 		const url = request.nextUrl.clone();
 		url.pathname = '/login';
 		url.searchParams.set('redirect', pathname);
 		return NextResponse.redirect(url);
 	}
 
-	try {
-		const payload = token.split('.')[1];
-		let normalized = payload.replace(/-/g, '+').replace(/_/g, '/');
-		// Add padding to prevent atob from throwing DOMException
-		while (normalized.length % 4) {
-			normalized += '=';
-		}
-		JSON.parse(atob(normalized));
-		return NextResponse.next();
-	} catch {
-		const url = request.nextUrl.clone();
-		url.pathname = '/login';
-		url.search = '';
-		const response = NextResponse.redirect(url);
-		response.cookies.delete('auth_token');
-		return response;
-	}
+	return NextResponse.next();
 }
 
 export const config = {

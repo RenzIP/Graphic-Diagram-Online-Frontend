@@ -13,6 +13,12 @@ class FakeWebSocket {
 		this.readyState = 3;
 	}
 }
+globalThis.fetch = async (url) => {
+	if (String(url).includes('/ws-ticket')) {
+		return { ok: true, status: 200, json: async () => ({ ticket: 'test-ticket', expires_in: 30 }) };
+	}
+	return { ok: true, status: 200, json: async () => ({}) };
+};
 globalThis.WebSocket = FakeWebSocket;
 globalThis.localStorage = { getItem: (key) => (key === 'auth_token' ? 'test-token' : null), setItem() {} };
 globalThis.CustomEvent = class CustomEvent {
@@ -64,7 +70,7 @@ console.log('B5 offline queue and replay');
 	sent.length = 0;
 	wsClient.documentId = 'doc-1';
 	wsClient.hasConnected = false;
-	wsClient.doConnect();
+	await wsClient.doConnect();
 	const socket = FakeWebSocket.last;
 	socket.readyState = FakeWebSocket.OPEN;
 	socket.onopen();
@@ -77,7 +83,7 @@ console.log('B5 offline queue and replay');
 	wsClient.pending = [];
 	wsClient.ws = null;
 	wsClient.hasConnected = true;
-	wsClient.doConnect();
+	await wsClient.doConnect();
 	const reconnectSocket = FakeWebSocket.last;
 	reconnectSocket.readyState = FakeWebSocket.OPEN;
 	reconnectSocket.onopen();

@@ -18,6 +18,7 @@ import {
 	X
 } from 'lucide-react';
 import { authStore } from '../../../lib/stores/auth.js';
+import { getAuthToken } from '../../../lib/api/client.js';
 import { preferencesStore } from '../../../lib/stores/preferences.js';
 import { useStore } from '../../../hooks/useStore.js';
 import AppSidebar from '../../../components/layout/AppSidebar.js';
@@ -134,7 +135,7 @@ export default function DashboardPage() {
 	const [importError, setImportError] = useState('');
 
 	const fetchData = useCallback(() => {
-		const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
+		const token = getAuthToken();
 		if (auth.isLoading || !token || !user) {
 			setLoading(false);
 			setDocuments([]);
@@ -175,7 +176,7 @@ export default function DashboardPage() {
 			setTemplateTypeFilter('');
 			setShowNewDiagram(true);
 		}
-		if (params.get('workspace') === 'new' && localStorage.getItem('auth_token')) setShowNewWorkspace(true);
+		if (params.get('workspace') === 'new' && getAuthToken()) setShowNewWorkspace(true);
 	}, [settings.defaultDiagramType]);
 
 	useEffect(() => {
