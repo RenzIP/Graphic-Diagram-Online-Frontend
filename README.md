@@ -1,104 +1,115 @@
 # GraDiOl Frontend
 
-Frontend application untuk GraDiOl (Graphic Diagram Online), platform editor diagram kolaboratif berbasis web.
+Frontend aplikasi **GraDiOl (Graphic Diagram Online)**, platform editor diagram kolaboratif berbasis web. Menyediakan editor SVG realtime, manajemen workspace/proyek/dokumen, komentar dan chat dokumen, halaman admin, serta mode tamu.
+
+## Anggota Kelompok
+
+| NPM | Nama | GitHub |
+| --- | --- | --- |
+| 714240032 | Mochamad Fauzi Nur Fadilah | [@Fauzinrfdlh10](https://github.com/Fauzinrfdlh10) |
+| 714240060 | Muhammad Bagus Tri Atmaja | [@BAGUS0630](https://github.com/BAGUS0630) |
 
 ## Tech Stack
 
 | Teknologi | Fungsi |
 | --- | --- |
-| Next.js | React framework dengan App Router |
-| React | UI component layer |
+| Next.js 16 (App Router) | React framework |
+| React 19 | UI component layer |
 | JavaScript | Bahasa aplikasi |
 | Tailwind CSS v4 | Utility-first CSS framework |
 | SVG | Rendering canvas diagram |
+| WebSocket | Kolaborasi realtime (presence, kursor, kunci node, komentar) |
+
+## Fitur
+
+- Editor diagram: pan, zoom, infinite canvas, snap-to-grid, minimap, node/edge editing, DSL editor, undo/redo, ekspor PNG/SVG/PDF/DSL.
+- Kolaborasi realtime: kursor rekan, presence indicator, node locking, komentar/chat diskusi per dokumen.
+- Workspace, anggota (owner/editor/viewer), proyek, dokumen, riwayat versi dan restore.
+- Halaman admin global (`/admin`) untuk pengguna, role, workspace, dokumen.
+- Autentikasi lokal dan OAuth Google/GitHub; mode tamu menyimpan diagram di peramban (localStorage).
 
 ## Struktur Proyek
 
 ```text
 frontend/
 ├── app/
-│   ├── layout.js
-│   ├── page.js
-│   ├── globals.css
-│   ├── auth/callback/page.js
-│   ├── dashboard/page.js
-│   ├── demo/page.js
-│   ├── editor/[id]/page.js
-│   ├── login/page.js
-│   ├── register/page.js
-│   ├── settings/page.js
-│   ├── team/page.js
-│   └── workspace/[id]/page.js
-├── components/
-│   ├── canvas/
-│   ├── edges/
-│   ├── editor/
-│   ├── layout/
-│   ├── nodes/
-│   └── ui/
+│   ├── (app)/                  # halaman terautentikasi: admin, dashboard, editor, settings, team, workspace
+│   ├── (auth)/                 # login, register, forgot-password
+│   ├── auth/callback/          # callback OAuth
+│   ├── demo/                   # editor demo/tamu
+│   ├── layout.js, page.js      # landing
+│   └── globals.css
+├── components/                 # canvas, edges, editor (termasuk CommentsPanel), layout, nodes, ui
 ├── hooks/
 ├── lib/
-│   ├── api/
-│   ├── dsl/
-│   ├── stores/
-│   ├── utils/
-│   └── ws/
-├── public/
-├── proxy.js
-├── next.config.js
-└── package.json
+│   ├── api/                    # client HTTP (Bearer token) dan endpoint
+│   ├── stores/                 # state (auth, comments, dst.)
+│   ├── ws/                     # client WebSocket
+│   └── utils/                  # ekspor diagram, dsb.
+├── e2e/                        # skrip uji end-to-end
+├── test/                       # uji unit
+├── docs/                       # dokumentasi proyek
+├── proxy.js                    # proteksi rute (redirect ke /login tanpa cookie auth_token)
+└── next.config.js
 ```
 
-## Setup
+## Instalasi
 
 ```bash
 npm install
-npm run dev
 ```
-
-Development server berjalan di `http://localhost:3000`.
 
 ## Environment Variables
 
-Buat file `.env` atau `.env.local` di folder `frontend/`.
+Buat file `.env.local` di folder frontend:
 
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:8080
 NEXT_PUBLIC_WS_URL=ws://localhost:8080/ws
 ```
 
-Nilai `NEXT_PUBLIC_*` **di-inline saat build**. Menjalankan `next start -p 3001`
-tidak mengubahnya. Untuk backend dev di port 8081, set nilai di atas ke
-`http://localhost:8081` / `ws://localhost:8081/ws`, lalu jalankan ulang
-`npm run build` sebelum `npm run start`. Pastikan `BACKEND_URL` pada backend
-juga menunjuk ke port 8081 dan callback OAuth terdaftar persis di penyedia
-(`http://localhost:8081/api/auth/google/callback` serta callback GitHub app
-dev yang terpisah).
+Nilai `NEXT_PUBLIC_*` **di-inline saat build**. Menjalankan `next start -p 3001` tidak mengubahnya; untuk backend dev di port lain (mis. 8081), ubah nilai di atas lalu jalankan ulang `npm run build` sebelum `npm run start`. Pastikan `BACKEND_URL` pada backend juga menunjuk ke port yang sama dan callback OAuth terdaftar persis di penyedia.
 
-## Scripts
+## Menjalankan
 
-| Script | Deskripsi |
-| --- | --- |
-| `npm run dev` | Start development server |
-| `npm run build` | Build production |
-| `npm run start` | Jalankan production server |
-| `npm run lint` | Lint source code |
+```bash
+npm run dev      # development server di http://localhost:3000
+npm run build    # build production
+npm run start    # jalankan production server
+npm run lint     # lint source code
+```
 
-## Fitur Editor
+Backend harus berjalan di `http://localhost:8080` (lihat repository backend). Untuk pengujian, port frontend yang diizinkan backend diatur lewat `FRONTEND_URL` (default `http://localhost:3000`).
 
-| Fitur | Deskripsi |
-| --- | --- |
-| SVG Canvas | Pan, zoom, infinite canvas, snap-to-grid, minimap |
-| Node Editing | Drag, resize, inline text editing, style customization |
-| Edge/Connection | Click-to-connect dan rendering koneksi |
-| DSL Editor | Text editor dan visual preview |
-| Undo/Redo | History editing |
-| Export | PNG, SVG, PDF, DSL text |
-| Collaboration | Realtime cursors, presence indicator, node locking |
+## Database, Autentikasi, dan Akun Dummy
+
+Frontend tidak memiliki database sendiri; schema PostgreSQL berada di repository backend (`supabase/schema.sql`, `migrations/`) dan dibuat dengan:
+
+```bash
+cd ../Graphic-Diagram-Online-Backend
+go run ./cmd/migrate setup
+go run ./cmd/migrate seed
+```
+
+Frontend menyimpan token sesi JWT di `localStorage` (`auth_token`) dan menyalinnya ke cookie `auth_token` (dibaca `proxy.js` untuk proteksi rute). Permintaan API mengirim header `Authorization: Bearer <token>`.
+
+Akun dummy untuk pengujian dibuat dari repository backend; password tidak pernah disimpan di repository:
+
+| Command (di backend) | Akun | Variabel lingkungan | Keterangan |
+| --- | --- | --- | --- |
+| `go run ./cmd/e2eseed` | `gradiol_e2e` | `E2E_SEED_PASSWORD` | Akun user, workspace `E2E Workspace`, proyek, dan dokumen contoh. |
+| `go run ./cmd/e2eadminseed` | `gradiol_e2e_admin` | `E2E_ADMIN_PASSWORD` (atau `.env.e2e.backend` yang di-ignore git) | Akun admin global untuk halaman `/admin`; hanya database lokal. |
+
+## Konsumsi API
+
+Semua endpoint terautentikasi memakai `Authorization: Bearer <token>`; detail lengkap ada di README backend dan `/docs/` (Swagger).
+
+- Komentar/chat: `GET/POST /api/documents/:id/comments`, `PUT/DELETE /api/comments/:id`, `GET /api/documents/:id/comments/members`.
+- Admin: `GET /api/admin/overview`, `GET /api/admin/users`, `PUT /api/admin/users/:id/role`, `DELETE /api/admin/users/:id`, `GET/DELETE /api/admin/workspaces`, `GET/DELETE /api/admin/documents`.
+- WebSocket: `ws://localhost:8080/ws/:documentId?token=<JWT>` (token pada query string).
+- Catatan rate limit: endpoint login/register belum memiliki pembatasan percobaan (temuan F-01 pada LKM 06); perbaikan direncanakan di backend dengan rate limiter Redis.
 
 ## Dokumentasi
-
-Laporan kerja, rencana, dan panduan operasional ada di folder `docs/`:
 
 | File | Isi |
 | --- | --- |
@@ -112,4 +123,4 @@ Laporan kerja, rencana, dan panduan operasional ada di folder `docs/`:
 
 ## Deployment
 
-Project ini dapat dideploy sebagai aplikasi Next.js. Pastikan root directory deployment mengarah ke folder `frontend` dan environment variable publik memakai prefix `NEXT_PUBLIC_`.
+Project ini dapat dideploy sebagai aplikasi Next.js. Pastikan root directory deployment mengarah ke folder frontend dan environment variable publik memakai prefix `NEXT_PUBLIC_`.
